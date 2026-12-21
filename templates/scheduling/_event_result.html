@@ -1,0 +1,29 @@
+{% if grid %}
+  <div hx-swap-oob="outerHTML:#week-grid">
+    {% include "scheduling/_grid.html" %}
+  </div>
+{% endif %}
+
+{% if error %}
+  <div class="border-l-4 border-rose-600 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-900">{{ error }}</div>
+{% elif result %}
+  <div class="space-y-2 text-xs">
+    <div class="border-l-4 border-[#facc15] bg-[#0a0a0a] px-3 py-2.5 text-white">
+      <div class="font-bold text-[#facc15]">{{ result.event.title }} inserted</div>
+      <div class="mt-0.5 text-zinc-200">
+        Cancelled {{ result.cancelled_slot_ids|length }} slot(s); shifted {{ result.shifted_topics|length }} topic slot(s).
+      </div>
+    </div>
+    {% if result.sync_break_warnings %}
+      <div class="border-2 border-[#0a0a0a] bg-[#fef9c3] px-3 py-2 text-[11px] font-medium text-[#0a0a0a]">
+        {% for w in result.sync_break_warnings %}<div>{{ w }}</div>{% endfor %}
+      </div>
+    {% endif %}
+    {% if result.overflow %}
+      <div class="border-l-4 border-rose-600 bg-rose-50 px-3 py-2 text-[11px] text-rose-900">
+        <strong>Syllabus overflow ({{ result.overflow|length }}):</strong>
+        {% for ov in result.overflow %}<div>{{ ov.section }} / {{ ov.subject }}: {{ ov.syllabus_node }} ({{ ov.remaining_weight }})</div>{% endfor %}
+      </div>
+    {% endif %}
+  </div>
+{% endif %}

@@ -1,0 +1,48 @@
+module_code,module_title,module_order,sub_module_code,sub_module_title,sub_module_order,slot_weight,is_co_primary_splittable
+FDS-M01,End-to-End Process,1,FDS-M01-S01,Data science lifecycle: problem → data → model → deploy → monitor,1,2.00,false
+FDS-M01,End-to-End Process,1,FDS-M01-S02,"Types of ML problems:Supervised Learning, Unsupervised Learning, Reinforcement Learning,classification, regression, clustering, ranking",2,2.00,false
+FDS-M01,End-to-End Process,1,FDS-M01-S03,Scoping an ML project: defining success metrics and constraints,3,2.00,false
+FDS-M02,Linear Regression,2,FDS-M02-S01,"Simple linear regression: hypothesis, cost function, OLS / least squares",1,2.00,false
+FDS-M02,Linear Regression,2,FDS-M02-S02,"Multiple linear regression: assumptions, coefficients, diagnostics, interpretation",2,3.00,false
+FDS-M02,Linear Regression,2,FDS-M02-S03,Polynomial regression: overfitting and bias-variance tradeoff,3,1.00,false
+FDS-M02,Linear Regression,2,FDS-M02-S04,"Regularization: Ridge (L2), Lasso (L1), ElasticNet",4,2.00,false
+FDS-M03,Logistic Regression,3,FDS-M03-S01,"Binary classification: sigmoid function, decision boundary, MLE interpretation",1,2.00,false
+FDS-M03,Logistic Regression,3,FDS-M03-S02,"Handling class imbalance: oversampling, undersampling, SMOTE",2,2.00,false
+FDS-M04,Model Evaluation,4,FDS-M04-S01,"Regression metrics: R², adjusted R², MSE,RMSE, MAE,residual analysis",1,1.00,false
+FDS-M04,Model Evaluation,4,FDS-M04-S02,"Classification metrics: accuracy, precision, recall, F1, ROC-AUC",2,1.00,false
+FDS-M05,Regression Trees,5,FDS-M05-S01,"Regression trees: splits, advantages over linear models",1,2.00,false
+FDS-M06,Core Classification Algorithms,6,FDS-M06-S01,"K-Nearest Neighbors: distance metrics, choosing K",1,2.00,false
+FDS-M06,Core Classification Algorithms,6,FDS-M06-S02,"Decision Trees: splitting criteria (Gini, entropy), depth, pruning",2,2.00,false
+FDS-M06,Core Classification Algorithms,6,FDS-M06-S03,"Support Vector Machines: hyperplane, margin, kernel trick (RBF, Polynomial)",3,2.00,false
+FDS-M06,Core Classification Algorithms,6,FDS-M06-S04,"Support Vector Machines: hyperplane, margin, kernel trick (RBF, Polynomial)",4,1.00,false
+FDS-M06,Core Classification Algorithms,6,FDS-M06-S05,"Naive Bayes: Gaussian, Multinomial, Bernoulli variants",5,2.00,false
+FDS-M07,Bagging,7,FDS-M07-S01,"Bootstrap aggregation: sampling with replacement, variance reduction",1,2.00,false
+FDS-M07,Bagging,7,FDS-M07-S02,"Random Forests: feature randomness, OOB error, feature importance",2,3.00,false
+FDS-M08,Boosting,8,FDS-M08-S01,"AdaBoost: sequential weighting, weak learners, final classifier",1,2.00,false
+FDS-M08,Boosting,8,FDS-M08-S02,"Gradient Boosting: residual fitting, shrinkage, tree depth",2,3.00,false
+FDS-M08,Boosting,8,FDS-M08-S03,"XGBoost: regularization, parallel tree building, missing value handling",3,3.00,false
+FDS-M08,Boosting,8,FDS-M08-S04,"LightGBM: leaf-wise growth, categorical features, speed advantages",4,2.00,false
+FDS-M09,Stacking & Voting,9,FDS-M09-S01,"Voting classifiers: hard voting, soft voting, when to use",1,2.00,false
+FDS-M09,Stacking & Voting,9,FDS-M09-S02,"Stacking: base learners, meta-learner, out-of-fold predictions",2,2.00,false
+FDS-M09,Stacking & Voting,9,FDS-M09-S03,Blending vs Stacking: practical differences and implementation,3,2.00,false
+FDS-M10,Introduction to Unsupervised Learning,10,FDS-M10-S01,"Definition, supervised vs unsupervised learning, real-world use cases",1,2.00,false
+FDS-M11,High-Dimensional Data,11,FDS-M11-S01,"Curse of dimensionality, distance concentration, practical implications",1,2.00,false
+FDS-M12,Clustering,12,FDS-M12-S01,"K-Means: algorithm intuition, centroid updates, convergence",1,2.00,false
+FDS-M12,Clustering,12,FDS-M12-S02,"K-Means: algorithm intuition, centroid updates, convergence",2,1.00,false
+FDS-M13,"K-Means++ initialization, Elbow Method, Silhouette Score",13,FDS-M13-S01,"Hierarchical Clustering: agglomerative vs divisive, linkage, dendrograms",1,3.00,false
+FDS-M13,"K-Means++ initialization, Elbow Method, Silhouette Score",13,FDS-M13-S02,"DBSCAN: density-based clustering, epsilon, min_samples, noise handling",2,3.00,false
+FDS-M13,"K-Means++ initialization, Elbow Method, Silhouette Score",13,FDS-M13-S03,"Gaussian Mixture Models: soft clustering, EM intuition",3,2.00,false
+FDS-M13,"K-Means++ initialization, Elbow Method, Silhouette Score",13,FDS-M13-S04,"Cluster Validation: Silhouette Score, Davies-Bouldin Index",4,2.00,false
+FDS-M14,Dimensionality Reduction,14,FDS-M14-S01,"PCA theory: variance, eigenvectors, orthogonality",1,3.00,false
+FDS-M14,Dimensionality Reduction,14,FDS-M14-S02,"PCA practice: explained variance, scree plots, reconstruction error",2,2.00,false
+FDS-M15,SVD intuition and relationship with PCA,15,FDS-M15-S01,"t-SNE: local vs global structure, perplexity, visualization interpretation",1,2.00,false
+FDS-M15,SVD intuition and relationship with PCA,15,FDS-M15-S02,UMAP: graph-based intuition and comparison with t-SNE,2,2.00,false
+FDS-M16,Anomaly Detection,16,FDS-M16-S01,Anomaly detection fundamentals: novelty vs anomaly detection,1,1.00,false
+FDS-M16,Anomaly Detection,16,FDS-M16-S02,Statistical methods: Z-score and IQR-based detection,2,2.00,false
+FDS-M16,Anomaly Detection,16,FDS-M16-S03,Isolation Forest: tree-based anomaly detection,3,2.00,false
+FDS-M17,Association Rule Learning,17,FDS-M17-S01,"Market Basket Analysis: support, confidence, lift",1,2.00,false
+FDS-M17,Association Rule Learning,17,FDS-M17-S02,"Apriori Algorithm: candidate generation and pruning,FP - Growth",2,4.00,false
+FDS-M18,Customer segmentation/document clustering project,18,FDS-M18-S01,Customer segmentation/document clustering project,1,3.00,false
+FDS-M19,GridSearchCV and RandomizedSearchCV with cross-validation,19,FDS-M19-S01,"Bayesian optimization with Optuna: trials, pruning, visualization",1,2.00,false
+FDS-M20,Clustering/anomaly detection business case,20,FDS-M20-S01,Clustering/anomaly detection business case,1,1.00,false
+FDS-M20,Clustering/anomaly detection business case,20,FDS-M20-S02,Clustering/anomaly detection business case,2,2.00,false

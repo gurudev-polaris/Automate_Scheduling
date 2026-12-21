@@ -1,0 +1,43 @@
+{% if grid %}
+  <div hx-swap-oob="outerHTML:#week-grid">
+    {% include "scheduling/_grid.html" %}
+  </div>
+{% endif %}
+
+{% if error %}
+  <div class="border-l-4 border-rose-600 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-900">{{ error }}</div>
+{% endif %}
+{% if notice %}
+  <div class="border-l-4 border-[#facc15] bg-[#0a0a0a] px-3 py-2 text-xs font-medium text-white">{{ notice }}</div>
+{% endif %}
+
+{% if pending %}
+  <div class="mt-2 border-2 border-[#0a0a0a] bg-[#f8f7f3] p-3 text-xs">
+    <div class="flex items-center justify-between">
+      <strong class="font-display font-bold text-[#0a0a0a]">Preview #{{ pending.pk }} (v{{ pending.base_semester_version }})</strong>
+      <span class="bg-[#0a0a0a] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#facc15]">{{ pending.status }}</span>
+    </div>
+    <p class="mt-1.5 text-zinc-700">
+      Cancels <strong>{{ pending.diff_preview.cancelled_slots|length }}</strong> slot(s),
+      shifts <strong>{{ pending.diff_preview.shifted_topics|length }}</strong> slot(s),
+      overflow <strong>{{ pending.overflow_count }}</strong>.
+    </p>
+    {% if pending.status == "PENDING" and is_admin %}
+      <form class="mt-2.5"
+            hx-post="{% url 'scheduling:reproject-confirm' pending.pk %}"
+            hx-target="#diff-preview"
+            hx-swap="innerHTML">
+        {% csrf_token %}
+        <input type="hidden" name="semester" value="{{ selection.semester_id }}" />
+        <input type="hidden" name="section" value="{{ selection.section_id }}" />
+        <input type="hidden" name="week" value="{{ selection.week }}" />
+        <input type="hidden" name="view" value="{{ selection.view }}" />
+        <button class="bg-[#facc15] px-3.5 py-1.5 text-xs font-bold text-[#0a0a0a] transition hover:bg-[#eab308]" type="submit">
+          Confirm &amp; Publish &rarr;
+        </button>
+      </form>
+    {% elif pending.status == "PENDING" %}
+      <p class="mt-2 font-medium text-zinc-600">Admin approval required to publish.</p>
+    {% endif %}
+  </div>
+{% endif %}

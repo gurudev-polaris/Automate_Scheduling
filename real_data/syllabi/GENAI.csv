@@ -1,0 +1,33 @@
+module_code,module_title,module_order,sub_module_code,sub_module_title,sub_module_order,slot_weight,is_co_primary_splittable
+GENAI-M01,AI Fundamentals,1,GENAI-M01-S01,History of AI: rule-based → ML → deep learning → GenAI,1,0.50,false
+GENAI-M01,AI Fundamentals,1,GENAI-M01-S02,"AI paradigms: supervised, unsupervised, reinforcement learning overview",2,0.50,false
+GENAI-M01,AI Fundamentals,1,GENAI-M01-S03,"AI across industries: healthcare, finance, education, legal, retail",3,0.50,false
+GENAI-M02,AI Productivity Tools,2,GENAI-M02-S01,"LLM interfaces: ChatGPT, Claude, Gemini — prompting and use cases",1,1.50,false
+GENAI-M02,AI Productivity Tools,2,GENAI-M02-S02,"Code assistants: GitHub Copilot, Cursor, Codeium — hands-on",2,2.00,false
+GENAI-M02,AI Productivity Tools,2,GENAI-M02-S03,"Image and media generation: Midjourney, DALL-E, Runway, ElevenLabs (0.5)",3,1.00,false
+GENAI-M02,AI Productivity Tools,2,GENAI-M02-S04,"Image and media generation: Midjourney, DALL-E, Runway, ElevenLabs (1.5)",4,2.00,false
+GENAI-M02,AI Productivity Tools,2,GENAI-M02-S05,"AI for productivity: Notion AI, Perplexity, Google AI Studiom",5,1.50,false
+GENAI-M03,How LLMs Work,3,GENAI-M03-S01,"Tokenization: BPE, WordPiece — how text becomes tokens",1,1.00,false
+GENAI-M03,How LLMs Work,3,GENAI-M03-S02,"Autoregressive generation: next token prediction, temperature, top-p",2,0.50,false
+GENAI-M04,LLM APIs,4,GENAI-M04-S01,"OpenAI API: chat completions, roles, parameters, streaming",1,1.50,false
+GENAI-M04,LLM APIs,4,GENAI-M04-S02,"Anthropic API: messages format, system prompts, tool use",2,1.50,false
+GENAI-M04,LLM APIs,4,GENAI-M04-S03,"Comparing model families: GPT-4o, Claude 3, Gemini, Llama 3",3,1.00,false
+GENAI-M04,LLM APIs,4,GENAI-M04-S04,"Embeddings: word, sentence and contextual representations",4,1.50,false
+GENAI-M05,"Zero-shot, one-shot and few-shot prompting with examples",5,GENAI-M05-S01,Chain-of-thought prompting: step-by-step reasoning,1,1.50,false
+GENAI-M06,"System prompts, persona engineering and role-based prompting",6,GENAI-M06-S01,"Output formatting: JSON, markdown, structured responses",1,1.00,false
+GENAI-M07,Core Techniques,7,GENAI-M07-S01,"Output formatting: JSON, markdown, structured responses",1,0.50,false
+GENAI-M08,Advanced Prompting,8,GENAI-M08-S01,ReAct prompting: reasoning and acting with tool calls,1,1.50,false
+GENAI-M08,Advanced Prompting,8,GENAI-M08-S02,Prompt chaining: breaking complex tasks into sequential steps,2,1.50,false
+GENAI-M08,Advanced Prompting,8,GENAI-M08-S03,"Common failure modes: hallucination, prompt injection, refusals",3,1.50,false
+GENAI-M09,RAG Fundamentals,9,GENAI-M09-S01,Why RAG: grounding LLMs with external knowledge,1,1.00,false
+GENAI-M09,RAG Fundamentals,9,GENAI-M09-S02,"RAG pipeline: loading, chunking, embedding, vector store, retrieval",2,3.00,false
+GENAI-M10,Building a basic RAG app with LangChain and ChromaDB,10,GENAI-M10-S01,Building a basic RAG app with LangChain and ChromaDB,1,1.00,false
+GENAI-M11,AI Workflow Automation,11,GENAI-M11-S01,"LangChain basics: chains, prompts, output parsers",1,2.00,false
+GENAI-M11,AI Workflow Automation,11,GENAI-M11-S02,"No-code AI automation: n8n, Zapier, Make with AI nodes",2,2.00,false
+GENAI-M12,"Connecting APIs, triggers and AI steps in workflows",12,GENAI-M12-S01,"Connecting APIs, triggers and AI steps in workflows",1,2.00,false
+GENAI-M13,Building a chatbot with conversation memory using LangChain,13,GENAI-M13-S01,"End-to-end prototype: problem scoping, build, demo, iterate",1,1.00,false
+GENAI-M14,Building AI Apps,14,GENAI-M14-S01,"End-to-end prototype: problem scoping, build, demo, iterate",1,2.00,false
+GENAI-M15,Deisgn Patterns,15,GENAI-M15-S01,"Design patterns for multi agents system, chain patter, router pattern etc",1,1.00,false
+GENAI-M15,Deisgn Patterns,15,GENAI-M15-S02,"Design patterns for multi agents system, chain patter, router pattern etc",2,2.00,false
+GENAI-M16,Ethics & Limitations,16,GENAI-M16-S01,"AI risks: bias, misinformation, copyright, privacy concerns",1,2.00,false
+GENAI-M16,Ethics & Limitations,16,GENAI-M16-S02,Responsible use guidelines and evaluating AI outputs critically,2,1.00,false

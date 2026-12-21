@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+{% block title %}Progress · TimeGrid{% endblock %}
+{% block content %}
+  <div class="mb-5 flex flex-wrap items-end justify-between gap-4 border-b-2 border-[#0a0a0a] pb-4">
+    <div>
+      <div class="inline-block bg-[#facc15] px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#0a0a0a]">
+        Analytics
+      </div>
+      <h1 class="mt-1.5 font-display text-3xl font-bold tracking-tight text-[#0a0a0a]">Syllabus Progress</h1>
+      {% if report %}
+        <p class="tabular mt-0.5 text-xs text-zinc-500">
+          {{ semester.label }}
+          {% if section %} · Section {{ section.code }}{% else %} · All Sections{% endif %}
+          {% if selected_subject_id %} · Filtered by Subject{% endif %}
+          · As of {{ report.as_of_date|date:"d M Y" }} (IST)
+          · Slippage threshold &gt; {{ report.warning_threshold_pct }}%
+        </p>
+      {% endif %}
+    </div>
+
+    {% if semester %}
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <form method="get" class="flex flex-wrap items-center gap-2">
+          <select class="border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-medium" name="semester" onchange="this.form.submit()">
+            {% for sem in semesters %}
+              <option value="{{ sem.pk }}" {% if sem.pk == semester.pk %}selected{% endif %}>{{ sem.label }}</option>
+            {% endfor %}
+          </select>
+
+          {% if user.role != "STUDENT" %}
+            <select class="border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-medium" name="section">
+              <option value="">All Sections</option>
+              {% for sec in sections %}
+                <option value="{{ sec.pk }}" {% if section and sec.pk == section.pk %}selected{% endif %}>Section {{ sec.code }}</option>
+              {% endfor %}
+            </select>
+          {% endif %}
+
+          <select class="border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-medium" name="subject">
+            <option value="">All Subjects</option>
+            {% for ss in subjects %}
+              <option value="{{ ss.subject_id }}" {% if selected_subject_id == ss.subject_id %}selected{% endif %}>{{ ss.subject.code }} — {{ ss.subject.name|truncatechars:26 }}</option>
+            {% endfor %}
+          </select>
+
+          <button class="bg-[#0a0a0a] px-3.5 py-1.5 font-bold text-[#facc15] transition hover:bg-zinc-800" type="submit">Apply</button>
+          {% if section or selected_subject_id %}
+            <a class="border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 font-semibold text-[#0a0a0a] hover:bg-zinc-100" href="?semester={{ semester.pk }}">Reset</a>
+          {% endif %}
+        </form>
+
+        <span class="mx-0.5 hidden h-5 w-px bg-zinc-300 sm:inline-block"></span>
+        <a class="border-2 border-[#0a0a0a] bg-white px-3 py-1.5 font-bold text-[#0a0a0a] hover:bg-zinc-100" href="{% url 'scheduling:export' 'progress' 'csv' %}?semester={{ semester.pk }}{% if section %}&section={{ section.pk }}{% endif %}">CSV</a>
+        <a class="bg-[#facc15] px-3 py-1.5 font-bold text-[#0a0a0a] hover:bg-[#eab308]" href="{% url 'scheduling:export' 'progress' 'pdf' %}?semester={{ semester.pk }}{% if section %}&section={{ section.pk }}{% endif %}">PDF</a>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if report %}
+    <!-- KPI Strip -->
+    <div class="mb-5 grid grid-cols-2 border-2 border-[#0a0a0a] sm:grid-cols-4">
+      <div class="border-b border-r border-zinc-800 bg-[#0a0a0a] p-4 text-white sm:border-b-0">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Total Weight</div>
+        <div class="tabular mt-1 font-display text-3xl font-bold">{{ report.overall.total_weight }}</div>
+      </div>
+      <div class="border-b border-zinc-800 bg-[#0a0a0a] p-4 text-white sm:border-b-0 sm:border-r">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Planned to Date</div>
+        <div class="tabular mt-1 font-display text-3xl font-bold text-[#facc15]">{{ report.overall.planned_pct }}%</div>
+      </div>
+      <div class="border-r border-zinc-200 bg-white p-4">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Delivered</div>
+        <div class="tabular mt-1 font-display text-3xl font-bold text-[#0a0a0a]">{{ report.overall.delivered_pct }}%</div>
+      </div>
+      <div class="bg-[#facc15] p-4 text-[#0a0a0a]">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-800">Slippage</div>
+        <div class="tabular mt-1 font-display text-3xl font-bold">{{ report.overall.slippage_pct }}%</div>
+      </div>
+    </div>
+
+    <!-- Bifurcation Tabs -->
+    <div x-data="{ tab: 'weekly' }">
+      <div class="mb-4 flex flex-wrap border-2 border-[#0a0a0a] bg-white text-xs font-bold">
+        <button type="button" @click="tab = 'weekly'"
+                :class="tab === 'weekly' ? 'bg-[#facc15] text-[#0a0a0a]' : 'text-zinc-700 hover:bg-zinc-100'"
+                class="px-4 py-2 transition">Weekly Progress ({{ report.by_week|length }})</button>
+        <button type="button" @click="tab = 'section'"
+                :class="tab === 'section' ? 'bg-[#facc15] text-[#0a0a0a]' : 'text-zinc-700 hover:bg-zinc-100'"
+                class="border-l-2 border-[#0a0a0a] px-4 py-2 transition">By Section ({{ report.by_section|length }})</button>
+        <button type="button" @click="tab = 'subject_summary'"
+                :class="tab === 'subject_summary' ? 'bg-[#facc15] text-[#0a0a0a]' : 'text-zinc-700 hover:bg-zinc-100'"
+                class="border-l-2 border-[#0a0a0a] px-4 py-2 transition">By Subject ({{ report.by_subject_summary|length }})</button>
+        <button type="button" @click="tab = 'subject'"
+                :class="tab === 'subject' ? 'bg-[#facc15] text-[#0a0a0a]' : 'text-zinc-700 hover:bg-zinc-100'"
+                class="border-l-2 border-[#0a0a0a] px-4 py-2 transition">Section × Subject ({{ report.by_subject|length }})</button>
+        <button type="button" @click="tab = 'module'"
+                :class="tab === 'module' ? 'bg-[#facc15] text-[#0a0a0a]' : 'text-zinc-700 hover:bg-zinc-100'"
+                class="border-l-2 border-[#0a0a0a] px-4 py-2 transition">By Module ({{ report.by_module|length }})</button>
+      </div>
+
+      <!-- Tab 1: Weekly Progress -->
+      <div x-show="tab === 'weekly'" class="overflow-x-auto border-2 border-[#0a0a0a] bg-white">
+        <table class="cal-table">
+          <thead>
+            <tr class="bg-[#0a0a0a] text-left text-[10px] font-bold uppercase tracking-wider text-[#facc15]">
+              <th class="!bg-[#0a0a0a] !text-[#facc15]">Week</th>
+              <th class="!bg-[#0a0a0a] !text-[#facc15]">Dates</th>
+              <th class="!bg-[#0a0a0a] text-right !text-[#facc15]">Slots (Done/Total)</th>
+              <th class="!bg-[#0a0a0a] text-right !text-[#facc15]">Planned Hrs</th>
+              <th class="!bg-[#0a0a0a] text-right !text-[#facc15]">Delivered Hrs</th>
+              <th class="!bg-[#0a0a0a] text-right !text-[#facc15]">Week %</th>
+              <th class="!bg-[#0a0a0a] text-right !text-[#facc15]">Cum. Planned %</th>
+              <th class="!bg-[#0a0a0a] text-right !text-[#facc15]">Cum. Delivered %</th>
+              <th class="!bg-[#0a0a0a] text-right !text-[#facc15]">Slippage</th>
+              <th class="!bg-[#0a0a0a] !text-[#facc15]">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in report.by_week %}
+              <tr class="hover:bg-[#fef9c3]/40 {% if not row.total_slots %}bg-zinc-50 text-zinc-400{% endif %}">
+                <td class="px-3 py-2 font-bold text-[#0a0a0a]">Week {{ row.week_number }}</td>
+                <td class="tabular px-3 py-2 whitespace-nowrap">{{ row.week_start|date:"d M" }} – {{ row.week_end|date:"d M Y" }}</td>
+                <td class="tabular px-3 py-2 text-right">{{ row.delivered_slots }} / {{ row.total_slots }}</td>
+                <td class="tabular px-3 py-2 text-right">{{ row.planned_weight }}</td>
+                <td class="tabular px-3 py-2 text-right font-semibold">{{ row.delivered_weight }}</td>
+                <td class="tabular px-3 py-2 text-right">{{ row.week_pct }}%</td>
+                <td class="tabular px-3 py-2 text-right">{{ row.cum_planned_pct }}%</td>
+                <td class="tabular px-3 py-2 text-right font-semibold">{{ row.cum_delivered_pct }}%</td>
+                <td class="tabular px-3 py-2 text-right">{{ row.slippage_pct }}%</td>
+                <td class="px-3 py-2 text-[11px] font-bold">
+                  {% if not row.total_slots %}
+                    <span class="bg-zinc-200 px-1.5 py-0.5 text-[10px] uppercase text-zinc-600">Holiday / Exam</span>
+                  {% elif not row.is_past %}
+                    <span class="border border-zinc-400 px-1.5 py-0.5 text-[10px] uppercase text-zinc-600">Upcoming</span>
+                  {% elif row.is_behind %}
+                    <span class="bg-rose-600 px-1.5 py-0.5 text-[10px] uppercase text-white">Behind</span>
+                  {% else %}
+                    <span class="bg-[#facc15] px-1.5 py-0.5 text-[10px] uppercase text-[#0a0a0a]">On track</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td class="p-4 text-zinc-500" colspan="10">No weekly progress data yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Tab 2: By Section -->
+      <div x-show="tab === 'section'" x-cloak class="space-y-4">
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {% for row in report.by_section %}
+            <a href="?semester={{ semester.pk }}&section={{ row.section_id }}{% if selected_subject_id %}&subject={{ selected_subject_id }}{% endif %}"
+               class="block border-2 border-[#0a0a0a] bg-white p-4 transition hover:bg-[#fef9c3]/40">
+              <div class="flex items-center justify-between">
+                <span class="font-display text-lg font-bold text-[#0a0a0a]">Section {{ row.section_code }}</span>
+                {% if row.is_behind %}
+                  <span class="bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">Behind</span>
+                {% else %}
+                  <span class="bg-[#facc15] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#0a0a0a]">On track</span>
+                {% endif %}
+              </div>
+              <div class="tabular mt-3 flex justify-between text-xs text-zinc-600">
+                <span>Delivered <strong class="text-[#0a0a0a]">{{ row.delivered_pct }}%</strong></span>
+                <span>Planned {{ row.planned_pct }}%</span>
+              </div>
+              <div class="mt-1.5 h-2.5 w-full border border-[#0a0a0a] bg-zinc-100">
+                <div class="h-full bg-[#facc15]" style="width: {{ row.delivered_pct }}%"></div>
+              </div>
+              <div class="tabular mt-2 flex justify-between text-[11px] text-zinc-500">
+                <span>{{ row.delivered }} / {{ row.total_weight }} hrs</span>
+                <span>Slippage: {{ row.slippage_pct }}%</span>
+              </div>
+            </a>
+          {% empty %}
+            <p class="col-span-full border-2 border-[#0a0a0a] bg-white p-4 text-xs text-zinc-500">No sections found.</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Tab 3: By Subject (Aggregated across sections) -->
+      <div x-show="tab === 'subject_summary'" x-cloak class="overflow-x-auto border-2 border-[#0a0a0a] bg-white">
+        <table class="cal-table">
+          <thead>
+            <tr class="bg-[#0a0a0a] text-left text-[10px] font-bold uppercase tracking-wider text-[#facc15]">
+              <th class="!bg-[#0a0a0a] !text-[#facc15]">Subject</th>
+              <th class="!bg-[#0a0a0a] text-right !text-[#facc15]">Sections</th>
+              <th class="!bg-[#0a0a0a] text-right !text-[#facc15]">Total Hrs</th>
+              <th class="!bg-[#0a0a0a] text-right !text-[#facc15]">Planned Hrs</th>
+              <th class="!bg-[#0a0a0a] text-right !text-[#facc15]">Delivered Hrs</th>
+              <th class="!bg-[#0a0a0a] text-right !text-[#facc15]">Planned %</th>
+              <th class="!bg-[#0a0a0a] text-right !text-[#facc15]">Delivered %</th>
+              <th class="!bg-[#0a0a0a] text-right !text-[#facc15]">Slippage</th>
+              <th class="!bg-[#0a0a0a] !text-[#facc15]">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in report.by_subject_summary %}
+              <tr class="hover:bg-[#fef9c3]/40">
+                <td class="px-3 py-2">
+                  <a class="hover:underline" href="?semester={{ semester.pk }}{% if section %}&section={{ section.pk }}{% endif %}&subject={{ row.subject_id }}">
+                    <span class="font-bold text-[#0a0a0a]">{{ row.subject_code }}</span> <span class="text-zinc-500">— {{ row.subject_name }}</span>
+                  </a>
+                </td>
+                <td class="tabular px-3 py-2 text-right">{{ row.section_count }}</td>
+                <td class="tabular px-3 py-2 text-right">{{ row.total_weight }}</td>
+                <td class="tabular px-3 py-2 text-right">{{ row.planned_to_date }}</td>
+                <td class="tabular px-3 py-2 text-right">{{ row.delivered }}</td>
+                <td class="tabular px-3 py-2 text-right">{{ row.planned_pct }}%</td>
+                <td class="tabular px-3 py-2 text-right font-semibold">{{ row.delivered_pct }}%</td>
+                <td class="tabular px-3 py-2 text-right">{{ row.slippage_pct }}%</td>
+                <td class="px-3 py-2 text-[11px] font-bold">
+                  {% if row.is_behind %}
+                    <span class="bg-rose-600 px-1.5 py-0.5 text-[10px] uppercase text-white">Behind</span>
+                  {% else %}
+                    <span class="bg-[#facc15] px-1.5 py-0.5 text-[10px] uppercase text-[#0a0a0a]">On track</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td class="p-4 text-zinc-500" colspan="9">No subject summary data yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Tab 4: Section × Subject Matrix -->
+      <div x-show="tab === 'subject'" x-cloak class="overflow-x-auto border-2 border-[#0a0a0a] bg-white">
+        <table class="cal-table">
+          <thead>
+            <tr class="bg-[#0a0a0a] text-left text-[10px] font-bold uppercase tracking-wider text-[#facc15]">
+              <th class="!bg-[#0a0a0a] !text-[#facc15]">Section</th>
+              <th class="!bg-[#0a0a0a] !text-[#facc15]">Subject</th>
+              <th class="!bg-[#0a0a0a] text-right !text-[#facc15]">Total</th>
+              <th class="!bg-[#0a0a0a] text-right !text-[#facc15]">Planned</th>
+              <th class="!bg-[#0a0a0a] text-right !text-[#facc15]">Delivered</th>
+              <th class="!bg-[#0a0a0a] text-right !text-[#facc15]">Planned %</th>
+              <th class="!bg-[#0a0a0a] text-right !text-[#facc15]">Delivered %</th>
+              <th class="!bg-[#0a0a0a] text-right !text-[#facc15]">Slippage</th>
+              <th class="!bg-[#0a0a0a] !text-[#facc15]">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in report.by_subject %}
+              <tr class="hover:bg-[#fef9c3]/40">
+                <td class="px-3 py-2 font-bold">{{ row.section_code }}</td>
+                <td class="px-3 py-2"><span class="font-semibold text-[#0a0a0a]">{{ row.subject_code }}</span> <span class="text-zinc-500">— {{ row.subject_name }}</span></td>
+                <td class="tabular px-3 py-2 text-right">{{ row.total_weight }}</td>
+                <td class="tabular px-3 py-2 text-right">{{ row.planned_to_date }}</td>
+                <td class="tabular px-3 py-2 text-right">{{ row.delivered }}</td>
+                <td class="tabular px-3 py-2 text-right">{{ row.planned_pct }}%</td>
+                <td class="tabular px-3 py-2 text-right font-semibold">{{ row.delivered_pct }}%</td>
+                <td class="tabular px-3 py-2 text-right">{{ row.slippage_pct }}%</td>
+                <td class="px-3 py-2 text-[11px] font-bold">
+                  {% if row.is_behind %}
+                    <span class="bg-rose-600 px-1.5 py-0.5 text-[10px] uppercase text-white">Behind</span>
+                  {% else %}
+                    <span class="bg-[#facc15] px-1.5 py-0.5 text-[10px] uppercase text-[#0a0a0a]">On track</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td class="p-4 text-zinc-500" colspan="9">No syllabus progress data yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Tab 5: By Module -->
+      <div x-show="tab === 'module'" x-cloak class="overflow-x-auto border-2 border-[#0a0a0a] bg-white">
+        <table class="cal-table">
+          <thead>
+            <tr class="bg-[#0a0a0a] text-left text-[10px] font-bold uppercase tracking-wider text-[#facc15]">
+              <th class="!bg-[#0a0a0a] !text-[#facc15]">Section</th>
+              <th class="!bg-[#0a0a0a] !text-[#facc15]">Subject</th>
+              <th class="!bg-[#0a0a0a] !text-[#facc15]">Module</th>
+              <th class="!bg-[#0a0a0a] text-right !text-[#facc15]">Total</th>
+              <th class="!bg-[#0a0a0a] text-right !text-[#facc15]">Planned</th>
+              <th class="!bg-[#0a0a0a] text-right !text-[#facc15]">Delivered</th>
+              <th class="!bg-[#0a0a0a] text-right !text-[#facc15]">Delivered %</th>
+              <th class="!bg-[#0a0a0a] !text-[#facc15]">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in report.by_module %}
+              <tr class="hover:bg-[#fef9c3]/40">
+                <td class="px-3 py-2 font-bold">{{ row.section_code }}</td>
+                <td class="px-3 py-2 font-semibold">{{ row.subject_code }}</td>
+                <td class="px-3 py-2"><span class="font-mono text-[11px] text-zinc-500">{{ row.module_code }}</span> {{ row.module_title }}</td>
+                <td class="tabular px-3 py-2 text-right">{{ row.total_weight }}</td>
+                <td class="tabular px-3 py-2 text-right">{{ row.planned_to_date }}</td>
+                <td class="tabular px-3 py-2 text-right">{{ row.delivered }}</td>
+                <td class="tabular px-3 py-2 text-right font-semibold">{{ row.delivered_pct }}%</td>
+                <td class="px-3 py-2 text-[11px] font-bold">
+                  {% if row.is_behind %}
+                    <span class="bg-rose-600 px-1.5 py-0.5 text-[10px] uppercase text-white">Behind</span>
+                  {% else %}
+                    <span class="bg-[#facc15] px-1.5 py-0.5 text-[10px] uppercase text-[#0a0a0a]">On track</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td class="p-4 text-zinc-500" colspan="8">No module progress data yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% else %}
+    <p class="border-2 border-[#0a0a0a] bg-white p-6 text-sm text-zinc-500">No semester available.</p>
+  {% endif %}
+{% endblock %}

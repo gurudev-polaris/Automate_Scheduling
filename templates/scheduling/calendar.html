@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Timetable · TimeGrid{% endblock %}
+{% block content %}
+  <!-- Editorial Header Strip -->
+  <div class="mb-5 flex flex-wrap items-end justify-between gap-4 border-b-2 border-[#0a0a0a] pb-4">
+    <div>
+      <div class="inline-block bg-[#facc15] px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#0a0a0a]">
+        Live Schedule
+      </div>
+      <h1 class="mt-1.5 font-display text-3xl font-bold tracking-tight text-[#0a0a0a]">
+        {% if grid.view_mode == "all" %}Semester Timetable{% else %}Weekly Timetable{% endif %}
+      </h1>
+    </div>
+
+    {% if grid %}
+      <div class="flex flex-wrap items-center gap-2">
+        <form method="get" class="flex flex-wrap items-center gap-2 text-xs">
+          <select class="border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-medium" name="semester" onchange="this.form.submit()">
+            {% for sem in semesters %}
+              <option value="{{ sem.pk }}" {% if sem.pk == grid.semester.pk %}selected{% endif %}>{{ sem.label }}</option>
+            {% endfor %}
+          </select>
+
+          <select class="border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-medium" name="week" onchange="this.form.submit()">
+            <option value="all" {% if grid.view_mode == "all" %}selected{% endif %}>All Weeks ({{ week_options|length }})</option>
+            {% for opt in week_options %}
+              <option value="{{ opt.iso }}" {% if grid.view_mode != "all" and opt.iso == selection.week %}selected{% endif %}>
+                Week {{ opt.number }} · {{ opt.start|date:"d M" }} – {{ opt.end|date:"d M" }}{% if not opt.has_slots %} (Holiday/Exam){% endif %}
+              </option>
+            {% endfor %}
+          </select>
+
+          {% if user.role != "STUDENT" and grid.view_mode == "week" %}
+            <select class="border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-medium" name="section" onchange="this.form.submit()">
+              {% if user.role == "MENTOR" %}
+                <option value="">My slots</option>
+              {% endif %}
+              {% for sec in grid.sections %}
+                <option value="{{ sec.pk }}" {% if grid.section and sec.pk == grid.section.pk %}selected{% endif %}>Section {{ sec.code }}</option>
+              {% endfor %}
+            </select>
+          {% else %}
+            <input type="hidden" name="section" value="{{ selection.section_id }}" />
+          {% endif %}
+          {% if grid.view_mode == "week" %}
+            <input type="hidden" name="view" value="week" />
+          {% endif %}
+          <button class="bg-[#0a0a0a] px-3.5 py-1.5 text-xs font-bold text-[#facc15] transition hover:bg-zinc-800" type="submit">Go</button>
+        </form>
+
+        <div class="inline-flex border-2 border-[#0a0a0a] bg-white text-xs font-semibold">
+          <a class="px-3 py-1.5 transition {% if grid.view_mode == 'all' %}bg-[#facc15] text-[#0a0a0a]{% else %}text-zinc-700 hover:bg-zinc-100{% endif %}"
+             href="?semester={{ grid.semester.pk }}&section={{ selection.section_id }}&week=all&view=all">All Weeks</a>
+          {% if user.role != "STUDENT" %}
+            <a class="border-l-2 border-[#0a0a0a] px-3 py-1.5 transition {% if grid.view_mode == 'matrix' %}bg-[#facc15] text-[#0a0a0a]{% else %}text-zinc-700 hover:bg-zinc-100{% endif %}"
+               href="?semester={{ grid.semester.pk }}&section={{ selection.section_id }}&week={{ selection.week }}&view=matrix">Single Week</a>
+            <a class="border-l-2 border-[#0a0a0a] px-3 py-1.5 transition {% if grid.view_mode == 'week' %}bg-[#facc15] text-[#0a0a0a]{% else %}text-zinc-700 hover:bg-zinc-100{% endif %}"
+               href="?semester={{ grid.semester.pk }}&section={{ selection.section_id }}&week={{ selection.week }}&view=week">Single Section</a>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if not grid %}
+    <p class="border-2 border-[#0a0a0a] bg-white p-6 text-sm text-zinc-600">No semester is visible for this account.</p>
+  {% else %}
+    <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      {% include "scheduling/_grid.html" %}
+      <aside id="drawer" class="h-fit border-2 border-[#0a0a0a] bg-white p-4 text-xs xl:sticky xl:top-16">
+        <div class="border-b-2 border-[#0a0a0a] pb-2">
+          <h2 class="font-display text-sm font-bold uppercase tracking-wide text-[#0a0a0a]">Slot Inspector</h2>
+        </div>
+        <p class="mt-3 leading-relaxed text-zinc-600">
+          Click any class block in the grid to view syllabus topics, swap or merge on mentor leave, make an audited manual edit, or mark delivery.
+        </p>
+      </aside>
+    </div>
+
+    {% if can_operate %}
+      <section class="mt-6 grid gap-4 lg:grid-cols-2">
+        <div class="border-2 border-[#0a0a0a] bg-white p-5">
+          <div class="mb-3 flex items-center gap-2">
+            <span class="inline-block h-3 w-3 bg-[#facc15]"></span>
+            <h2 class="font-display text-base font-bold text-[#0a0a0a]">Insert Same-Day Industry Session</h2>
+          </div>
+          <p class="mb-3 text-xs text-zinc-500">Auto-cancels overlapping future classes and shifts displaced topics forward.</p>
+          <form class="grid gap-2.5 text-xs sm:grid-cols-2"
+                hx-post="{% url 'scheduling:insert-event' %}"
+                hx-target="#drawer"
+                hx-swap="innerHTML">
+            {% csrf_token %}
+            <input type="hidden" name="semester" value="{{ selection.semester_id }}" />
+            <input type="hidden" name="section" value="{{ selection.section_id }}" />
+            <input type="hidden" name="week" value="{{ selection.week }}" />
+            <input type="hidden" name="view" value="{{ grid.view_mode }}" />
+            {% if grid.section %}
+              <input type="hidden" name="section_ids" value="{{ grid.section.pk }}" />
+            {% endif %}
+            <input class="border-2 border-zinc-300 px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none" name="title" placeholder="Session title" required />
+            <select class="border-2 border-zinc-300 bg-white px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none" name="event_type">
+              <option value="INDUSTRY_SESSION">Industry session</option>
+              <option value="GUEST_LECTURE">Guest lecture</option>
+              <option value="COLLEGE_EVENT">College event</option>
+            </select>
+            <input class="tabular border-2 border-zinc-300 px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none" type="date" name="date" value="{{ grid.week_start|date:'Y-m-d' }}" required />
+            <input class="border-2 border-zinc-300 px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none" name="speaker_name" placeholder="Speaker" />
+            <label class="text-[11px] font-semibold text-zinc-600">Start (IST)
+              <input class="tabular mt-0.5 block w-full border-2 border-zinc-300 px-2.5 py-1.5 font-normal text-zinc-900 focus:border-[#0a0a0a] focus:outline-none" type="time" name="start_time" value="09:30" required />
+            </label>
+            <label class="text-[11px] font-semibold text-zinc-600">End (IST)
+              <input class="tabular mt-0.5 block w-full border-2 border-zinc-300 px-2.5 py-1.5 font-normal text-zinc-900 focus:border-[#0a0a0a] focus:outline-none" type="time" name="end_time" value="11:30" required />
+            </label>
+            <div class="sm:col-span-2">
+              <button class="bg-[#facc15] px-4 py-2 text-xs font-bold text-[#0a0a0a] transition hover:bg-[#eab308]" type="submit">
+                Insert Session &amp; Shift Topics &rarr;
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="border-2 border-[#0a0a0a] bg-white p-5">
+          <div class="mb-3 flex items-center gap-2">
+            <span class="inline-block h-3 w-3 bg-[#0a0a0a]"></span>
+            <h2 class="font-display text-base font-bold text-[#0a0a0a]">Bulk Holiday Shift Preview</h2>
+          </div>
+          <p class="mb-3 text-xs text-zinc-500">Dry-run diff preview — Admin confirmation required before publishing.</p>
+          <form class="grid gap-2.5 text-xs sm:grid-cols-2"
+                hx-post="{% url 'scheduling:reproject-preview' %}"
+                hx-target="#diff-preview"
+                hx-swap="innerHTML">
+            {% csrf_token %}
+            <input type="hidden" name="semester" value="{{ selection.semester_id }}" />
+            <input type="hidden" name="section" value="{{ selection.section_id }}" />
+            <input type="hidden" name="week" value="{{ selection.week }}" />
+            <input type="hidden" name="view" value="{{ grid.view_mode }}" />
+            <input class="border-2 border-zinc-300 px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none" name="name" placeholder="Holiday name" required />
+            <input class="tabular border-2 border-zinc-300 px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none" type="date" name="dates" required />
+            <input class="tabular border-2 border-zinc-300 px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none sm:col-span-2" type="date" name="dates" />
+            <div class="sm:col-span-2">
+              <button class="bg-[#0a0a0a] px-4 py-2 text-xs font-bold text-[#facc15] transition hover:bg-zinc-800" type="submit">
+                Preview Diff
+              </button>
+            </div>
+          </form>
+          <div id="diff-preview" class="mt-3"></div>
+        </div>
+      </section>
+    {% endif %}
+  {% endif %}
+{% endblock %}

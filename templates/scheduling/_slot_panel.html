@@ -1,0 +1,161 @@
+{% if grid %}
+  <div hx-swap-oob="outerHTML:#week-grid">
+    {% include "scheduling/_grid.html" %}
+  </div>
+{% endif %}
+
+<div class="space-y-3 text-xs">
+  <div class="flex items-start justify-between gap-2 border-b-2 border-[#0a0a0a] pb-2.5">
+    <div>
+      <h2 class="font-display text-sm font-bold text-[#0a0a0a]">
+        {% if slot.subject %}{{ slot.subject.code }} — {{ slot.subject.name }}{% else %}{{ slot.notes|default:"Event" }}{% endif %}
+      </h2>
+      <p class="tabular mt-0.5 text-[11px] text-zinc-500">
+        {{ slot.date|date:"D d M Y" }} · {{ slot.start_time|time:"H:i" }}–{{ slot.end_time|time:"H:i" }} IST · Sec {{ slot.section.code }}
+      </p>
+    </div>
+    <span class="bg-[#0a0a0a] px-2 py-0.5 text-[10px] font-bold uppercase text-[#facc15]">{{ slot.status }}</span>
+  </div>
+
+  {% if error %}
+    <div class="border-l-4 border-rose-600 bg-rose-50 px-2.5 py-2 font-medium text-rose-900">{{ error }}</div>
+  {% endif %}
+  {% if notice %}
+    <div class="border-l-4 border-[#facc15] bg-[#0a0a0a] px-2.5 py-2 font-medium text-white">{{ notice }}</div>
+  {% endif %}
+
+  <dl class="grid grid-cols-2 gap-2 border-b border-zinc-200 pb-2.5 text-[11px]">
+    <div class="border border-zinc-200 bg-[#f8f7f3] p-2">
+      <dt class="text-[10px] font-bold uppercase tracking-wide text-zinc-500">Mentor</dt>
+      <dd class="mt-0.5 font-semibold text-[#0a0a0a]">
+        {% if slot.assigned_mentor %}{{ slot.assigned_mentor.full_name }}{% elif slot.status == "PENDING_SPLIT" %}Pending split{% else %}—{% endif %}
+      </dd>
+    </div>
+    <div class="border border-zinc-200 bg-[#f8f7f3] p-2">
+      <dt class="text-[10px] font-bold uppercase tracking-wide text-zinc-500">Room</dt>
+      <dd class="mt-0.5 font-mono font-semibold text-[#0a0a0a]">{% if slot.room %}{{ slot.room.code }}{% else %}—{% endif %}</dd>
+    </div>
+    {% if slot.merged_into_slot %}
+      <div class="col-span-2 border border-[#0a0a0a] bg-[#fef9c3] px-2 py-1.5 font-semibold text-[#0a0a0a]">
+        Merged into Section {{ slot.merged_into_slot.section.code }}
+      </div>
+    {% endif %}
+  </dl>
+
+  <div>
+    <div class="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-zinc-600">Syllabus Topics</div>
+    <ul class="divide-y divide-zinc-200 border-2 border-[#0a0a0a]">
+      {% for alloc in slot.allocations.all %}
+        <li class="flex items-center justify-between px-2.5 py-1.5 text-[11px]">
+          <span>
+            <strong class="font-bold text-[#0a0a0a]">{{ alloc.syllabus_node.code }}</strong>
+            <span class="text-zinc-600">{{ alloc.syllabus_node.title }}</span>
+            {% if alloc.part_total > 1 %}<span class="text-zinc-400">({{ alloc.part_index }}/{{ alloc.part_total }})</span>{% endif %}
+          </span>
+          <span class="tabular bg-[#fef9c3] px-1.5 py-0.5 text-[10px] font-bold text-[#0a0a0a]">{{ alloc.allocated_weight }}</span>
+        </li>
+      {% empty %}
+        <li class="px-2.5 py-1.5 text-[11px] text-zinc-400">No syllabus topics attached.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  {% if can_deliver and slot.status == "PLANNED" %}
+    <form class="space-y-2 border-t-2 border-[#0a0a0a] pt-3"
+          hx-post="{% url 'scheduling:deliver-slot' slot.pk %}"
+          hx-target="#drawer"
+          hx-swap="innerHTML">
+      {% csrf_token %}
+      <input type="hidden" name="semester" value="{{ selection.semester_id }}" />
+      <input type="hidden" name="section" value="{{ selection.section_id }}" />
+      <input type="hidden" name="week" value="{{ selection.week }}" />
+      <input type="hidden" name="view" value="{{ selection.view }}" />
+      <div class="text-[10px] font-bold uppercase tracking-wider text-[#0a0a0a]">Mark Delivery</div>
+      {% for alloc in slot.allocations.all %}
+        <label class="flex items-center gap-2 text-[11px]">
+          <input class="accent-[#0a0a0a]" type="checkbox" name="topic_ids" value="{{ alloc.syllabus_node_id }}" {% if alloc.is_delivered %}checked{% endif %} />
+          <span>{{ alloc.syllabus_node.code }} ({{ alloc.allocated_weight }})</span>
+        </label>
+      {% endfor %}
+      <button class="w-full bg-[#facc15] px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-[#0a0a0a] transition hover:bg-[#eab308]" type="submit">
+        Mark Delivered
+      </button>
+    </form>
+  {% endif %}
+
+  {% if can_operate and slot.status in "PLANNED PENDING_SPLIT" %}
+    <div class="space-y-2 border-t-2 border-[#0a0a0a] pt-3">
+      <div class="text-[10px] font-bold uppercase tracking-wider text-[#0a0a0a]">Leave Resolution</div>
+      {% if options_error %}
+        <p class="text-[11px] text-zinc-500">{{ options_error }}</p>
+      {% else %}
+        <form class="space-y-1.5"
+              hx-post="{% url 'scheduling:resolve-leave' slot.pk %}"
+              hx-target="#drawer"
+              hx-swap="innerHTML">
+          {% csrf_token %}
+          <input type="hidden" name="semester" value="{{ selection.semester_id }}" />
+          <input type="hidden" name="section" value="{{ selection.section_id }}" />
+          <input type="hidden" name="week" value="{{ selection.week }}" />
+          <input type="hidden" name="view" value="{{ selection.view }}" />
+          <input class="w-full border-2 border-zinc-300 px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none" name="reason" placeholder="Leave reason" />
+
+          {% if options.available_secondaries %}
+            <select class="w-full border-2 border-zinc-300 bg-white px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none" name="secondary_mentor_id">
+              {% for sec_m in options.available_secondaries %}
+                <option value="{{ sec_m.mentor_id }}">{{ sec_m.full_name }} (P{{ sec_m.priority_order }})</option>
+              {% endfor %}
+            </select>
+            <button class="w-full border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#0a0a0a] transition hover:bg-[#fef9c3]" type="submit" name="mode" value="SWAP">
+              Swap to Secondary
+            </button>
+          {% endif %}
+
+          {% if options.compatible_merge_hosts %}
+            <select class="w-full border-2 border-zinc-300 bg-white px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none" name="host_slot_id">
+              {% for host in options.compatible_merge_hosts %}
+                <option value="{{ host.host_slot_id }}">Sec {{ host.section_code }} · {{ host.mentor_name }}</option>
+              {% endfor %}
+            </select>
+            <button class="w-full border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#0a0a0a] transition hover:bg-[#fef9c3]" type="submit" name="mode" value="MERGE">
+              Merge Section
+            </button>
+          {% endif %}
+
+          <button class="w-full bg-[#0a0a0a] px-2.5 py-2 text-[11px] font-bold text-[#facc15] transition hover:bg-zinc-800" type="submit" name="mode" value="AUTO">
+            Auto-Resolve Leave
+          </button>
+        </form>
+      {% endif %}
+    </div>
+
+    <form class="space-y-1.5 border-t-2 border-[#0a0a0a] pt-3"
+          hx-post="{% url 'scheduling:edit-slot' slot.pk %}"
+          hx-target="#drawer"
+          hx-swap="innerHTML">
+      {% csrf_token %}
+      <input type="hidden" name="semester" value="{{ selection.semester_id }}" />
+      <input type="hidden" name="section" value="{{ selection.section_id }}" />
+      <input type="hidden" name="week" value="{{ selection.week }}" />
+      <input type="hidden" name="view" value="{{ selection.view }}" />
+      <div class="text-[10px] font-bold uppercase tracking-wider text-[#0a0a0a]">Manual Edit (Audited)</div>
+      <select class="w-full border-2 border-zinc-300 bg-white px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none" name="assigned_mentor_id">
+        <option value="">Keep mentor</option>
+        {% for m in mentors %}
+          <option value="{{ m.pk }}" {% if slot.assigned_mentor_id == m.pk %}selected{% endif %}>{{ m.full_name }}</option>
+        {% endfor %}
+      </select>
+      <select class="w-full border-2 border-zinc-300 bg-white px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none" name="room_id">
+        <option value="">Keep room</option>
+        {% for r in rooms %}
+          <option value="{{ r.pk }}" {% if slot.room_id == r.pk %}selected{% endif %}>{{ r.code }} ({{ r.capacity }})</option>
+        {% endfor %}
+      </select>
+      <input class="w-full border-2 border-zinc-300 px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none" name="notes" value="{{ slot.notes }}" placeholder="Notes" />
+      <input class="w-full border-2 border-zinc-300 px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none" name="reason" placeholder="Audit reason (required)" required />
+      <button class="w-full bg-[#facc15] px-2.5 py-2 text-[11px] font-bold text-[#0a0a0a] transition hover:bg-[#eab308]" type="submit">
+        Save Edit
+      </button>
+    </form>
+  {% endif %}
+</div>

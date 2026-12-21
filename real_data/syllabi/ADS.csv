@@ -1,0 +1,27 @@
+module_code,module_title,module_order,sub_module_code,sub_module_title,sub_module_order,slot_weight,is_co_primary_splittable
+ADS-M01,Probability Distributions Applied,1,ADS-M01-S01,"Normal, binomial, Poisson distributions; sampling distributions, standard error and CLT",1,2.00,false
+ADS-M01,Probability Distributions Applied,1,ADS-M01-S02,Confidence intervals: construction and interpretation,2,2.00,false
+ADS-M02,Hypothesis Testing,2,ADS-M02-S01,"Null/alternative hypothesis, Type I/II errors, p-value interpretation",1,2.00,false
+ADS-M03,One-sample and two-sample t-tests with worked examples,3,ADS-M03-S01,Chi-square test for independence and goodness of fit; ANOVA for comparing group means,1,2.00,false
+ADS-M04,Boosting,4,ADS-M04-S01,"AdaBoost: sequential weighting, weak learners, final classifier",1,2.00,false
+ADS-M04,Boosting,4,ADS-M04-S02,"Gradient Boosting: residual fitting, shrinkage, tree depth",2,2.00,false
+ADS-M04,Boosting,4,ADS-M04-S03,"Gradient Boosting: residual fitting, shrinkage, tree depth",3,1.00,false
+ADS-M04,Boosting,4,ADS-M04-S04,"XGBoost: regularization, parallel tree building, missing value handling",4,3.00,false
+ADS-M04,Boosting,4,ADS-M04-S05,"LightGBM: leaf-wise growth, categorical features, speed advantages",5,2.00,false
+ADS-M05,Stacking & Voting,5,ADS-M05-S01,"Voting classifiers: hard voting, soft voting, when to use",1,0.50,false
+ADS-M05,Stacking & Voting,5,ADS-M05-S02,"Voting classifiers: hard voting, soft voting, when to use",2,1.50,false
+ADS-M05,Stacking & Voting,5,ADS-M05-S03,"Stacking: base learners, meta-learner, out-of-fold predictions; blending vs stacking differences",3,2.00,false
+ADS-M06,"TF-IDF, word embeddings, contextual embeddings",6,ADS-M06-S01,"TF-IDF, word embeddings, contextual embeddings",1,0.50,false
+ADS-M07,Week 5,7,ADS-M07-S01,NLP Foundations (2.5),1,5.50,false
+ADS-M08,Information extraction and Named Entity Recognition,8,ADS-M08-S01,Information extraction and Named Entity Recognition,1,1.00,false
+ADS-M08,Information extraction and Named Entity Recognition,8,ADS-M08-S02,Conversational AI and chatbot development: overview and design patterns,2,2.00,false
+ADS-M09,"ARIMA, SARIMA, exponential smoothing",9,ADS-M09-S01,"ARIMA, SARIMA, exponential smoothing",1,1.50,false
+ADS-M09,"ARIMA, SARIMA, exponential smoothing",9,ADS-M09-S02,"ML and deep learning forecasting: LSTM, Prophet",2,4.00,false
+ADS-M09,"ARIMA, SARIMA, exponential smoothing",9,ADS-M09-S03,Applied forecasting lab: demand prediction and financial analysis,3,1.00,false
+ADS-M10,Classical & ML Models,10,ADS-M10-S01,Applied forecasting lab: demand prediction and financial analysis,1,1.00,false
+ADS-M11,Content-based filtering,11,ADS-M11-S01,Content-based filtering,1,2.00,false
+ADS-M12,Hyperparameter tuning and model selection,12,ADS-M12-S01,Hyperparameter tuning and model selection,1,3.00,false
+ADS-M13,Deployment,13,ADS-M13-S01,"Packaging, serving and deploying DS models as APIs for AI products",1,3.00,false
+ADS-M14,Week 13,14,ADS-M14-S01,Mid Sem,1,1.00,false
+ADS-M15,Week 14,15,ADS-M15-S01,Mid Sem,1,1.00,false
+ADS-M16,Week 19,16,ADS-M16-S01,OJT Final Presentation,1,1.00,false

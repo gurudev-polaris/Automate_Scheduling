@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Import Syllabus · TimeGrid{% endblock %}
+{% block content %}
+  <style>
+    .import-form select, .import-form input[type="text"], .import-form input[type="file"] {
+      width: 100%; border: 2px solid #d4d4d8; background: #ffffff; padding: 6px 10px; font-size: 12px;
+    }
+    .import-form select:focus, .import-form input:focus { border-color: #0a0a0a; outline: none; }
+    .import-form input[type="checkbox"] { accent-color: #0a0a0a; }
+  </style>
+  <div class="mb-5 border-b-2 border-[#0a0a0a] pb-4">
+    <div class="inline-block bg-[#facc15] px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#0a0a0a]">
+      Curriculum
+    </div>
+    <h1 class="mt-1.5 font-display text-3xl font-bold tracking-tight text-[#0a0a0a]">Syllabus Import</h1>
+    <p class="mt-0.5 text-xs text-zinc-500">Upload hierarchical CSV or JSON files with fractional/integer slot weights (0.5, 1, 2).</p>
+  </div>
+
+  <div class="grid gap-4 lg:grid-cols-[26rem_minmax(0,1fr)]">
+    <section class="h-fit border-2 border-[#0a0a0a] bg-white p-5">
+      <form method="post" enctype="multipart/form-data" class="import-form space-y-3 text-xs">
+        {% csrf_token %}
+        {% for field in form %}
+          <div>
+            <label class="block font-bold uppercase tracking-wide text-[#0a0a0a]" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            <div class="mt-1">{{ field }}</div>
+            {% if field.errors %}<p class="mt-1 font-medium text-rose-700">{{ field.errors|join:", " }}</p>{% endif %}
+          </div>
+        {% endfor %}
+        <button class="w-full bg-[#facc15] px-4 py-2.5 text-xs font-bold text-[#0a0a0a] transition hover:bg-[#eab308]" type="submit">
+          Upload &amp; Validate &rarr;
+        </button>
+      </form>
+
+      {% if result %}
+        <div class="mt-4 border-l-4 p-3 text-xs {% if result.ok %}border-[#facc15] bg-[#0a0a0a] text-white{% else %}border-rose-600 bg-rose-50 text-rose-900{% endif %}">
+          <div class="font-bold uppercase {% if result.ok %}text-[#facc15]{% endif %}">{{ result.batch.status }}</div>
+          {% if result.ok %}
+            <p class="mt-1 text-zinc-200">Validated {{ result.modules|length }} module(s). Created {{ result.created_modules }} module(s), {{ result.created_sub_modules }} sub-module(s).</p>
+          {% else %}
+            <ul class="mt-1 list-disc pl-4">
+              {% for err in result.errors %}<li>{{ err }}</li>{% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="overflow-x-auto border-2 border-[#0a0a0a] bg-white">
+      <table class="cal-table">
+        <thead>
+          <tr>
+            <th class="!bg-[#0a0a0a] text-left text-[10px] font-bold uppercase tracking-wider !text-[#facc15]">Subject</th>
+            <th class="!bg-[#0a0a0a] text-left text-[10px] font-bold uppercase tracking-wider !text-[#facc15]">Format</th>
+            <th class="!bg-[#0a0a0a] text-left text-[10px] font-bold uppercase tracking-wider !text-[#facc15]">File</th>
+            <th class="!bg-[#0a0a0a] text-left text-[10px] font-bold uppercase tracking-wider !text-[#facc15]">Status</th>
+            <th class="!bg-[#0a0a0a] text-right text-[10px] font-bold uppercase tracking-wider !text-[#facc15]">Rows</th>
+            <th class="!bg-[#0a0a0a] text-left text-[10px] font-bold uppercase tracking-wider !text-[#facc15]">By</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for batch in recent_batches %}
+            <tr class="hover:bg-[#fef9c3]/40">
+              <td class="px-3 py-2 font-bold text-[#0a0a0a]">{{ batch.subject.code }}</td>
+              <td class="px-3 py-2">{{ batch.source_format }}</td>
+              <td class="px-3 py-2 font-mono text-[11px]">{{ batch.source_filename }}</td>
+              <td class="px-3 py-2"><span class="bg-[#0a0a0a] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#facc15]">{{ batch.status }}</span></td>
+              <td class="tabular px-3 py-2 text-right">{{ batch.row_count }}</td>
+              <td class="px-3 py-2 text-zinc-500">{{ batch.uploaded_by|default:"system" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td class="p-4 text-zinc-500" colspan="6">No syllabus imports yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </div>
+{% endblock %}

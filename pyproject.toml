@@ -1,0 +1,25 @@
+[project]
+name = "automated-schedule"
+version = "0.1.0"
+description = "Automated B.Tech Timetable & Syllabus Tracking Engine"
+requires-python = ">=3.12"
+dependencies = [
+    "Django>=5.2,<5.3",
+    "djangorestframework>=3.15",
+    "drf-spectacular>=0.28",
+    "django-htmx>=1.21",
+    "weasyprint>=60.0",
+    "reportlab>=4.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-django>=4.9",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["tests.py", "test_*.py", "*_tests.py"]
+addopts = "-q --strict-markers"
+testpaths = ["tests"]

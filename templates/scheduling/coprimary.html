@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Co-Primary · TimeGrid{% endblock %}
+{% block content %}
+  <div class="mb-5 border-b-2 border-[#0a0a0a] pb-4">
+    <div class="inline-block bg-[#facc15] px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#0a0a0a]">
+      Co-Taught Planning
+    </div>
+    <h1 class="mt-1.5 font-display text-3xl font-bold tracking-tight text-[#0a0a0a]">Co-Primary Weekly Split</h1>
+  </div>
+
+  <div class="grid gap-4 lg:grid-cols-[17rem_minmax(0,1fr)]">
+    <aside class="h-fit border-2 border-[#0a0a0a] bg-white">
+      <div class="border-b-2 border-[#0a0a0a] bg-[#0a0a0a] px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-[#facc15]">
+        Mappings
+      </div>
+      <ul class="divide-y divide-zinc-200 text-xs">
+        {% for m in mappings %}
+          <li>
+            <a class="block px-3 py-2.5 font-semibold transition {% if selected and m.pk == selected.pk %}bg-[#facc15] text-[#0a0a0a]{% else %}text-zinc-800 hover:bg-zinc-100{% endif %}"
+               href="{% url 'scheduling:coprimary' m.pk %}">
+              Sec {{ m.section.code }} · {{ m.subject.code }}
+            </a>
+          </li>
+        {% empty %}
+          <li class="px-3 py-2.5 text-zinc-400">No co-primary mappings assigned.</li>
+        {% endfor %}
+      </ul>
+    </aside>
+
+    <section class="border-2 border-[#0a0a0a] bg-white p-5">
+      {% if not selected or not plan %}
+        <p class="text-sm text-zinc-500">Select a co-primary mapping to assign upcoming slots between Internal and External mentors.</p>
+      {% else %}
+        <div class="mb-4 border-b border-zinc-200 pb-3">
+          <h2 class="font-display text-xl font-bold text-[#0a0a0a]">Sec {{ selected.section.code }} · {{ selected.subject.code }}</h2>
+          <p class="tabular mt-0.5 text-xs text-zinc-500">
+            {{ plan.week_start_date|date:"d M" }} – {{ plan.week_end_date|date:"d M Y" }} ·
+            Internal: <strong class="text-zinc-800">{{ plan.internal_mentor.full_name }}</strong> ·
+            External: <strong class="text-zinc-800">{{ plan.external_mentor.full_name }}</strong>
+          </p>
+        </div>
+
+        <form method="post" action="{% url 'scheduling:coprimary-confirm' selected.pk %}" class="space-y-3">
+          {% csrf_token %}
+          <input type="hidden" name="week" value="{{ plan.week_start_date|date:'Y-m-d' }}" />
+          <table class="cal-table">
+            <thead>
+              <tr>
+                <th class="!bg-[#0a0a0a] text-left text-[10px] font-bold uppercase tracking-wider !text-[#facc15]">Date</th>
+                <th class="!bg-[#0a0a0a] text-left text-[10px] font-bold uppercase tracking-wider !text-[#facc15]">Time (IST)</th>
+                <th class="!bg-[#0a0a0a] text-left text-[10px] font-bold uppercase tracking-wider !text-[#facc15]">Topics</th>
+                <th class="!bg-[#0a0a0a] text-left text-[10px] font-bold uppercase tracking-wider !text-[#facc15]">Assigned Mentor</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for slot in plan.slots %}
+                <tr>
+                  <td class="px-3 py-2 font-medium">{{ slot.date|date:"D d M" }}</td>
+                  <td class="tabular px-3 py-2">{{ slot.start_time|time:"H:i" }}–{{ slot.end_time|time:"H:i" }}</td>
+                  <td class="px-3 py-2">
+                    {% for a in slot.allocations.all %}{{ a.syllabus_node.code }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}
+                  </td>
+                  <td class="px-3 py-2">
+                    <select class="border-2 border-zinc-300 bg-white px-2.5 py-1 text-xs font-medium focus:border-[#0a0a0a] focus:outline-none" name="slot-{{ slot.pk }}">
+                      <option value="INTERNAL" {% if slot.mentor_assignment_role == "INTERNAL" %}selected{% endif %}>
+                        INTERNAL — {{ plan.internal_mentor.full_name }}
+                      </option>
+                      <option value="EXTERNAL" {% if slot.mentor_assignment_role == "EXTERNAL" %}selected{% endif %}>
+                        EXTERNAL — {{ plan.external_mentor.full_name }}
+                      </option>
+                    </select>
+                  </td>
+                </tr>
+              {% empty %}
+                <tr><td class="p-4 text-zinc-500" colspan="4">No slots scheduled this week.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% if plan.slots %}
+            <input class="w-full border-2 border-zinc-300 px-3 py-2 text-xs focus:border-[#0a0a0a] focus:outline-none" name="notes" placeholder="Optional notes" />
+            <button class="bg-[#facc15] px-5 py-2 text-xs font-bold text-[#0a0a0a] transition hover:bg-[#eab308]" type="submit">
+              Confirm Weekly Split &rarr;
+            </button>
+          {% endif %}
+        </form>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

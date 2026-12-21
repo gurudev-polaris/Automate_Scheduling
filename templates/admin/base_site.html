@@ -1,0 +1,28 @@
+{% extends "admin/base.html" %}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | TimeGrid Admin{% endblock %}
+{% block branding %}
+<div id="site-name">
+  <a href="{% url 'admin:index' %}" style="color:#facc15;font-weight:700;letter-spacing:0.03em;">
+    <span style="display:inline-block;width:10px;height:10px;background:#facc15;margin-right:8px;"></span>TIMEGRID ADMIN
+  </a>
+</div>
+{% endblock %}
+{% block extrastyle %}{{ block.super }}
+<style>
+  #header { background: #0a0a0a; border-bottom: 3px solid #facc15; color: #fff; }
+  #header a:link, #header a:visited { color: #facc15; }
+  div.breadcrumbs { background: #1c1c1e; color: #e4e4e7; border-bottom: 1px solid #0a0a0a; }
+  div.breadcrumbs a { color: #facc15; }
+  .module h2, .module caption, .inline-group h2 { background: #0a0a0a; color: #facc15; }
+  .button, input[type=submit], input[type=button], .submit-row input, a.button {
+    background: #0a0a0a; color: #facc15; font-weight: 700; border: 1px solid #0a0a0a;
+  }
+  .button.default, input[type=submit].default, .submit-row input.default {
+    background: #facc15; color: #0a0a0a; border: 1px solid #0a0a0a;
+  }
+  .button:hover, input[type=submit]:hover, input[type=button]:hover, a.button:hover {
+    background: #eab308; color: #0a0a0a;
+  }
+</style>
+{% endblock %}
+{% block nav-global %}{% endblock %}

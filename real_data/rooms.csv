@@ -1,0 +1,9 @@
+code,name,capacity,is_lab,is_active
+CR1,Classroom 1,80,false,true
+CR3,Classroom 3,60,false,true
+CR4,Classroom 4,60,false,true
+CR5,Classroom 5,60,false,true
+CR6,Classroom 6,90,false,true
+CR7,Classroom 7,100,false,true
+CR8,Classroom 8,100,false,true
+RC,Resource Centre / Auditorium,300,false,true

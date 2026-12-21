@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Sign in · TimeGrid{% endblock %}
+{% block main_class %}mx-auto flex w-full max-w-4xl flex-1 items-center px-5 py-12{% endblock %}
+{% block content %}
+  <div class="grid w-full overflow-hidden border-2 border-[#0a0a0a] bg-white md:grid-cols-2">
+    <!-- Editorial Black + Yellow Brand Panel -->
+    <div class="flex flex-col justify-between bg-[#0a0a0a] p-8 text-white">
+      <div>
+        <span class="inline-block bg-[#facc15] px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-[#0a0a0a]">
+          Academic Operations
+        </span>
+        <h1 class="mt-5 font-display text-3xl font-bold leading-tight tracking-tight">
+          One schedule.<br />
+          Every <span class="text-[#facc15]">section</span>,<br />
+          always in sync.
+        </h1>
+        <p class="mt-4 text-sm leading-relaxed text-zinc-400">
+          Generate conflict-free B.Tech timetables, resolve mentor leaves in seconds, split co-taught subjects, and track real-time syllabus delivery.
+        </p>
+      </div>
+      <div class="mt-8 border-t border-zinc-800 pt-4 text-[11px] text-zinc-500">
+        Zero double-bookings · Past-date immutable · IST native
+      </div>
+    </div>
+
+    <!-- Sign In Form -->
+    <div class="p-8">
+      <h2 class="font-display text-xl font-bold text-[#0a0a0a]">Welcome back</h2>
+      <p class="mt-1 text-xs text-zinc-500">Sign in with your academic account.</p>
+
+      {% if form.errors %}
+        <div class="mt-4 border-l-4 border-rose-600 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800">
+          Invalid username or password.
+        </div>
+      {% endif %}
+
+      <form method="post" class="mt-6 space-y-4">
+        {% csrf_token %}
+        <div>
+          <label for="id_username" class="block text-xs font-semibold uppercase tracking-wide text-zinc-700">Username</label>
+          <input id="id_username" name="username" type="text" required autofocus
+                 class="mt-1.5 block w-full border-2 border-zinc-300 bg-white px-3 py-2 text-sm transition focus:border-[#0a0a0a] focus:outline-none" />
+        </div>
+        <div>
+          <label for="id_password" class="block text-xs font-semibold uppercase tracking-wide text-zinc-700">Password</label>
+          <input id="id_password" name="password" type="password" required
+                 class="mt-1.5 block w-full border-2 border-zinc-300 bg-white px-3 py-2 text-sm transition focus:border-[#0a0a0a] focus:outline-none" />
+        </div>
+        <button type="submit"
+                class="w-full bg-[#facc15] px-4 py-2.5 text-sm font-bold text-[#0a0a0a] transition hover:bg-[#eab308]">
+          Sign in &rarr;
+        </button>
+      </form>
+
+      <div class="mt-6 border-t border-zinc-200 pt-4 text-[11px] text-zinc-500">
+        <div class="mb-1.5 font-semibold uppercase tracking-wide text-zinc-700">Demo Accounts</div>
+        <div class="grid grid-cols-2 gap-1 font-mono tabular">
+          <span>admin / admin123</span>
+          <span>ops / ops123</span>
+          <span>mentor / mentor123</span>
+          <span>student / student123</span>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

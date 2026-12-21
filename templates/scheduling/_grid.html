@@ -1,0 +1,368 @@
+{% load scheduling_extras %}
+<div id="week-grid" class="overflow-x-auto border-2 border-[#0a0a0a] bg-white">
+  {% if not grid %}
+    <p class="p-6 text-xs text-zinc-500">No semester is visible for this account.</p>
+  {% else %}
+    <!-- Sheet Header Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#0a0a0a] bg-[#0a0a0a] px-4 py-2.5 text-xs text-white">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span class="font-display text-sm font-bold tracking-tight text-[#facc15]">{{ grid.semester.label }}</span>
+        <span class="text-zinc-600">|</span>
+        <span class="tabular text-zinc-200">
+          {{ grid.week_start|date:"d M" }} – {{ grid.week_end|date:"d M Y" }}
+        </span>
+        {% if grid.view_mode == "all" %}
+          <span class="bg-[#facc15] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#0a0a0a]">{{ grid.weeks|length }} weeks · {{ grid.slot_count }} slots</span>
+        {% elif grid.view_mode == "week" and grid.section %}
+          <span class="bg-[#facc15] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#0a0a0a]">Sec {{ grid.section.code }}</span>
+        {% endif %}
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        {% if grid.view_mode != "all" %}
+          <a class="cursor-pointer border border-zinc-700 px-2.5 py-1 font-medium text-zinc-200 transition hover:border-[#facc15] hover:text-[#facc15]"
+             hx-get="{% url 'scheduling:grid' %}?semester={{ grid.semester.pk }}&section={{ selection.section_id }}&week={{ grid.prev_week|date:'Y-m-d' }}&view={{ grid.view_mode }}"
+             hx-target="#week-grid" hx-swap="outerHTML" hx-push-url="true">&larr; Prev</a>
+          <a class="cursor-pointer border border-zinc-700 px-2.5 py-1 font-medium text-zinc-200 transition hover:border-[#facc15] hover:text-[#facc15]"
+             hx-get="{% url 'scheduling:grid' %}?semester={{ grid.semester.pk }}&section={{ selection.section_id }}&week={{ grid.next_week|date:'Y-m-d' }}&view={{ grid.view_mode }}"
+             hx-target="#week-grid" hx-swap="outerHTML" hx-push-url="true">Next &rarr;</a>
+          <span class="mx-1 h-4 w-px bg-zinc-700"></span>
+        {% endif %}
+        <a class="bg-[#facc15] px-2.5 py-1 font-bold text-[#0a0a0a] transition hover:bg-[#eab308]"
+           href="{% url 'scheduling:export' 'timetable' 'csv' %}?semester={{ grid.semester.pk }}{% if grid.view_mode == 'all' %}&scope=semester{% elif grid.view_mode == 'week' %}&section={{ selection.section_id }}&week={{ grid.week_start|date:'Y-m-d' }}{% else %}&week={{ grid.week_start|date:'Y-m-d' }}{% endif %}">CSV</a>
+        <a class="bg-[#facc15] px-2.5 py-1 font-bold text-[#0a0a0a] transition hover:bg-[#eab308]"
+           href="{% url 'scheduling:export' 'timetable' 'pdf' %}?semester={{ grid.semester.pk }}{% if grid.view_mode == 'all' %}&scope=semester{% elif grid.view_mode == 'week' %}&section={{ selection.section_id }}&week={{ grid.week_start|date:'Y-m-d' }}{% else %}&week={{ grid.week_start|date:'Y-m-d' }}{% endif %}">PDF</a>
+      </div>
+    </div>
+
+    {% if grid.view_mode == "all" %}
+      <!-- Jump-to-Week Strip -->
+      <div class="flex flex-wrap items-center gap-1 border-b-2 border-[#0a0a0a] bg-zinc-100 px-3 py-2 text-[10px] font-bold">
+        <span class="mr-1 uppercase tracking-wider text-zinc-500">Jump:</span>
+        {% for w in grid.weeks %}
+          <a href="#week-{{ w.week_number }}"
+             class="border border-[#0a0a0a] px-1.5 py-0.5 transition {% if w.is_holiday_week %}bg-rose-100 text-rose-800 hover:bg-rose-200{% else %}bg-white text-[#0a0a0a] hover:bg-[#facc15]{% endif %}"
+             title="Week {{ w.week_number }}: {{ w.week_start|date:'d M' }} – {{ w.week_end|date:'d M' }}">
+            W{{ w.week_number }}
+          </a>
+        {% endfor %}
+      </div>
+
+      <!-- Stacked All-Weeks Semester Schedule -->
+      <div class="divide-y-4 divide-[#0a0a0a]">
+        {% for w in grid.weeks %}
+          <section id="week-{{ w.week_number }}" class="scroll-mt-14">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 bg-[#1c1c1e] px-3 py-1.5 text-[11px] text-white">
+              <div class="flex items-center gap-2">
+                <span class="bg-[#facc15] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#0a0a0a]">Week {{ w.week_number }}</span>
+                <span class="tabular font-semibold">{{ w.week_start|date:"d M" }} – {{ w.week_end|date:"d M Y" }}</span>
+              </div>
+              <span class="text-[10px] text-zinc-300">
+                {% if w.is_holiday_week %}
+                  <span class="font-semibold text-rose-300">{{ w.holiday_summary }}</span>
+                {% else %}
+                  {{ w.slot_count }} class slots
+                {% endif %}
+              </span>
+            </div>
+
+            {% if w.is_holiday_week %}
+              <div class="bg-rose-50 px-4 py-3 text-center text-xs font-semibold text-rose-800">
+                No regular classes scheduled — {{ w.holiday_summary }}
+              </div>
+            {% else %}
+              <div class="overflow-x-auto">
+                <table class="w-full border-collapse text-[11px] leading-tight">
+                  <thead>
+                    <tr class="bg-[#1c1c1e] text-white">
+                      <th rowspan="3" class="w-20 border-b-2 border-r-2 border-[#0a0a0a] bg-[#0a0a0a] px-2 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-[#facc15]">
+                        Time<br /><span class="font-normal text-zinc-400">IST</span>
+                      </th>
+                      {% for day in w.days %}
+                        {% with hname=w.holiday_map|dict_get:day %}
+                          <th colspan="{{ grid.sections|length }}"
+                              class="border-b border-l-2 border-l-[#0a0a0a] border-b-zinc-700 px-2 py-1 text-center font-display text-[11px] font-semibold {% if hname %}bg-rose-700 text-white{% else %}bg-[#1c1c1e] text-[#facc15]{% endif %}">
+                            {{ day|date:"D, M j" }}{% if hname %} · {{ hname }}{% endif %}
+                          </th>
+                        {% endwith %}
+                      {% endfor %}
+                    </tr>
+                    <tr class="bg-[#fef9c3] text-[10px] font-bold text-[#0a0a0a]">
+                      {% for day in w.days %}
+                        {% for sec in grid.sections %}
+                          <th class="min-w-[6.5rem] border-b border-r border-amber-200 px-1 py-0.5 text-center {% if forloop.first %}border-l-2 border-l-[#0a0a0a]{% endif %}">
+                            Sec {{ sec.code }} <span class="font-normal text-zinc-600">({{ sec.strength }})</span>
+                          </th>
+                        {% endfor %}
+                      {% endfor %}
+                    </tr>
+                    <tr class="bg-white text-[10px] font-medium text-zinc-500">
+                      {% for day in w.days %}
+                        {% for sec in grid.sections %}
+                          <th class="border-b-2 border-r border-zinc-200 border-b-[#0a0a0a] px-1 py-0.5 text-center font-mono {% if forloop.first %}border-l-2 border-l-[#0a0a0a]{% endif %}">
+                            {% if sec.default_room %}{{ sec.default_room.code }}{% else %}—{% endif %}
+                          </th>
+                        {% endfor %}
+                      {% endfor %}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for row in w.rows %}
+                      {% if row.bell.slot_type == "LUNCH" or row.bell.slot_type == "BREAK" %}
+                        <tr class="bg-zinc-900 text-[#facc15]">
+                          <th class="tabular border-b border-r-2 border-zinc-800 border-r-[#0a0a0a] bg-[#0a0a0a] px-2 py-0.5 text-left text-[10px] font-semibold">
+                            {{ row.bell.start_time|time:"g:i A" }}
+                          </th>
+                          <td colspan="{{ grid.matrix_colspan }}"
+                              class="border-b border-l-2 border-zinc-800 border-l-[#0a0a0a] py-0.5 text-center text-[9.5px] font-bold uppercase tracking-[0.2em]">
+                            {{ row.bell.label }} · {{ row.bell.start_time|time:"g:i A" }} – {{ row.bell.end_time|time:"g:i A" }}
+                          </td>
+                        </tr>
+                      {% else %}
+                        <tr>
+                          <th class="tabular border-b border-r-2 border-zinc-200 border-r-[#0a0a0a] bg-zinc-50 px-2 py-1 text-left align-middle">
+                            <div class="text-[10.5px] font-semibold text-zinc-900">{{ row.bell.start_time|time:"g:i A" }}</div>
+                            <div class="text-[9px] font-normal text-zinc-400">{{ row.bell.end_time|time:"g:i A" }}</div>
+                          </th>
+                          {% for cell in row.matrix_cells %}
+                            <td class="h-[46px] border-b border-r border-zinc-200 p-0 align-top {% if cell.day_start %}border-l-2 border-l-[#0a0a0a]{% endif %} {% if cell.closed %}bg-zinc-100{% else %}bg-white{% endif %}">
+                              {% if cell.closed and not cell.slots %}
+                                <div class="flex h-full min-h-[46px] items-center justify-center px-1 text-center text-[9.5px] font-medium text-zinc-400">
+                                  {% if cell.holiday_name %}{{ cell.holiday_name }}{% else %}—{% endif %}
+                                </div>
+                              {% endif %}
+                              {% for slot in cell.slots %}
+                                <button type="button"
+                                        class="flex h-full min-h-[46px] w-full flex-col items-center justify-center px-1 py-0.5 text-center transition focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#0a0a0a] {{ slot|subject_block_class }}"
+                                        hx-get="{% url 'scheduling:slot-panel' slot.pk %}?semester={{ grid.semester.pk }}&section={{ selection.section_id }}&week={{ w.week_start|date:'Y-m-d' }}&view=all"
+                                        hx-target="#drawer"
+                                        hx-swap="innerHTML">
+                                  <span class="font-bold">
+                                    {% if slot.subject %}{{ slot.subject.code }}{% else %}{{ slot.notes|default:"Event" }}{% endif %}
+                                  </span>
+                                  <span class="text-[9.5px] opacity-80">
+                                    {% if slot.assigned_mentor %}({{ slot.assigned_mentor.full_name|truncatewords:2 }}){% elif slot.status == "PENDING_SPLIT" %}(Split){% endif %}
+                                  </span>
+                                  {% if slot.status == "DELIVERED" %}
+                                    <span class="mt-0.5 bg-[#0a0a0a] px-1 text-[7.5px] font-bold uppercase text-[#facc15]">Done</span>
+                                  {% elif slot.status == "MERGED" %}
+                                    <span class="mt-0.5 bg-purple-900 px-1 text-[7.5px] font-bold uppercase text-white">Merged</span>
+                                  {% endif %}
+                                </button>
+                              {% endfor %}
+                            </td>
+                          {% endfor %}
+                        </tr>
+                      {% endif %}
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% endif %}
+          </section>
+        {% endfor %}
+      </div>
+
+    {% elif grid.view_mode == "matrix" and grid.sections %}
+      <!-- Master Matrix -->
+      <table class="w-full border-collapse text-[11px] leading-tight">
+        <thead>
+          <tr class="bg-[#1c1c1e] text-white">
+            <th rowspan="4" class="w-20 border-b-2 border-r-2 border-[#0a0a0a] bg-[#0a0a0a] px-2 py-2 text-left text-[10px] font-bold uppercase tracking-wider text-[#facc15]">
+              Time<br /><span class="font-normal text-zinc-400">IST</span>
+            </th>
+            {% for day in grid.days %}
+              {% with hname=grid.holiday_map|dict_get:day %}
+                <th colspan="{{ grid.sections|length }}"
+                    class="border-b border-l-2 border-l-[#0a0a0a] border-b-zinc-700 px-2 py-1.5 text-center font-display text-[11px] font-semibold {% if hname %}bg-rose-700 text-white{% else %}bg-[#1c1c1e] text-[#facc15]{% endif %}">
+                  {{ day|date:"l, M j" }}{% if hname %} · {{ hname }}{% endif %}
+                </th>
+              {% endwith %}
+            {% endfor %}
+          </tr>
+          <tr class="bg-zinc-100 text-[10px] font-medium text-zinc-500">
+            {% for day in grid.days %}
+              {% for sec in grid.sections %}
+                <th class="tabular border-b border-r border-zinc-200 px-1 py-0.5 text-center {% if forloop.first %}border-l-2 border-l-[#0a0a0a]{% endif %}"
+                    title="Students">{{ sec.strength }} students</th>
+              {% endfor %}
+            {% endfor %}
+          </tr>
+          <tr class="bg-[#fef9c3] text-[10px] font-bold text-[#0a0a0a]">
+            {% for day in grid.days %}
+              {% for sec in grid.sections %}
+                <th class="min-w-[6.75rem] border-b border-r border-amber-200 px-1 py-1 text-center {% if forloop.first %}border-l-2 border-l-[#0a0a0a]{% endif %}">
+                  Sec {{ sec.code }}
+                </th>
+              {% endfor %}
+            {% endfor %}
+          </tr>
+          <tr class="bg-white text-[10px] font-medium text-zinc-500">
+            {% for day in grid.days %}
+              {% for sec in grid.sections %}
+                <th class="border-b-2 border-r border-zinc-200 border-b-[#0a0a0a] px-1 py-0.5 text-center font-mono {% if forloop.first %}border-l-2 border-l-[#0a0a0a]{% endif %}">
+                  {% if sec.default_room %}{{ sec.default_room.code }}{% else %}—{% endif %}
+                </th>
+              {% endfor %}
+            {% endfor %}
+          </tr>
+        </thead>
+
+        <tbody>
+          {% for row in grid.rows %}
+            {% if row.bell.slot_type == "LUNCH" or row.bell.slot_type == "BREAK" %}
+              <tr class="bg-zinc-900 text-[#facc15]">
+                <th class="tabular border-b border-r-2 border-zinc-800 border-r-[#0a0a0a] bg-[#0a0a0a] px-2 py-1 text-left text-[10px] font-semibold">
+                  {{ row.bell.start_time|time:"g:i A" }}
+                </th>
+                <td colspan="{{ grid.matrix_colspan }}"
+                    class="border-b border-l-2 border-zinc-800 border-l-[#0a0a0a] py-1 text-center text-[10px] font-bold uppercase tracking-[0.22em]">
+                  {{ row.bell.label }} · {{ row.bell.start_time|time:"g:i A" }} – {{ row.bell.end_time|time:"g:i A" }}
+                </td>
+              </tr>
+            {% else %}
+              <tr>
+                <th class="tabular border-b border-r-2 border-zinc-200 border-r-[#0a0a0a] bg-zinc-50 px-2 py-1.5 text-left align-middle">
+                  <div class="text-[11px] font-semibold text-zinc-900">{{ row.bell.start_time|time:"g:i A" }}</div>
+                  <div class="text-[9.5px] font-normal text-zinc-400">{{ row.bell.end_time|time:"g:i A" }}</div>
+                </th>
+                {% for cell in row.matrix_cells %}
+                  <td class="h-[54px] border-b border-r border-zinc-200 p-0 align-top {% if cell.day_start %}border-l-2 border-l-[#0a0a0a]{% endif %} {% if cell.closed %}bg-zinc-100{% else %}bg-white{% endif %}">
+                    {% if cell.closed and not cell.slots %}
+                      <div class="flex h-full min-h-[54px] items-center justify-center px-1 text-center text-[10px] font-medium text-zinc-400">
+                        {% if cell.holiday_name %}{{ cell.holiday_name }}{% else %}—{% endif %}
+                      </div>
+                    {% endif %}
+                    {% for slot in cell.slots %}
+                      <button type="button"
+                              class="flex h-full min-h-[54px] w-full flex-col items-center justify-center px-1.5 py-1 text-center transition focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#0a0a0a] {{ slot|subject_block_class }}"
+                              hx-get="{% url 'scheduling:slot-panel' slot.pk %}?semester={{ grid.semester.pk }}&section={{ selection.section_id }}&week={{ grid.week_start|date:'Y-m-d' }}&view={{ grid.view_mode }}"
+                              hx-target="#drawer"
+                              hx-swap="innerHTML">
+                        <span class="font-bold">
+                          {% if slot.subject %}{{ slot.subject.code }}{% else %}{{ slot.notes|default:"Event" }}{% endif %}
+                        </span>
+                        <span class="mt-0.5 text-[10px] opacity-80">
+                          {% if slot.assigned_mentor %}({{ slot.assigned_mentor.full_name|truncatewords:2 }}){% elif slot.status == "PENDING_SPLIT" %}(Pending split){% endif %}
+                        </span>
+                        {% if slot.status == "DELIVERED" %}
+                          <span class="mt-0.5 bg-[#0a0a0a] px-1 text-[8px] font-bold uppercase text-[#facc15]">Done</span>
+                        {% elif slot.status == "MERGED" %}
+                          <span class="mt-0.5 bg-purple-900 px-1 text-[8px] font-bold uppercase text-white">Merged</span>
+                        {% endif %}
+                      </button>
+                    {% endfor %}
+                  </td>
+                {% endfor %}
+              </tr>
+            {% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <!-- Single-Section / Mentor Week View -->
+      <table class="w-full min-w-[760px] table-fixed border-collapse text-xs leading-snug">
+        <colgroup>
+          <col class="w-24" />
+          {% for day in grid.days %}
+            <col />
+          {% endfor %}
+        </colgroup>
+        <thead>
+          <tr>
+            <th class="border-b-2 border-r-2 border-[#0a0a0a] bg-[#0a0a0a] px-2.5 py-2 text-left text-[10px] font-bold uppercase tracking-wider text-[#facc15]">
+              Time<br /><span class="font-normal text-zinc-400">IST</span>
+            </th>
+            {% for day in grid.days %}
+              {% with hname=grid.holiday_map|dict_get:day %}
+                <th class="border-b-2 border-l border-b-[#0a0a0a] border-l-zinc-700 px-3 py-2 text-left font-display text-xs font-semibold {% if hname %}bg-rose-700 text-white{% else %}bg-[#1c1c1e] text-[#facc15]{% endif %}">
+                  <div>{{ day|date:"D, d M" }}</div>
+                  {% if hname %}
+                    <div class="truncate text-[10px] font-normal text-rose-100">{{ hname }}</div>
+                  {% elif grid.section %}
+                    <div class="text-[10px] font-normal text-zinc-300">Sec {{ grid.section.code }}{% if grid.section.default_room %} · {{ grid.section.default_room.code }}{% endif %}</div>
+                  {% endif %}
+                </th>
+              {% endwith %}
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in grid.rows %}
+            {% if row.bell.slot_type == "LUNCH" or row.bell.slot_type == "BREAK" %}
+              <tr class="bg-zinc-900 text-[#facc15]">
+                <th class="tabular border-b border-r-2 border-zinc-800 border-r-[#0a0a0a] bg-[#0a0a0a] px-2.5 py-1.5 text-left align-middle text-[10px] font-semibold">
+                  {{ row.bell.start_time|time:"g:i A" }}
+                </th>
+                <td colspan="{{ grid.days|length }}"
+                    class="border-b border-zinc-800 px-3 py-1.5 text-center align-middle text-[10px] font-bold uppercase tracking-[0.22em]">
+                  {{ row.bell.label }} · {{ row.bell.start_time|time:"g:i A" }} – {{ row.bell.end_time|time:"g:i A" }}
+                </td>
+              </tr>
+            {% else %}
+              <tr>
+                <th class="tabular border-b border-r-2 border-zinc-200 border-r-[#0a0a0a] bg-zinc-50 px-2.5 py-2 text-left align-middle">
+                  <div class="text-xs font-semibold text-zinc-900">{{ row.bell.start_time|time:"g:i A" }}</div>
+                  <div class="text-[10px] font-normal text-zinc-400">{{ row.bell.end_time|time:"g:i A" }}</div>
+                </th>
+                {% for cell in row.cells %}
+                  <td class="border-b border-r border-zinc-200 p-0 align-top {% if cell.closed %}bg-zinc-100{% else %}bg-white{% endif %}">
+                    {% if cell.closed and not cell.slots %}
+                      <div class="flex min-h-[82px] items-center justify-center px-2 text-center text-xs text-zinc-400">
+                        {% if cell.holiday_name %}{{ cell.holiday_name }}{% else %}—{% endif %}
+                      </div>
+                    {% endif %}
+                    {% for slot in cell.slots %}
+                      <button type="button"
+                              class="flex min-h-[82px] w-full flex-col justify-between px-2.5 py-2 text-left transition focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#0a0a0a] {{ slot|subject_block_class }}"
+                              hx-get="{% url 'scheduling:slot-panel' slot.pk %}?semester={{ grid.semester.pk }}&section={{ selection.section_id }}&week={{ grid.week_start|date:'Y-m-d' }}&view={{ grid.view_mode }}"
+                              hx-target="#drawer"
+                              hx-swap="innerHTML">
+                        <div class="min-w-0">
+                          <div class="flex items-start justify-between gap-1">
+                            <span class="font-bold text-[12px]">
+                              {% if slot.subject %}{{ slot.subject.code }}{% else %}{{ slot.notes|default:"Event" }}{% endif %}
+                            </span>
+                            {% if slot.status == "DELIVERED" %}
+                              <span class="shrink-0 bg-[#0a0a0a] px-1 py-0.5 text-[8px] font-bold uppercase text-[#facc15]">Done</span>
+                            {% elif slot.status == "MERGED" %}
+                              <span class="shrink-0 bg-purple-900 px-1 py-0.5 text-[8px] font-bold uppercase text-white">Merged</span>
+                            {% elif slot.status == "PENDING_SPLIT" %}
+                              <span class="shrink-0 bg-amber-900 px-1 py-0.5 text-[8px] font-bold uppercase text-[#facc15]">Split</span>
+                            {% endif %}
+                          </div>
+                          {% if slot.subject %}
+                            <div class="truncate text-[10.5px] font-medium opacity-85">{{ slot.subject.name }}</div>
+                          {% endif %}
+                          <div class="mt-1 truncate text-[10.5px] opacity-80">
+                            {% if slot.assigned_mentor %}{{ slot.assigned_mentor.full_name }}{% elif slot.status == "PENDING_SPLIT" %}Pending co-primary split{% else %}—{% endif %}
+                          </div>
+                        </div>
+                        {% if slot.allocations.all %}
+                          <div class="mt-1.5 truncate font-mono text-[9.5px] font-medium opacity-75">
+                            {% for alloc in slot.allocations.all %}{{ alloc.syllabus_node.code }}{% if alloc.part_total > 1 %} ({{ alloc.part_index }}/{{ alloc.part_total }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
+                          </div>
+                        {% endif %}
+                      </button>
+                    {% endfor %}
+                  </td>
+                {% endfor %}
+              </tr>
+            {% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+
+    {% if grid.subject_legend %}
+      <div class="flex flex-wrap items-center gap-4 border-t-2 border-[#0a0a0a] bg-zinc-50 px-4 py-2 text-[11px] text-zinc-700">
+        {% for item in grid.subject_legend %}
+          <span class="inline-flex items-center gap-1.5">
+            <span class="h-3 w-3 border border-black/25 {{ item.sample|subject_block_class }}"></span>
+            <strong class="font-semibold text-[#0a0a0a]">{{ item.code }}</strong> {{ item.name }}
+          </span>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endif %}
+</div>

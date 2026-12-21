@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}TimeGrid · B.Tech Timetable Engine{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <script defer src="https://unpkg.com/alpinejs@3.14.8/dist/cdn.min.js"></script>
+  <style>
+    :root {
+      --ink: #0a0a0a;
+      --ink-soft: #1c1c1e;
+      --accent: #facc15;
+      --accent-dark: #eab308;
+      --canvas: #f8f7f3;
+      --line: #d4d4d0;
+    }
+    html, body { font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif; background: var(--canvas); color: var(--ink); }
+    h1, h2, .font-display { font-family: "Space Grotesk", "Inter", sans-serif; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .cal-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .cal-table th, .cal-table td { border: 1px solid #e5e5e0; vertical-align: top; }
+    .cal-table th { padding: 8px 10px; }
+    [x-cloak] { display: none !important; }
+    /* Subject fills balanced for readability inside the black & yellow frame */
+    .subj-dsa { background: #dbeafe; color: #0f2942; }
+    .subj-dsa:hover { background: #bfdbfe; }
+    .subj-fs { background: #fde68a; color: #1f1600; }
+    .subj-fs:hover { background: #fcd34d; }
+    .subj-sd { background: #fef3c7; color: #3d2400; }
+    .subj-sd:hover { background: #fde68a; }
+    .subj-dbms { background: #ede9fe; color: #2e1065; }
+    .subj-dbms:hover { background: #ddd6fe; }
+    .subj-ai { background: #d1fae5; color: #064e3b; }
+    .subj-ai:hover { background: #a7f3d0; }
+    .subj-white { background: #ffffff; color: #111111; }
+    .subj-white:hover { background: #f5f5f4; }
+    .subj-event { background: #facc15; color: #0a0a0a; }
+    .subj-event:hover { background: #eab308; }
+    .subj-merged { background: #e9d5ff; color: #3b0764; }
+    .subj-merged:hover { background: #d8b4fe; }
+    .subj-cancelled { background: #fee2e2; color: #7f1d1d; text-decoration: line-through; }
+    .subj-rose { background: #ffe4e6; color: #4c0519; }
+    .subj-rose:hover { background: #fecdd3; }
+    .subj-slate { background: #f4f4f5; color: #111111; }
+    .subj-slate:hover { background: #e4e4e7; }
+  </style>
+</head>
+<body class="flex min-h-screen flex-col text-zinc-950 antialiased">
+  <!-- Site Navbar: Obsidian Black + Signal Yellow -->
+  <header class="sticky top-0 z-40 border-b-2 border-[#facc15] bg-[#0a0a0a] text-white">
+    <nav class="mx-auto flex h-14 max-w-[1600px] items-center gap-6 px-5 text-sm">
+      <a href="{% url 'scheduling:calendar' %}" class="flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-white">
+        <span class="inline-block h-3.5 w-3.5 bg-[#facc15]"></span>
+        <span>TIME<span class="text-[#facc15]">GRID</span></span>
+      </a>
+
+      {% if user.is_authenticated %}
+        <div class="hidden h-full items-center gap-1 sm:flex">
+          <a class="flex h-full items-center border-b-2 px-3 text-[13px] font-medium transition {% if request.resolver_match.url_name == 'calendar' %}border-[#facc15] text-[#facc15]{% else %}border-transparent text-zinc-300 hover:text-white{% endif %}"
+             href="{% url 'scheduling:calendar' %}">Timetable</a>
+          <a class="flex h-full items-center border-b-2 px-3 text-[13px] font-medium transition {% if request.resolver_match.url_name == 'dashboard' %}border-[#facc15] text-[#facc15]{% else %}border-transparent text-zinc-300 hover:text-white{% endif %}"
+             href="{% url 'scheduling:dashboard' %}">Progress</a>
+          {% if user.role != "STUDENT" %}
+            <a class="flex h-full items-center border-b-2 px-3 text-[13px] font-medium transition {% if 'coprimary' in request.resolver_match.url_name %}border-[#facc15] text-[#facc15]{% else %}border-transparent text-zinc-300 hover:text-white{% endif %}"
+               href="{% url 'scheduling:coprimary-list' %}">Co-Primary</a>
+          {% endif %}
+          {% if user.is_ops_or_admin %}
+            <a class="flex h-full items-center border-b-2 px-3 text-[13px] font-medium transition {% if request.resolver_match.url_name == 'syllabus-import' %}border-[#facc15] text-[#facc15]{% else %}border-transparent text-zinc-300 hover:text-white{% endif %}"
+               href="{% url 'curriculum:syllabus-import' %}">Import</a>
+          {% endif %}
+          <a class="flex h-full items-center border-b-2 border-transparent px-3 text-[13px] font-medium text-zinc-300 transition hover:text-white"
+             href="{% url 'api:swagger-ui' %}" target="_blank" rel="noopener">API Docs</a>
+          {% if user.is_staff %}
+            <a class="flex h-full items-center border-b-2 border-transparent px-3 text-[13px] font-medium text-zinc-300 transition hover:text-white"
+               href="{% url 'admin:index' %}">Admin</a>
+          {% endif %}
+        </div>
+
+        <div class="ml-auto flex items-center gap-3">
+          <span class="hidden text-xs text-zinc-400 md:inline">
+            <strong class="font-medium text-white">{{ user.username }}</strong> · {{ user.get_role_display }}
+          </span>
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button class="border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:border-[#facc15] hover:text-[#facc15]" type="submit">
+              Sign out
+            </button>
+          </form>
+        </div>
+      {% endif %}
+    </nav>
+  </header>
+
+  <main class="{% block main_class %}mx-auto w-full max-w-[1600px] flex-1 px-5 py-6{% endblock %}">
+    {% if messages %}
+      <div class="mb-4 space-y-2">
+        {% for message in messages %}
+          <div class="border-l-4 border-[#facc15] bg-[#0a0a0a] px-4 py-2.5 text-xs font-medium text-white">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="mt-auto border-t border-zinc-300 bg-white">
+    <div class="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2 px-5 py-3 text-[11px] text-zinc-500">
+      <span><strong class="font-display text-zinc-900">TIMEGRID</strong> · Automated B.Tech Timetable &amp; Syllabus Tracking</span>
+      <span class="tabular">IST (UTC+05:30)</span>
+    </div>
+  </footer>
+</body>
+</html>
