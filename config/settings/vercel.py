@@ -29,21 +29,26 @@ CSRF_COOKIE_SECURE = True
 
 _DATABASE_URL = os.environ.get("DATABASE_URL", "").strip().strip('"').strip("'")
 if _DATABASE_URL:
-    from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
+    from urllib.parse import parse_qsl, unquote, urlparse
 
-    # Strip channel_binding query param (unsupported by older libpq builds in serverless Linux)
     _parsed = urlparse(_DATABASE_URL)
-    _params = [(k, v) for k, v in parse_qsl(_parsed.query, keep_blank_values=True) if k != "channel_binding"]
-    _clean_url = urlunparse(_parsed._replace(query=urlencode(_params)))
-
-    import dj_database_url
+    _query = dict(parse_qsl(_parsed.query, keep_blank_values=True))
+    _query.pop("channel_binding", None)
+    _sslmode = _query.get("sslmode", "require")
 
     DATABASES = {
-        "default": dj_database_url.parse(
-            _clean_url,
-            conn_max_age=0,
-            ssl_require=True,
-        )
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": _parsed.path.lstrip("/") or "neondb",
+            "USER": unquote(_parsed.username or ""),
+            "PASSWORD": unquote(_parsed.password or ""),
+            "HOST": _parsed.hostname or "",
+            "PORT": str(_parsed.port or 5432),
+            "CONN_MAX_AGE": 0,
+            "OPTIONS": {
+                "sslmode": _sslmode,
+            },
+        }
     }
 else:
     # Vercel's filesystem is read-only except /tmp.
