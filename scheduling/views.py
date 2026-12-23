@@ -359,11 +359,36 @@ def _slot_context(request, slot, *, error="", notice=""):
     }
 
 
+def _is_ojt_request(request, slot=None) -> bool:
+    if slot is not None and getattr(slot, "section", None) is not None:
+        if slot.section.section_type == Section.SectionType.OJT:
+            return True
+    if (request.POST.get("target_scope") or "").upper() in {"ALL_OJT", "ALL_OJT_CAMPUS"}:
+        return True
+    hx_url = request.headers.get("HX-Current-URL") or request.META.get("HTTP_REFERER") or ""
+    return "/ojt" in hx_url
+
+
+def _grid_for_context(request, semester, section, week, *, is_ojt: bool = False):
+    if is_ojt:
+        view_mode = _query_value(request, "view") or "3weeks"
+        if view_mode not in {"3weeks", "all", "matrix"}:
+            view_mode = "3weeks"
+        return (
+            ojt_grid_context(user=request.user, semester=semester, start_week=week, view_mode=view_mode),
+            "scheduling/_ojt_grid.html",
+        )
+    return (_grid(request, semester, section, week), "scheduling/_grid.html")
+
+
 def _panel(request, slot, *, error="", notice="", refresh=False):
     context = _slot_context(request, slot, error=error, notice=notice)
     if refresh:
         semester, section, week = _selection(request)
-        context["grid"] = _grid(request, semester or slot.semester, section, week)
+        is_ojt = _is_ojt_request(request, slot=slot)
+        grid_ctx, grid_tpl = _grid_for_context(request, semester or slot.semester, section, week, is_ojt=is_ojt)
+        context["grid"] = grid_ctx
+        context["grid_template"] = grid_tpl
     return render(request, "scheduling/_slot_panel.html", context)
 
 
@@ -760,12 +785,15 @@ class InsertEventView(RoleRequiredMixin, View):
             msg = f"{msg} {result.alert_message}"
         messages.success(request, msg)
         if request.htmx:
+            is_ojt = _is_ojt_request(request)
+            grid_ctx, grid_tpl = _grid_for_context(request, semester, section, week, is_ojt=is_ojt)
             return render(
                 request,
                 "scheduling/_event_result.html",
                 {
                     "result": result,
-                    "grid": _grid(request, semester, section, week),
+                    "grid": grid_ctx,
+                    "grid_template": grid_tpl,
                     "selection": _hidden(request, semester, section, week),
                 },
             )
@@ -1072,12 +1100,19 @@ def _parse_minute(value: str) -> int:
 
 
 def _event_error(request, semester, section, week, message):
+    is_ojt = _is_ojt_request(request)
+    grid_ctx, grid_tpl = (
+        _grid_for_context(request, semester, section, week, is_ojt=is_ojt)
+        if request.htmx
+        else (None, "scheduling/_grid.html")
+    )
     return render(
         request,
         "scheduling/_event_result.html",
         {
             "error": message,
-            "grid": _grid(request, semester, section, week) if request.htmx else None,
+            "grid": grid_ctx,
+            "grid_template": grid_tpl,
             "selection": _hidden(request, semester, section, week),
         },
     )

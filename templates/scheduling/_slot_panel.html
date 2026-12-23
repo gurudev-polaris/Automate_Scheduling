@@ -1,6 +1,6 @@
 {% if grid %}
   <div hx-swap-oob="outerHTML:#week-grid">
-    {% include "scheduling/_grid.html" %}
+    {% include grid_template|default:"scheduling/_grid.html" %}
   </div>
 {% endif %}
 
