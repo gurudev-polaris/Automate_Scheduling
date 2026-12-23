@@ -4,7 +4,7 @@
   <div class="mb-5 flex flex-wrap items-end justify-between gap-4 border-b-2 border-[#0a0a0a] pb-4">
     <div>
       <div class="inline-block bg-[#facc15] px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#0a0a0a]">
-        On-Job Training · Primary Mentors Only
+        On-Job Training · {% if grid %}{{ grid.semester.label }} ({{ grid.semester.batch.code }}) · {% endif %}Primary Mentors Only
       </div>
       <h1 class="mt-1.5 font-display text-3xl font-bold tracking-tight text-[#0a0a0a]">
         OJT Schedule (4:00 PM – 6:00 PM IST)
@@ -17,15 +17,11 @@
     {% if grid %}
       <div class="flex flex-wrap items-center gap-2">
         <form method="get" class="flex flex-wrap items-center gap-2 text-xs">
-          {% if ojt_semesters|length > 1 %}
-            <select class="border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-medium" name="semester" onchange="this.form.submit()">
-              {% for sem in ojt_semesters %}
-                <option value="{{ sem.pk }}" {% if sem.pk == grid.semester.pk %}selected{% endif %}>{{ sem.label }}</option>
-              {% endfor %}
-            </select>
-          {% else %}
-            <input type="hidden" name="semester" value="{{ grid.semester.pk }}" />
-          {% endif %}
+          <select class="border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-medium" name="semester" onchange="this.form.submit()">
+            {% for sem in ojt_semesters %}
+              <option value="{{ sem.pk }}" {% if sem.pk == grid.semester.pk %}selected{% endif %}>{{ sem.label }} ({{ sem.batch.code }})</option>
+            {% endfor %}
+          </select>
           <select class="border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-medium" name="week" onchange="this.form.submit()">
             {% for opt in week_options %}
               <option value="{{ opt.iso }}" {% if opt.iso == selection.week %}selected{% endif %}>

@@ -2,7 +2,7 @@
 <div id="week-grid" class="overflow-x-auto border-2 border-[#0a0a0a] bg-white">
   <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#0a0a0a] bg-[#0a0a0a] px-4 py-2.5 text-xs text-white">
     <div class="flex flex-wrap items-center gap-2.5">
-      <span class="font-display text-sm font-bold tracking-tight text-[#facc15]">{{ grid.semester.label }} · OJT (A1–A5)</span>
+      <span class="font-display text-sm font-bold tracking-tight text-[#facc15]">{{ grid.semester.label }} ({{ grid.semester.batch.code }}) · OJT (A1–A5)</span>
       <span class="text-zinc-600">|</span>
       <span class="tabular text-zinc-200">{{ grid.week_start|date:"d M" }} – {{ grid.week_end|date:"d M Y" }}</span>
       <span class="bg-[#facc15] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#0a0a0a]">{{ grid.weeks|length }} week(s) · {{ grid.slot_count }} slots</span>
