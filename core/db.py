@@ -27,5 +27,7 @@ def lock_rows(queryset, order_by=("pk",)):
     """
     ordered = queryset.order_by(*order_by)
     if connection.features.has_select_for_update:
-        return ordered.select_for_update()
+        # of=("self",) prevents PostgreSQL FeatureNotSupported when querysets
+        # include select_related() over nullable ForeignKeys (outer joins).
+        return ordered.select_for_update(of=("self",))
     return ordered
