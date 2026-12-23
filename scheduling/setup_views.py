@@ -79,7 +79,7 @@ class SetupTab:
                 "primary_mentor",
                 "co_primary_internal",
                 "co_primary_external",
-            ).prefetch_related("secondary_links__mentor")
+            ).prefetch_related("primary_links__mentor", "secondary_links__mentor")
         if self.key == "syllabi":
             return qs.select_related("subject", "parent").order_by(
                 "subject__code", "node_type", "sequence_order"
@@ -140,10 +140,17 @@ class SetupTab:
                 f"Yes ({obj.sync_group_key})" if obj.is_synchronized else "No",
             ]
         if self.key == "faculty_mappings":
-            if obj.mapping_mode == FacultyMapping.MappingMode.CO_PRIMARY:
-                primary = f"Int: {obj.co_primary_internal.full_name} / Ext: {obj.co_primary_external.full_name}"
-            else:
-                primary = obj.primary_mentor.full_name if obj.primary_mentor_id else "—"
+            p_names: list[str] = []
+            for pl in obj.primary_links.all():
+                tag = f"{pl.mentor.full_name} ({pl.mentor.mentor_type[:3]})"
+                if tag not in p_names:
+                    p_names.append(tag)
+            for fallback in (obj.primary_mentor, obj.co_primary_internal, obj.co_primary_external):
+                if fallback is not None:
+                    tag = f"{fallback.full_name} ({fallback.mentor_type[:3]})"
+                    if tag not in p_names:
+                        p_names.append(tag)
+            primary = ", ".join(p_names) or "—"
             secs = ", ".join(link.mentor.full_name for link in obj.secondary_links.all()) or "—"
             return [
                 obj.section.semester.label,

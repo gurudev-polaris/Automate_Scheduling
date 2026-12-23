@@ -19,14 +19,21 @@ def mapping_reserved_mentor_ids(mapping: FacultyMapping) -> list[int]:
     For CO_PRIMARY mappings, both Internal and External mentors are soft-blocked
     while slots remain PENDING_SPLIT so confirming the weekly split cannot trigger
     an unexpected double-booking (confirmed Edge Case #1).
+    Also includes any additional primary mentors stored in FacultyMappingPrimary.
     """
-    if mapping.mapping_mode == FacultyMapping.MappingMode.SINGLE_PRIMARY:
-        return [mapping.primary_mentor_id] if mapping.primary_mentor_id else []
     ids: list[int] = []
-    if mapping.co_primary_internal_id:
-        ids.append(mapping.co_primary_internal_id)
-    if mapping.co_primary_external_id:
-        ids.append(mapping.co_primary_external_id)
+    if mapping.mapping_mode == FacultyMapping.MappingMode.SINGLE_PRIMARY:
+        if mapping.primary_mentor_id:
+            ids.append(mapping.primary_mentor_id)
+    else:
+        if mapping.co_primary_internal_id:
+            ids.append(mapping.co_primary_internal_id)
+        if mapping.co_primary_external_id:
+            ids.append(mapping.co_primary_external_id)
+    if mapping.pk:
+        for mid in mapping.primary_links.order_by("priority_order").values_list("mentor_id", flat=True):
+            if mid not in ids:
+                ids.append(mid)
     return ids
 
 

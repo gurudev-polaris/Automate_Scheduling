@@ -79,6 +79,12 @@ class FacultyMapping(TimeStampedModel):
         related_name="co_primary_external_mappings",
     )
     allow_secondary = models.BooleanField(default=True)
+    primary_mentors = models.ManyToManyField(
+        "academics.Mentor",
+        through="FacultyMappingPrimary",
+        related_name="extra_primary_mappings",
+        blank=True,
+    )
     secondary_mentors = models.ManyToManyField(
         "academics.Mentor",
         through="FacultyMappingSecondary",
@@ -138,6 +144,32 @@ class FacultyMapping(TimeStampedModel):
 
     def __str__(self) -> str:
         return f"{self.section} / {self.subject.code} [{self.mapping_mode}]"
+
+
+class FacultyMappingPrimary(models.Model):
+    faculty_mapping = models.ForeignKey(
+        FacultyMapping,
+        on_delete=models.CASCADE,
+        related_name="primary_links",
+    )
+    mentor = models.ForeignKey("academics.Mentor", on_delete=models.PROTECT)
+    priority_order = models.PositiveSmallIntegerField(default=1)
+
+    class Meta:
+        ordering = ["faculty_mapping", "priority_order", "mentor__full_name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["faculty_mapping", "mentor"],
+                name="uniq_faculty_mapping_primary",
+            ),
+            models.CheckConstraint(
+                condition=Q(priority_order__gte=1),
+                name="primary_priority_gte_1",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.faculty_mapping} -> {self.mentor.full_name} (Primary #{self.priority_order})"
 
 
 class FacultyMappingSecondary(models.Model):
