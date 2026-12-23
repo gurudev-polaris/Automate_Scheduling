@@ -63,6 +63,7 @@ class EventOverride(TimeStampedModel):
         INDUSTRY_SESSION = "INDUSTRY_SESSION", "Industry Session"
         GUEST_LECTURE = "GUEST_LECTURE", "Guest Lecture"
         COLLEGE_EVENT = "COLLEGE_EVENT", "College Event"
+        REGULAR_CLASS = "REGULAR_CLASS", "Regular Class"
 
     class Status(models.TextChoices):
         PREVIEW = "PREVIEW", "Preview"

@@ -211,6 +211,7 @@
           <option value="INDUSTRY_SESSION">Industry session</option>
           <option value="GUEST_LECTURE">Guest lecture</option>
           <option value="COLLEGE_EVENT">College event</option>
+          <option value="REGULAR_CLASS">Regular class</option>
         </select>
         <input class="w-full border-2 border-zinc-300 px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none"
                name="speaker_name" placeholder="Speaker / Mentor (optional)" />
@@ -249,6 +250,7 @@
         <option value="INDUSTRY_SESSION" {% if slot.event_override.event_type == "INDUSTRY_SESSION" %}selected{% endif %}>Industry session</option>
         <option value="GUEST_LECTURE" {% if slot.event_override.event_type == "GUEST_LECTURE" %}selected{% endif %}>Guest lecture</option>
         <option value="COLLEGE_EVENT" {% if slot.event_override.event_type == "COLLEGE_EVENT" %}selected{% endif %}>College event</option>
+        <option value="REGULAR_CLASS" {% if slot.event_override.event_type == "REGULAR_CLASS" %}selected{% endif %}>Regular class</option>
       </select>
       <input class="w-full border-2 border-zinc-300 px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none"
              name="speaker_name" value="{{ slot.event_override.speaker_name }}" placeholder="Speaker name" />
