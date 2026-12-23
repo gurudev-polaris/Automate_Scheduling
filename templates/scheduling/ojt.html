@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}OJT Timetable · TimeGrid{% endblock %}
+{% block content %}
+  <div class="mb-5 flex flex-wrap items-end justify-between gap-4 border-b-2 border-[#0a0a0a] pb-4">
+    <div>
+      <div class="inline-block bg-[#facc15] px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#0a0a0a]">
+        On-Job Training · Primary Mentors Only
+      </div>
+      <h1 class="mt-1.5 font-display text-3xl font-bold tracking-tight text-[#0a0a0a]">
+        OJT Schedule (4:00 PM – 6:00 PM IST)
+      </h1>
+      <p class="mt-0.5 text-xs text-zinc-500">
+        Sections A1–A5 · Mon: DSA · Tue: System Design · Wed: Computer Fundamentals · Thu: Project Evaluation · Fri: Communication Session
+      </p>
+    </div>
+
+    {% if grid %}
+      <div class="flex flex-wrap items-center gap-2">
+        <form method="get" class="flex flex-wrap items-center gap-2 text-xs">
+          {% if ojt_semesters|length > 1 %}
+            <select class="border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-medium" name="semester" onchange="this.form.submit()">
+              {% for sem in ojt_semesters %}
+                <option value="{{ sem.pk }}" {% if sem.pk == grid.semester.pk %}selected{% endif %}>{{ sem.label }}</option>
+              {% endfor %}
+            </select>
+          {% else %}
+            <input type="hidden" name="semester" value="{{ grid.semester.pk }}" />
+          {% endif %}
+          <select class="border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-medium" name="week" onchange="this.form.submit()">
+            {% for opt in week_options %}
+              <option value="{{ opt.iso }}" {% if opt.iso == selection.week %}selected{% endif %}>
+                Week {{ opt.number }} · {{ opt.start|date:"d M" }} – {{ opt.end|date:"d M" }}
+              </option>
+            {% endfor %}
+          </select>
+          <input type="hidden" name="view" value="{{ grid.view_mode }}" />
+          <button class="bg-[#0a0a0a] px-3.5 py-1.5 text-xs font-bold text-[#facc15] hover:bg-zinc-800" type="submit">Go</button>
+        </form>
+
+        <div class="inline-flex border-2 border-[#0a0a0a] bg-white text-xs font-semibold">
+          <a class="px-3 py-1.5 transition {% if grid.view_mode == 'all' %}bg-[#facc15] text-[#0a0a0a]{% else %}text-zinc-700 hover:bg-zinc-100{% endif %}"
+             href="?semester={{ grid.semester.pk }}&week={{ selection.week }}&view=all">All Weeks</a>
+          <a class="border-l-2 border-[#0a0a0a] px-3 py-1.5 transition {% if grid.view_mode == '3weeks' %}bg-[#facc15] text-[#0a0a0a]{% else %}text-zinc-700 hover:bg-zinc-100{% endif %}"
+             href="?semester={{ grid.semester.pk }}&week={{ selection.week }}&view=3weeks">3 Weeks</a>
+          <a class="border-l-2 border-[#0a0a0a] px-3 py-1.5 transition {% if grid.view_mode == 'matrix' %}bg-[#facc15] text-[#0a0a0a]{% else %}text-zinc-700 hover:bg-zinc-100{% endif %}"
+             href="?semester={{ grid.semester.pk }}&week={{ selection.week }}&view=matrix">Single Week</a>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if not grid %}
+    <p class="border-2 border-[#0a0a0a] bg-white p-6 text-sm text-zinc-600">No OJT sections configured yet.</p>
+  {% else %}
+    <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      {% include "scheduling/_ojt_grid.html" %}
+      <aside id="drawer" class="h-fit border-2 border-[#0a0a0a] bg-white p-4 text-xs xl:sticky xl:top-16">
+        <div class="border-b-2 border-[#0a0a0a] pb-2">
+          <h2 class="font-display text-sm font-bold uppercase tracking-wide text-[#0a0a0a]">OJT Slot Inspector</h2>
+        </div>
+        <p class="mt-3 leading-relaxed text-zinc-600">
+          Click any <strong>A1–A5</strong> OJT block to merge into another OJT section, mark as <strong>Free</strong>, or make an audited primary-mentor edit.
+        </p>
+        <p class="mt-2 border-l-4 border-[#facc15] bg-[#fef9c3]/60 px-2.5 py-1.5 text-[11px] font-medium text-[#0a0a0a]">
+          OJT sessions are <strong>primary-mentor only</strong> — secondary mentor swaps are disabled.
+        </p>
+      </aside>
+    </div>
+  {% endif %}
+{% endblock %}

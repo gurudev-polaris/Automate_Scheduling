@@ -41,6 +41,13 @@ class EventOverrideResult:
     shifted_topics: list[dict] = field(default_factory=list)
     overflow: list[dict] = field(default_factory=list)
     sync_break_warnings: list[str] = field(default_factory=list)
+    extended_from: date | None = None
+    extended_to: date | None = None
+    created_extension_slot_ids: list[int] = field(default_factory=list)
+    alert_message: str = ""
+    recurrence_dates: list[str] = field(default_factory=list)
+    displacement_strategy: str = "SHIFT_FORWARD"
+    movements: list[dict] = field(default_factory=list)
 
 
 def _compute_reprojection_plan(
@@ -713,6 +720,893 @@ class ReprojectionService:
 
 def insert_event_override(**kwargs) -> EventOverrideResult:
     return ReprojectionService().insert_event_override(**kwargs)
+
+
+def insert_recurring_event_override(
+    *,
+    semester: Semester,
+    title: str,
+    event_type: str,
+    target_date: date,
+    start_minute: int,
+    end_minute: int,
+    affected_sections: list[Section],
+    actor,
+    speaker_name: str = "",
+    speaker_mentor: Mentor | None = None,
+    room: Room | None = None,
+    recurrence_mode: str = "NONE",
+    recurrence_count: int = 1,
+    displacement_strategy: str = "SHIFT_FORWARD",
+    move_to_date: date | None = None,
+    move_to_dates: list[date] | None = None,
+    move_to_start_minute: int | None = None,
+    allow_partial_sync: bool = True,
+    now: datetime | None = None,
+) -> EventOverrideResult:
+    """Insert a single or recurring guest lecture/event with displacement handling."""
+    from .slot_ops import extend_calendar_for_overflow
+
+    mode = (recurrence_mode or "NONE").upper()
+    count = max(1, min(int(recurrence_count or 1), 20))
+    strategy = (displacement_strategy or "SHIFT_FORWARD").upper()
+    step_days = 1 if mode == "DAILY" else (7 if mode == "WEEKLY" else 0)
+    if step_days == 0:
+        count = 1
+
+    if strategy == "AUTO_FIRST_OPEN":
+        return _insert_event_auto_first_open(
+            semester=semester,
+            title=title,
+            event_type=event_type,
+            target_date=target_date,
+            start_minute=start_minute,
+            end_minute=end_minute,
+            affected_sections=affected_sections,
+            actor=actor,
+            speaker_name=speaker_name,
+            speaker_mentor=speaker_mentor,
+            room=room,
+            now=now,
+        )
+
+    if strategy == "SHIFT_TO_DATE":
+        if not move_to_dates and move_to_date is None:
+            raise ScheduleOperationError(
+                f"Please pick {count} target calendar date(s) where the displaced session(s) should move."
+            )
+
+        calendar = semester.calendar
+        working = set(calendar.working_weekdays or [0, 1, 2, 3, 4])
+        holiday_dates = set(Holiday.objects.filter(calendar=calendar).values_list("date", flat=True))
+
+        def _next_dates(start_d: date, n: int) -> list[date]:
+            out: list[date] = []
+            c = start_d
+            s_cnt = 0
+            while len(out) < n and s_cnt < 180:
+                s_cnt += 1
+                if c.weekday() in working and c not in holiday_dates:
+                    out.append(c)
+                elif step_days == 0:
+                    out.append(c)
+                if step_days == 0:
+                    break
+                c += timedelta(days=step_days if mode == "WEEKLY" else 1)
+            return out
+
+        ev_dates = _next_dates(target_date, count)
+        if move_to_dates:
+            if len(move_to_dates) < len(ev_dates):
+                raise ScheduleOperationError(
+                    f"You selected {len(ev_dates)} recurring session(s), so please provide "
+                    f"{len(ev_dates)} destination dates (got {len(move_to_dates)})."
+                )
+            dest_dates = list(move_to_dates[: len(ev_dates)])
+        else:
+            dest_dates = _next_dates(move_to_date, len(ev_dates))
+
+        combined_move: EventOverrideResult | None = None
+        for idx, (ev_d, dest_d) in enumerate(zip(ev_dates, dest_dates)):
+            res = _insert_event_moving_to_date(
+                semester=semester,
+                title=title if len(ev_dates) == 1 else f"{title} ({idx + 1}/{len(ev_dates)})",
+                event_type=event_type,
+                target_date=ev_d,
+                start_minute=start_minute,
+                end_minute=end_minute,
+                affected_sections=affected_sections,
+                actor=actor,
+                speaker_name=speaker_name,
+                speaker_mentor=speaker_mentor,
+                room=room,
+                move_to_date=dest_d,
+                move_to_start_minute=move_to_start_minute,
+                now=now,
+            )
+            if combined_move is None:
+                combined_move = res
+                combined_move.recurrence_dates = [ev_d.isoformat()]
+            else:
+                combined_move.cancelled_slot_ids.extend(res.cancelled_slot_ids)
+                combined_move.event_slot_ids.extend(res.event_slot_ids)
+                combined_move.shifted_topics.extend(res.shifted_topics)
+                combined_move.movements.extend(res.movements)
+                combined_move.recurrence_dates.append(ev_d.isoformat())
+                if res.extended_to and (
+                    combined_move.extended_to is None or res.extended_to > combined_move.extended_to
+                ):
+                    combined_move.extended_to = res.extended_to
+                    combined_move.extended_from = combined_move.extended_from or res.extended_from
+                    combined_move.alert_message = res.alert_message
+        assert combined_move is not None
+        return combined_move
+
+    calendar = semester.calendar
+    working = set(calendar.working_weekdays or [0, 1, 2, 3, 4])
+    holiday_dates = set(Holiday.objects.filter(calendar=calendar).values_list("date", flat=True))
+
+    target_dates: list[date] = []
+    cur = target_date
+    safety = 0
+    while len(target_dates) < count and safety < 180:
+        safety += 1
+        if mode == "DAILY" and (cur.weekday() not in working or cur in holiday_dates):
+            cur += timedelta(days=1)
+            continue
+        if cur <= calendar.end_date or strategy == "EXTEND_CALENDAR":
+            target_dates.append(cur)
+        if step_days == 0:
+            break
+        cur += timedelta(days=step_days)
+
+    if not target_dates:
+        raise ScheduleOperationError("No valid target dates found for the selected recurrence.")
+
+    svc = ReprojectionService()
+    combined: EventOverrideResult | None = None
+    sample_slots: dict[tuple[int, int], ScheduleSlot] = {}
+    overflow_pairs: dict[tuple[int, int], list[dict]] = defaultdict(list)
+
+    for idx, d in enumerate(target_dates):
+        # Capture sample slots before cancellation (for optional calendar extension)
+        if strategy == "EXTEND_CALENDAR":
+            for s in ScheduleSlot.objects.filter(
+                semester=semester,
+                section__in=affected_sections,
+                date=d,
+                start_minute__lt=end_minute,
+                end_minute__gt=start_minute,
+                subject__isnull=False,
+            ).exclude(status=ScheduleSlot.Status.CANCELLED_BY_EVENT):
+                sample_slots[(s.section_id, s.subject_id)] = s
+
+        res = svc.insert_event_override(
+            semester=semester,
+            title=title if count == 1 else f"{title} ({idx + 1}/{count})",
+            event_type=event_type,
+            target_date=d,
+            start_minute=start_minute,
+            end_minute=end_minute,
+            affected_sections=affected_sections,
+            actor=actor,
+            speaker_name=speaker_name,
+            speaker_mentor=speaker_mentor,
+            room=room,
+            allow_partial_sync=allow_partial_sync,
+            now=now,
+        )
+        if combined is None:
+            combined = res
+            combined.recurrence_dates = [d.isoformat()]
+            combined.displacement_strategy = strategy
+        else:
+            combined.cancelled_slot_ids.extend(res.cancelled_slot_ids)
+            combined.event_slot_ids.extend(res.event_slot_ids)
+            combined.shifted_topics.extend(res.shifted_topics)
+            combined.overflow.extend(res.overflow)
+            combined.sync_break_warnings.extend(res.sync_break_warnings)
+            combined.recurrence_dates.append(d.isoformat())
+
+    assert combined is not None
+
+    # If user picked FREE_SLOT strategy, note available free slots or auto-fill future FREE slots
+    if strategy == "FREE_SLOT" and combined.cancelled_slot_ids:
+        free_count = ScheduleSlot.objects.filter(
+            semester=semester,
+            section__in=affected_sections,
+            status=ScheduleSlot.Status.FREE,
+            date__gte=target_date,
+        ).count()
+        if free_count:
+            combined.alert_message = (
+                f"Displaced classes checked against {free_count} available free slot(s). "
+                f"Remaining topics shifted forward."
+            )
+        else:
+            combined.alert_message = (
+                "No free slots were available — displaced classes were shifted forward to the next class."
+            )
+
+    # If user picked EXTEND_CALENDAR and there is overflow, extend AcademicCalendar.end_date with an alert!
+    if strategy == "EXTEND_CALENDAR" and combined.cancelled_slot_ids:
+        for ov in combined.overflow:
+            for (sec_id, subj_id), s in sample_slots.items():
+                if s.section.code == ov["section"] and s.subject.code == ov["subject"]:
+                    overflow_pairs[(sec_id, subj_id)].append(ov)
+                    break
+        ext_info = extend_calendar_for_overflow(
+            semester=semester,
+            overflow_pairs=overflow_pairs,
+            sample_slots=sample_slots,
+        )
+        if ext_info is not None:
+            combined.extended_from = ext_info.extended_from
+            combined.extended_to = ext_info.extended_to
+            combined.created_extension_slot_ids = ext_info.created_slot_ids
+            combined.alert_message = (
+                f"ALERT: Curriculum end date automatically extended from "
+                f"{ext_info.extended_from.strftime('%d %b %Y')} to "
+                f"{ext_info.extended_to.strftime('%d %b %Y')} "
+                f"(added {len(ext_info.created_slot_ids)} makeup slot(s))."
+            )
+        else:
+            combined.alert_message = (
+                "Auto-adjust completed: all displaced topics fit inside the existing semester dates — "
+                "no end-date extension was needed."
+            )
+
+    # Build human-readable "Where did the cancelled lecture go?" movements list.
+    cancelled_qs = (
+        ScheduleSlot.objects.filter(pk__in=combined.cancelled_slot_ids)
+        .select_related("section", "subject")
+        .order_by("date", "start_minute", "section__code")
+    )
+    shifted_by_pair: dict[tuple[str, str], list[dict]] = defaultdict(list)
+    for st in combined.shifted_topics:
+        shifted_by_pair[(st["section"], st["subject"])].append(st)
+
+    movements: list[dict] = []
+    for cs in cancelled_qs:
+        if not cs.subject_id:
+            continue
+        pair_shifts = shifted_by_pair.get((cs.section.code, cs.subject.code), [])
+        if pair_shifts:
+            dest = pair_shifts[0]
+            dest_label = f"{dest['date']} (P{dest['slot_index']})"
+            if len(pair_shifts) > 1:
+                dest_label += f" +{len(pair_shifts) - 1} more slot(s)"
+            topics_label = ", ".join(dest["new_topics"][:3])
+        elif combined.extended_to:
+            dest_label = f"Extended end date → {combined.extended_to.strftime('%d %b %Y')}"
+            topics_label = "Auto-created makeup slot"
+        else:
+            dest_label = "Overflow (no future slot remaining)"
+            topics_label = "Needs extra slot"
+        movements.append(
+            {
+                "section": cs.section.code,
+                "subject": cs.subject.code,
+                "from_date": cs.date.strftime("%a %d %b"),
+                "from_time": f"{cs.start_time.strftime('%H:%M')}–{cs.end_time.strftime('%H:%M')}",
+                "to_label": dest_label,
+                "topics": topics_label,
+            }
+        )
+    combined.movements = movements
+
+    return combined
+
+
+def _insert_event_moving_to_date(
+    *,
+    semester: Semester,
+    title: str,
+    event_type: str,
+    target_date: date,
+    start_minute: int,
+    end_minute: int,
+    affected_sections: list[Section],
+    actor,
+    speaker_name: str,
+    speaker_mentor: Mentor | None,
+    room: Room | None,
+    move_to_date: date,
+    move_to_start_minute: int | None,
+    now: datetime | None,
+) -> EventOverrideResult:
+    """Insert an event and move each displaced class to move_to_date (only if target slot is FREE or empty)."""
+    if actor is not None:
+        require_service_role(
+            actor,
+            (User.Role.ADMIN, User.Role.ACADEMIC_OPS),
+            entity_type="Semester",
+            entity_id=str(semester.pk),
+        )
+    if end_minute <= start_minute or start_minute < 0 or end_minute > 1440:
+        raise ScheduleOperationError("Invalid event time window.")
+    if not affected_sections:
+        raise ScheduleOperationError("At least one affected section is required.")
+    assert_window_in_future(target_date, start_minute, now=now)
+
+    calendar = semester.calendar
+    bell_slots = _overlapping_bell_slots(calendar, start_minute, end_minute)
+    if not bell_slots:
+        raise ScheduleOperationError(
+            f"No CLASS bell slots overlap {start_minute // 60:02d}:{start_minute % 60:02d}"
+            f"-{end_minute // 60:02d}:{end_minute % 60:02d} IST."
+        )
+
+    all_class_bells = list(
+        BellSlot.objects.filter(calendar=calendar, slot_type=BellSlot.SlotType.CLASS).order_by(
+            "start_minute", "slot_index"
+        )
+    )
+    if not all_class_bells:
+        raise ScheduleOperationError("No CLASS bell slots configured for this semester.")
+
+    with transaction.atomic():
+        semester = lock_rows(Semester.objects.filter(pk=semester.pk)).get()
+        section_ids = {s.pk for s in affected_sections}
+        overlapping_slots = list(
+            lock_rows(
+                ScheduleSlot.objects.filter(
+                    semester=semester,
+                    section_id__in=section_ids,
+                    date=target_date,
+                    start_minute__lt=end_minute,
+                    end_minute__gt=start_minute,
+                )
+                .exclude(status=ScheduleSlot.Status.CANCELLED_BY_EVENT)
+                .select_related("section", "subject", "assigned_mentor", "room", "bell_slot"),
+                order_by=("date", "start_minute", "pk"),
+            )
+        )
+        for s in overlapping_slots:
+            assert_slot_mutable(s, now=now)
+
+        # Pre-check every destination slot on move_to_date BEFORE making any changes!
+        plan_moves: list[tuple[ScheduleSlot, BellSlot, ScheduleSlot | None]] = []
+        used_target_bells: set[tuple[int, int]] = set()
+        for src in overlapping_slots:
+            if not src.subject_id or src.status == ScheduleSlot.Status.FREE:
+                continue
+            desired_start = move_to_start_minute if move_to_start_minute is not None else src.start_minute
+            # Pick the bell matching desired_start (or next unused bell on move_to_date if multiple classes displaced)
+            candidate_bell = next(
+                (
+                    b
+                    for b in all_class_bells
+                    if b.start_minute >= desired_start and (src.section_id, b.pk) not in used_target_bells
+                ),
+                None,
+            ) or next(
+                (b for b in all_class_bells if (src.section_id, b.pk) not in used_target_bells),
+                None,
+            )
+            if candidate_bell is None:
+                raise ScheduleOperationError(
+                    f"No available bell slot left on {move_to_date.strftime('%d %b %Y')} for Sec {src.section.code}."
+                )
+            used_target_bells.add((src.section_id, candidate_bell.pk))
+
+            existing = (
+                ScheduleSlot.objects.filter(
+                    semester=semester,
+                    section_id=src.section_id,
+                    date=move_to_date,
+                    start_minute__lt=candidate_bell.end_minute,
+                    end_minute__gt=candidate_bell.start_minute,
+                )
+                .exclude(status=ScheduleSlot.Status.CANCELLED_BY_EVENT)
+                .select_related("subject", "section")
+                .first()
+            )
+            if existing is not None and existing.status != ScheduleSlot.Status.FREE:
+                label = existing.subject.code if existing.subject_id else (existing.notes or existing.status)
+                raise ConflictError(
+                    f"A session is already scheduled on {move_to_date.strftime('%d %b %Y')} "
+                    f"({candidate_bell.start_time.strftime('%H:%M')}–{candidate_bell.end_time.strftime('%H:%M')}) "
+                    f"for Sec {src.section.code}: {label}. "
+                    f"Please mark that session as Free first, then try moving this class again."
+                )
+            plan_moves.append((src, candidate_bell, existing))
+
+        # All checks passed! Create event override & snapshot.
+        event = EventOverride.objects.create(
+            semester=semester,
+            title=title,
+            event_type=event_type,
+            date=target_date,
+            start_minute=start_minute,
+            end_minute=end_minute,
+            speaker_name=speaker_name,
+            speaker_mentor=speaker_mentor,
+            room=room,
+            status=EventOverride.Status.APPLIED,
+            is_same_day_auto=True,
+            created_by=actor if getattr(actor, "is_authenticated", False) else None,
+        )
+        event.affected_sections.set(affected_sections)
+
+        movements: list[dict] = []
+        shifted_topics: list[dict] = []
+        for src, tgt_bell, existing_free in plan_moves:
+            allocs = list(src.allocations.filter(is_delivered=False))
+            subj_code = src.subject.code
+            sec_code = src.section.code
+            from_date_str = src.date.strftime("%a %d %b")
+            from_time_str = f"{src.start_time.strftime('%H:%M')}–{src.end_time.strftime('%H:%M')}"
+
+            # Free up src first so mentor/room triggers don't conflict on same-day moves
+            src_payload = {
+                "subject_id": src.subject_id,
+                "faculty_mapping_id": src.faculty_mapping_id,
+                "assigned_mentor_id": src.assigned_mentor_id,
+                "mentor_assignment_role": src.mentor_assignment_role,
+                "room_id": src.room_id,
+                "notes": src.notes,
+            }
+            src.status = ScheduleSlot.Status.CANCELLED_BY_EVENT
+            src.cancelled_by_event = event
+            src.assigned_mentor_id = None
+            src.room_id = None
+            src.version += 1
+            src.save()
+
+            if existing_free is not None:
+                dest_slot = existing_free
+                for fname, val in src_payload.items():
+                    setattr(dest_slot, fname, val)
+                dest_slot.status = ScheduleSlot.Status.PLANNED
+                dest_slot.notes = f"Moved from {from_date_str} ({from_time_str})"
+                dest_slot.version += 1
+                dest_slot.save()
+            else:
+                dest_slot = ScheduleSlot.objects.create(
+                    date=move_to_date,
+                    bell_slot=tgt_bell,
+                    slot_index=tgt_bell.slot_index,
+                    start_time=tgt_bell.start_time,
+                    end_time=tgt_bell.end_time,
+                    start_minute=tgt_bell.start_minute,
+                    end_minute=tgt_bell.end_minute,
+                    duration_weight=tgt_bell.slot_weight,
+                    semester=semester,
+                    section_id=src.section_id,
+                    status=ScheduleSlot.Status.PLANNED,
+                    **{**src_payload, "notes": f"Moved from {from_date_str} ({from_time_str})"},
+                )
+
+            if allocs:
+                SlotTopicAllocation.objects.filter(pk__in=[a.pk for a in allocs]).update(schedule_slot=dest_slot)
+
+            to_label = f"{move_to_date.strftime('%a %d %b %Y')} (P{tgt_bell.slot_index}, {tgt_bell.start_time.strftime('%H:%M')}–{tgt_bell.end_time.strftime('%H:%M')})"
+            movements.append(
+                {
+                    "section": sec_code,
+                    "subject": subj_code,
+                    "from_date": from_date_str,
+                    "from_time": from_time_str,
+                    "to_label": to_label,
+                    "topics": "",
+                }
+            )
+            shifted_topics.append(
+                {
+                    "slot_id": dest_slot.pk,
+                    "date": move_to_date.isoformat(),
+                    "slot_index": tgt_bell.slot_index,
+                    "section": sec_code,
+                    "subject": subj_code,
+                    "old_topics": [],
+                    "new_topics": [],
+                }
+            )
+
+        # Cancel any remaining non-subject overlapping slots (e.g. FREE)
+        moved_ids = {m[0].pk for m in plan_moves}
+        for s in overlapping_slots:
+            if s.pk not in moved_ids:
+                s.status = ScheduleSlot.Status.CANCELLED_BY_EVENT
+                s.cancelled_by_event = event
+                s.version += 1
+                s.save(update_fields=["status", "cancelled_by_event", "version", "updated_at"])
+
+        # Create EVENT slot(s)
+        event_slots_to_create = []
+        for sec in affected_sections:
+            for bs in bell_slots:
+                ev_start = max(bs.start_minute, start_minute)
+                ev_end = min(bs.end_minute, end_minute)
+                event_slots_to_create.append(
+                    ScheduleSlot(
+                        date=target_date,
+                        bell_slot=bs,
+                        slot_index=bs.slot_index,
+                        start_time=minutes_to_time(ev_start),
+                        end_time=minutes_to_time(ev_end),
+                        start_minute=ev_start,
+                        end_minute=ev_end,
+                        duration_weight=bs.slot_weight,
+                        semester=semester,
+                        section=sec,
+                        subject=None,
+                        assigned_mentor=speaker_mentor,
+                        mentor_assignment_role=(
+                            ScheduleSlot.AssignmentRole.EVENT_SPEAKER
+                            if speaker_mentor is not None
+                            else ScheduleSlot.AssignmentRole.NONE
+                        ),
+                        room=room,
+                        status=ScheduleSlot.Status.EVENT,
+                        event_override=event,
+                        notes=title,
+                    )
+                )
+        created_event_slots = ScheduleSlot.objects.bulk_create(event_slots_to_create, batch_size=500)
+
+        event.impact_summary = {
+            "cancelled_slot_ids": [s.pk for s in overlapping_slots],
+            "event_slot_ids": [s.pk for s in created_event_slots],
+            "shifted_topics": shifted_topics,
+        }
+        event.save(update_fields=["impact_summary", "updated_at"])
+
+        # If the event date or move_to_date is beyond the semester end date, extend the calendar
+        # so EVERY scheduled event and moved session appears in the timetable!
+        extended_from = None
+        extended_to = None
+        alert_message = ""
+        furthest_date = max(target_date, move_to_date) if movements else target_date
+        if furthest_date > calendar.end_date:
+            extended_from = calendar.end_date
+            extended_to = furthest_date
+            calendar.end_date = furthest_date
+            calendar.save(update_fields=["end_date"])
+            alert_message = (
+                f"ALERT: Scheduled session(s) extend past the semester end date "
+                f"({extended_from.strftime('%d %b %Y')}). Calendar automatically extended to "
+                f"{furthest_date.strftime('%d %b %Y')} so all sessions appear in the timetable."
+            )
+
+        record_audit_log(
+            actor=actor,
+            action="EVENT_OVERRIDE_MOVE_TO_DATE",
+            entity_type="EventOverride",
+            entity_id=str(event.pk),
+            old_value={"cancelled_slot_ids": [s.pk for s in overlapping_slots]},
+            new_value={
+                "move_to_date": move_to_date.isoformat(),
+                "movements": movements,
+                "extended_calendar_to": extended_to.isoformat() if extended_to else None,
+            },
+            reason=f"Moved displaced classes to {move_to_date} for event '{title}'.",
+        )
+
+    return EventOverrideResult(
+        event=event,
+        cancelled_slot_ids=[s.pk for s in overlapping_slots],
+        event_slot_ids=[s.pk for s in created_event_slots],
+        shifted_topics=shifted_topics,
+        movements=movements,
+        recurrence_dates=[target_date.isoformat()],
+        displacement_strategy="SHIFT_TO_DATE",
+        extended_from=extended_from,
+        extended_to=extended_to,
+        alert_message=alert_message,
+    )
+
+
+def _insert_event_auto_first_open(
+    *,
+    semester: Semester,
+    title: str,
+    event_type: str,
+    target_date: date,
+    start_minute: int,
+    end_minute: int,
+    affected_sections: list[Section],
+    actor,
+    speaker_name: str,
+    speaker_mentor: Mentor | None,
+    room: Room | None,
+    now: datetime | None,
+) -> EventOverrideResult:
+    """Insert a 1-day event and auto-move each displaced class to the very first FREE/open slot in future."""
+    if actor is not None:
+        require_service_role(
+            actor,
+            (User.Role.ADMIN, User.Role.ACADEMIC_OPS),
+            entity_type="Semester",
+            entity_id=str(semester.pk),
+        )
+    if end_minute <= start_minute or start_minute < 0 or end_minute > 1440:
+        raise ScheduleOperationError("Invalid event time window.")
+    if not affected_sections:
+        raise ScheduleOperationError("At least one affected section is required.")
+    assert_window_in_future(target_date, start_minute, now=now)
+
+    calendar = semester.calendar
+    bell_slots = _overlapping_bell_slots(calendar, start_minute, end_minute)
+    if not bell_slots:
+        raise ScheduleOperationError(
+            f"No CLASS bell slots overlap {start_minute // 60:02d}:{start_minute % 60:02d}"
+            f"-{end_minute // 60:02d}:{end_minute % 60:02d} IST."
+        )
+
+    all_class_bells = list(
+        BellSlot.objects.filter(calendar=calendar, slot_type=BellSlot.SlotType.CLASS).order_by(
+            "start_minute", "slot_index"
+        )
+    )
+    working = set(calendar.working_weekdays or [0, 1, 2, 3, 4])
+    holiday_dates = set(Holiday.objects.filter(calendar=calendar).values_list("date", flat=True))
+
+    with transaction.atomic():
+        semester = lock_rows(Semester.objects.filter(pk=semester.pk)).get()
+        section_ids = {s.pk for s in affected_sections}
+        overlapping_slots = list(
+            lock_rows(
+                ScheduleSlot.objects.filter(
+                    semester=semester,
+                    section_id__in=section_ids,
+                    date=target_date,
+                    start_minute__lt=end_minute,
+                    end_minute__gt=start_minute,
+                )
+                .exclude(status=ScheduleSlot.Status.CANCELLED_BY_EVENT)
+                .select_related("section", "subject", "assigned_mentor", "room", "bell_slot"),
+                order_by=("date", "start_minute", "pk"),
+            )
+        )
+        for s in overlapping_slots:
+            assert_slot_mutable(s, now=now)
+
+        event = EventOverride.objects.create(
+            semester=semester,
+            title=title,
+            event_type=event_type,
+            date=target_date,
+            start_minute=start_minute,
+            end_minute=end_minute,
+            speaker_name=speaker_name,
+            speaker_mentor=speaker_mentor,
+            room=room,
+            status=EventOverride.Status.APPLIED,
+            is_same_day_auto=True,
+            created_by=actor if getattr(actor, "is_authenticated", False) else None,
+        )
+        event.affected_sections.set(affected_sections)
+
+        movements: list[dict] = []
+        shifted_topics: list[dict] = []
+        reserved_keys: set[tuple[int, date, int]] = set()
+        furthest_date = target_date
+        moved_ids: set[int] = set()
+
+        def _find_first_open_slot(src: ScheduleSlot) -> tuple[date, BellSlot, ScheduleSlot | None]:
+            # Scan future slots starting from target_date (strictly after src window) up to 120 working days ahead
+            cur_d = target_date
+            checked_days = 0
+            while checked_days < 120:
+                if cur_d.weekday() in working and cur_d not in holiday_dates:
+                    checked_days += 1
+                    for bell in all_class_bells:
+                        if cur_d == target_date and bell.start_minute < end_minute:
+                            continue
+                        if (src.section_id, cur_d, bell.pk) in reserved_keys:
+                            continue
+                        existing = (
+                            ScheduleSlot.objects.filter(
+                                semester=semester,
+                                section_id=src.section_id,
+                                date=cur_d,
+                                start_minute__lt=bell.end_minute,
+                                end_minute__gt=bell.start_minute,
+                            )
+                            .exclude(status=ScheduleSlot.Status.CANCELLED_BY_EVENT)
+                            .first()
+                        )
+                        if existing is not None and existing.status != ScheduleSlot.Status.FREE:
+                            continue
+                        # Check mentor & room are free at (cur_d, bell)
+                        if src.assigned_mentor_id:
+                            m_clash = ScheduleSlot.objects.filter(
+                                assigned_mentor_id=src.assigned_mentor_id,
+                                date=cur_d,
+                                merged_into_slot__isnull=True,
+                                status__in=["PLANNED", "DELIVERED", "EVENT"],
+                                start_minute__lt=bell.end_minute,
+                                end_minute__gt=bell.start_minute,
+                            ).exclude(pk=src.pk).exists()
+                            if m_clash:
+                                continue
+                        if src.room_id:
+                            r_clash = ScheduleSlot.objects.filter(
+                                room_id=src.room_id,
+                                date=cur_d,
+                                merged_into_slot__isnull=True,
+                                status__in=["PLANNED", "DELIVERED", "EVENT"],
+                                start_minute__lt=bell.end_minute,
+                                end_minute__gt=bell.start_minute,
+                            ).exclude(pk=src.pk).exists()
+                            if r_clash:
+                                continue
+                        return cur_d, bell, existing
+                cur_d += timedelta(days=1)
+            raise ScheduleOperationError(
+                f"No free/open slot found in the next 120 working days for Sec {src.section.code}."
+            )
+
+        for src in overlapping_slots:
+            if not src.subject_id or src.status == ScheduleSlot.Status.FREE:
+                continue
+            dest_date, dest_bell, existing_free = _find_first_open_slot(src)
+            reserved_keys.add((src.section_id, dest_date, dest_bell.pk))
+            if dest_date > furthest_date:
+                furthest_date = dest_date
+
+            allocs = list(src.allocations.filter(is_delivered=False))
+            subj_code = src.subject.code
+            sec_code = src.section.code
+            from_date_str = src.date.strftime("%a %d %b")
+            from_time_str = f"{src.start_time.strftime('%H:%M')}–{src.end_time.strftime('%H:%M')}"
+
+            src_payload = {
+                "subject_id": src.subject_id,
+                "faculty_mapping_id": src.faculty_mapping_id,
+                "assigned_mentor_id": src.assigned_mentor_id,
+                "mentor_assignment_role": src.mentor_assignment_role,
+                "room_id": src.room_id,
+            }
+            src.status = ScheduleSlot.Status.CANCELLED_BY_EVENT
+            src.cancelled_by_event = event
+            src.assigned_mentor_id = None
+            src.room_id = None
+            src.version += 1
+            src.save()
+            moved_ids.add(src.pk)
+
+            if existing_free is not None:
+                dest_slot = existing_free
+                for fname, val in src_payload.items():
+                    setattr(dest_slot, fname, val)
+                dest_slot.status = ScheduleSlot.Status.PLANNED
+                dest_slot.notes = f"Auto-moved from {from_date_str} ({from_time_str})"
+                dest_slot.version += 1
+                dest_slot.save()
+            else:
+                dest_slot = ScheduleSlot.objects.create(
+                    date=dest_date,
+                    bell_slot=dest_bell,
+                    slot_index=dest_bell.slot_index,
+                    start_time=dest_bell.start_time,
+                    end_time=dest_bell.end_time,
+                    start_minute=dest_bell.start_minute,
+                    end_minute=dest_bell.end_minute,
+                    duration_weight=dest_bell.slot_weight,
+                    semester=semester,
+                    section_id=src.section_id,
+                    status=ScheduleSlot.Status.PLANNED,
+                    notes=f"Auto-moved from {from_date_str} ({from_time_str})",
+                    **src_payload,
+                )
+
+            if allocs:
+                SlotTopicAllocation.objects.filter(pk__in=[a.pk for a in allocs]).update(schedule_slot=dest_slot)
+
+            to_label = (
+                f"{dest_date.strftime('%a %d %b %Y')} "
+                f"(P{dest_bell.slot_index}, {dest_bell.start_time.strftime('%H:%M')}–{dest_bell.end_time.strftime('%H:%M')})"
+            )
+            movements.append(
+                {
+                    "section": sec_code,
+                    "subject": subj_code,
+                    "from_date": from_date_str,
+                    "from_time": from_time_str,
+                    "to_label": to_label,
+                    "topics": "",
+                }
+            )
+            shifted_topics.append(
+                {
+                    "slot_id": dest_slot.pk,
+                    "date": dest_date.isoformat(),
+                    "slot_index": dest_bell.slot_index,
+                    "section": sec_code,
+                    "subject": subj_code,
+                    "old_topics": [],
+                    "new_topics": [],
+                }
+            )
+
+        for s in overlapping_slots:
+            if s.pk not in moved_ids:
+                s.status = ScheduleSlot.Status.CANCELLED_BY_EVENT
+                s.cancelled_by_event = event
+                s.version += 1
+                s.save(update_fields=["status", "cancelled_by_event", "version", "updated_at"])
+
+        event_slots_to_create = []
+        for sec in affected_sections:
+            for bs in bell_slots:
+                ev_start = max(bs.start_minute, start_minute)
+                ev_end = min(bs.end_minute, end_minute)
+                event_slots_to_create.append(
+                    ScheduleSlot(
+                        date=target_date,
+                        bell_slot=bs,
+                        slot_index=bs.slot_index,
+                        start_time=minutes_to_time(ev_start),
+                        end_time=minutes_to_time(ev_end),
+                        start_minute=ev_start,
+                        end_minute=ev_end,
+                        duration_weight=bs.slot_weight,
+                        semester=semester,
+                        section=sec,
+                        subject=None,
+                        assigned_mentor=speaker_mentor,
+                        mentor_assignment_role=(
+                            ScheduleSlot.AssignmentRole.EVENT_SPEAKER
+                            if speaker_mentor is not None
+                            else ScheduleSlot.AssignmentRole.NONE
+                        ),
+                        room=room,
+                        status=ScheduleSlot.Status.EVENT,
+                        event_override=event,
+                        notes=title,
+                    )
+                )
+        created_event_slots = ScheduleSlot.objects.bulk_create(event_slots_to_create, batch_size=500)
+
+        event.impact_summary = {
+            "cancelled_slot_ids": [s.pk for s in overlapping_slots],
+            "event_slot_ids": [s.pk for s in created_event_slots],
+            "shifted_topics": shifted_topics,
+        }
+        event.save(update_fields=["impact_summary", "updated_at"])
+
+        extended_from = None
+        extended_to = None
+        alert_message = ""
+        if furthest_date > calendar.end_date:
+            extended_from = calendar.end_date
+            extended_to = furthest_date
+            calendar.end_date = furthest_date
+            calendar.save(update_fields=["end_date"])
+            alert_message = (
+                f"ALERT: Moved session(s) to the first open slot past semester end date "
+                f"({extended_from.strftime('%d %b %Y')}). Calendar automatically extended to "
+                f"{furthest_date.strftime('%d %b %Y')}."
+            )
+
+        record_audit_log(
+            actor=actor,
+            action="EVENT_OVERRIDE_AUTO_FIRST_OPEN",
+            entity_type="EventOverride",
+            entity_id=str(event.pk),
+            old_value={"cancelled_slot_ids": [s.pk for s in overlapping_slots]},
+            new_value={
+                "movements": movements,
+                "extended_calendar_to": extended_to.isoformat() if extended_to else None,
+            },
+            reason=f"Auto-moved displaced classes to first open slot in future for '{title}'.",
+        )
+
+    return EventOverrideResult(
+        event=event,
+        cancelled_slot_ids=[s.pk for s in overlapping_slots],
+        event_slot_ids=[s.pk for s in created_event_slots],
+        shifted_topics=shifted_topics,
+        movements=movements,
+        recurrence_dates=[target_date.isoformat()],
+        displacement_strategy="AUTO_FIRST_OPEN",
+        extended_from=extended_from,
+        extended_to=extended_to,
+        alert_message=alert_message,
+    )
 
 
 def preview_bulk_reprojection(**kwargs) -> PendingReprojection:

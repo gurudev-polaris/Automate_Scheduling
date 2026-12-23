@@ -1,0 +1,20 @@
+code,name,syllabus_version,default_slot_weight,requires_lab
+ADS,Advanced Data Science (NLP & Time Series),v2026,1.00,false
+OSS,Operating Systems and Security,v2026,1.00,false
+DLGA,Deep Learning and Generative Architectures,v2026,1.00,false
+CVMA,Computer Vision and Multimodal AI,v2026,1.00,false
+PSCT,Problem Solving & Critical Thinking,v2026,1.00,false
+MATH2,Mathematics for AI/ML - II,v2026,1.00,false
+FDS,Fundamentals of Data Science,v2026,1.00,false
+GENAI,Introduction to AI Applications & GenAI Systems,v2026,1.00,false
+FSWD,Full Stack Web Development,v2026,1.00,false
+GO,Advanced Programming with GO,v2026,1.00,false
+MATH1,Mathematics for AI/ML - 1,v2026,1.00,false
+FDB,Frontend Development Basics,v2026,1.00,false
+ICP,Introduction to Computer Programming,v2026,1.00,false
+DSA,Data Structures and Algorithms,v2026,1.00,false
+OJT-DSA,OJT — DSA Evaluation,v2026,2.00,false
+OJT-SD,OJT — System Design Evaluation,v2026,2.00,false
+OJT-CF,OJT — Computer Fundamentals,v2026,2.00,false
+OJT-PROJ,OJT — Project Evaluation,v2026,2.00,false
+OJT-COMM,OJT — Communication Session,v2026,2.00,false

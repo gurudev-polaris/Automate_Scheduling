@@ -42,50 +42,40 @@
     {% endif %}
   </dl>
 
-  <div>
-    <div class="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-zinc-600">Syllabus Topics</div>
-    <ul class="divide-y divide-zinc-200 border-2 border-[#0a0a0a]">
-      {% for alloc in slot.allocations.all %}
-        <li class="flex items-center justify-between px-2.5 py-1.5 text-[11px]">
-          <span>
-            <strong class="font-bold text-[#0a0a0a]">{{ alloc.syllabus_node.code }}</strong>
-            <span class="text-zinc-600">{{ alloc.syllabus_node.title }}</span>
-            {% if alloc.part_total > 1 %}<span class="text-zinc-400">({{ alloc.part_index }}/{{ alloc.part_total }})</span>{% endif %}
-          </span>
-          <span class="tabular bg-[#fef9c3] px-1.5 py-0.5 text-[10px] font-bold text-[#0a0a0a]">{{ alloc.allocated_weight }}</span>
-        </li>
-      {% empty %}
-        <li class="px-2.5 py-1.5 text-[11px] text-zinc-400">No syllabus topics attached.</li>
-      {% endfor %}
-    </ul>
-  </div>
-
-  {% if can_deliver and slot.status == "PLANNED" %}
-    <form class="space-y-2 border-t-2 border-[#0a0a0a] pt-3"
-          hx-post="{% url 'scheduling:deliver-slot' slot.pk %}"
-          hx-target="#drawer"
-          hx-swap="innerHTML">
-      {% csrf_token %}
-      <input type="hidden" name="semester" value="{{ selection.semester_id }}" />
-      <input type="hidden" name="section" value="{{ selection.section_id }}" />
-      <input type="hidden" name="week" value="{{ selection.week }}" />
-      <input type="hidden" name="view" value="{{ selection.view }}" />
-      <div class="text-[10px] font-bold uppercase tracking-wider text-[#0a0a0a]">Mark Delivery</div>
-      {% for alloc in slot.allocations.all %}
-        <label class="flex items-center gap-2 text-[11px]">
-          <input class="accent-[#0a0a0a]" type="checkbox" name="topic_ids" value="{{ alloc.syllabus_node_id }}" {% if alloc.is_delivered %}checked{% endif %} />
-          <span>{{ alloc.syllabus_node.code }} ({{ alloc.allocated_weight }})</span>
-        </label>
-      {% endfor %}
-      <button class="w-full bg-[#facc15] px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-[#0a0a0a] transition hover:bg-[#eab308]" type="submit">
-        Mark Delivered
-      </button>
-    </form>
+  {% if slot.status == "CANCELLED_BY_EVENT" or slot.status == "EVENT" %}
+    {% with ev=slot.cancelled_by_event|default:slot.event_override %}
+      {% if ev and ev.impact_summary.shifted_topics %}
+        <div class="border-2 border-[#0a0a0a] bg-white">
+          <div class="bg-[#1c1c1e] px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#facc15]">
+            Where Displaced Lectures Went
+          </div>
+          <ul class="divide-y divide-zinc-200 text-[11px]">
+            {% for st in ev.impact_summary.shifted_topics|slice:":6" %}
+              <li class="px-2.5 py-1.5">
+                <div class="font-bold text-[#0a0a0a]">
+                  {{ st.subject }} (Sec {{ st.section }}) &rarr; {{ st.date }} (P{{ st.slot_index }})
+                </div>
+                {% if st.new_topics %}
+                  <div class="truncate font-mono text-[10px] text-zinc-500">{{ st.new_topics|join:", " }}</div>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+    {% endwith %}
   {% endif %}
 
   {% if can_operate and slot.status in "PLANNED PENDING_SPLIT" %}
     <div class="space-y-2 border-t-2 border-[#0a0a0a] pt-3">
-      <div class="text-[10px] font-bold uppercase tracking-wider text-[#0a0a0a]">Leave Resolution</div>
+      <div class="text-[10px] font-bold uppercase tracking-wider text-[#0a0a0a]">
+        {% if is_ojt_slot %}OJT Leave Resolution (Primary-Only){% else %}Leave Resolution{% endif %}
+      </div>
+      {% if is_ojt_slot %}
+        <p class="border-l-4 border-[#facc15] bg-[#fef9c3]/70 px-2 py-1.5 text-[10.5px] font-medium text-[#0a0a0a]">
+          Secondary mentor swaps are disabled for OJT. Merge into another A1–A5 OJT section or mark this slot Free.
+        </p>
+      {% endif %}
       {% if options_error %}
         <p class="text-[11px] text-zinc-500">{{ options_error }}</p>
       {% else %}
@@ -100,7 +90,7 @@
           <input type="hidden" name="view" value="{{ selection.view }}" />
           <input class="w-full border-2 border-zinc-300 px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none" name="reason" placeholder="Leave reason" />
 
-          {% if options.available_secondaries %}
+          {% if not is_ojt_slot and options.available_secondaries %}
             <select class="w-full border-2 border-zinc-300 bg-white px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none" name="secondary_mentor_id">
               {% for sec_m in options.available_secondaries %}
                 <option value="{{ sec_m.mentor_id }}">{{ sec_m.full_name }} (P{{ sec_m.priority_order }})</option>
@@ -122,12 +112,28 @@
             </button>
           {% endif %}
 
-          <button class="w-full bg-[#0a0a0a] px-2.5 py-2 text-[11px] font-bold text-[#facc15] transition hover:bg-zinc-800" type="submit" name="mode" value="AUTO">
-            Auto-Resolve Leave
-          </button>
+          {% if not options.available_secondaries and not options.compatible_merge_hosts %}
+            <p class="text-[11px] text-zinc-500">No substitute mentor or merge host available for this slot.</p>
+          {% endif %}
         </form>
       {% endif %}
     </div>
+
+    <form class="space-y-1.5 border-t-2 border-[#0a0a0a] pt-3"
+          hx-post="{% url 'scheduling:mark-free' slot.pk %}"
+          hx-target="#drawer"
+          hx-swap="innerHTML">
+      {% csrf_token %}
+      <input type="hidden" name="semester" value="{{ selection.semester_id }}" />
+      <input type="hidden" name="section" value="{{ selection.section_id }}" />
+      <input type="hidden" name="week" value="{{ selection.week }}" />
+      <input type="hidden" name="view" value="{{ selection.view }}" />
+      <div class="text-[10px] font-bold uppercase tracking-wider text-[#0a0a0a]">Syllabus Complete / Release Slot</div>
+      <input class="w-full border-2 border-zinc-300 px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none" name="reason" placeholder="Reason (e.g. Syllabus completed early)" />
+      <button class="w-full border-2 border-dashed border-[#0a0a0a] bg-[#fef9c3] px-2.5 py-2 text-[11px] font-bold text-[#0a0a0a] transition hover:bg-[#facc15]" type="submit">
+        Mark as Free Slot
+      </button>
+    </form>
 
     <form class="space-y-1.5 border-t-2 border-[#0a0a0a] pt-3"
           hx-post="{% url 'scheduling:edit-slot' slot.pk %}"
@@ -155,6 +161,98 @@
       <input class="w-full border-2 border-zinc-300 px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none" name="reason" placeholder="Audit reason (required)" required />
       <button class="w-full bg-[#facc15] px-2.5 py-2 text-[11px] font-bold text-[#0a0a0a] transition hover:bg-[#eab308]" type="submit">
         Save Edit
+      </button>
+    </form>
+  {% elif can_operate and slot.status == "FREE" %}
+    <div class="space-y-2.5 border-t-2 border-[#0a0a0a] pt-3">
+      <div class="text-[10px] font-bold uppercase tracking-wider text-[#0a0a0a]">Free Slot Actions</div>
+      <form class="space-y-1.5"
+            hx-post="{% url 'scheduling:pull-forward' slot.pk %}"
+            hx-target="#drawer"
+            hx-swap="innerHTML">
+        {% csrf_token %}
+        <input type="hidden" name="semester" value="{{ selection.semester_id }}" />
+        <input type="hidden" name="section" value="{{ selection.section_id }}" />
+        <input type="hidden" name="week" value="{{ selection.week }}" />
+        <input type="hidden" name="view" value="{{ selection.view }}" />
+        <select class="w-full border-2 border-zinc-300 bg-white px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none" name="subject_id">
+          <option value="">Any upcoming subject (earliest)</option>
+          {% for ss in semester_subjects %}
+            <option value="{{ ss.subject_id }}">{{ ss.subject.code }} — {{ ss.subject.name|truncatechars:24 }}</option>
+          {% endfor %}
+        </select>
+        <button class="w-full bg-[#0a0a0a] px-2.5 py-2 text-[11px] font-bold text-[#facc15] transition hover:bg-zinc-800" type="submit">
+          Pull Next Lecture Forward
+        </button>
+      </form>
+      <button type="button"
+              onclick="tgPrefillEvent('{{ slot.date|date:'Y-m-d' }}', '{{ slot.start_time|time:'H:i' }}', '{{ slot.end_time|time:'H:i' }}')"
+              class="w-full bg-[#facc15] px-2.5 py-2 text-[11px] font-bold text-[#0a0a0a] transition hover:bg-[#eab308]">
+        Add Guest Lecture Here &darr;
+      </button>
+    </div>
+  {% elif can_operate and slot.status == "EVENT" and slot.event_override %}
+    <form class="space-y-1.5 border-t-2 border-[#0a0a0a] pt-3"
+          hx-post="{% url 'scheduling:update-event' slot.event_override.pk %}"
+          hx-target="#drawer"
+          hx-swap="innerHTML">
+      {% csrf_token %}
+      <input type="hidden" name="slot_id" value="{{ slot.pk }}" />
+      <input type="hidden" name="semester" value="{{ selection.semester_id }}" />
+      <input type="hidden" name="section" value="{{ selection.section_id }}" />
+      <input type="hidden" name="week" value="{{ selection.week }}" />
+      <input type="hidden" name="view" value="{{ selection.view }}" />
+      <div class="text-[10px] font-bold uppercase tracking-wider text-[#0a0a0a]">Update Guest Lecture / Event</div>
+      <input class="w-full border-2 border-zinc-300 px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none"
+             name="title" value="{{ slot.event_override.title }}" placeholder="Event title" required />
+      <select class="w-full border-2 border-zinc-300 bg-white px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none" name="event_type">
+        <option value="INDUSTRY_SESSION" {% if slot.event_override.event_type == "INDUSTRY_SESSION" %}selected{% endif %}>Industry session</option>
+        <option value="GUEST_LECTURE" {% if slot.event_override.event_type == "GUEST_LECTURE" %}selected{% endif %}>Guest lecture</option>
+        <option value="COLLEGE_EVENT" {% if slot.event_override.event_type == "COLLEGE_EVENT" %}selected{% endif %}>College event</option>
+      </select>
+      <input class="w-full border-2 border-zinc-300 px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none"
+             name="speaker_name" value="{{ slot.event_override.speaker_name }}" placeholder="Speaker name" />
+      <div class="grid grid-cols-2 gap-1.5">
+        <label class="col-span-2 text-[10px] font-bold uppercase tracking-wide text-zinc-600">Date
+          <input class="tabular mt-0.5 block w-full border-2 border-zinc-300 bg-white px-2 py-1 text-[11px] font-normal text-[#0a0a0a] focus:border-[#0a0a0a] focus:outline-none"
+                 type="date" name="date" value="{{ slot.event_override.date|date:'Y-m-d' }}" required />
+        </label>
+        <label class="text-[10px] font-bold uppercase tracking-wide text-zinc-600">Start (IST)
+          <input class="tabular mt-0.5 block w-full border-2 border-zinc-300 bg-white px-2 py-1 text-[11px] font-normal text-[#0a0a0a] focus:border-[#0a0a0a] focus:outline-none"
+                 type="time" name="start_time" value="{{ slot.start_time|time:'H:i' }}" required />
+        </label>
+        <label class="text-[10px] font-bold uppercase tracking-wide text-zinc-600">End (IST)
+          <input class="tabular mt-0.5 block w-full border-2 border-zinc-300 bg-white px-2 py-1 text-[11px] font-normal text-[#0a0a0a] focus:border-[#0a0a0a] focus:outline-none"
+                 type="time" name="end_time" value="{{ slot.end_time|time:'H:i' }}" required />
+        </label>
+      </div>
+      <input type="hidden" name="sections_present" value="1" />
+      {% if event_semester_sections %}
+        <div class="border border-zinc-300 bg-[#f8f7f3] p-2">
+          <div class="mb-1 text-[10px] font-bold uppercase tracking-wide text-zinc-600">
+            Attending Sections ({{ slot.event_override.semester.label }})
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            {% for sec in event_semester_sections %}
+              <label class="inline-flex cursor-pointer items-center gap-1 border border-zinc-300 bg-white px-2 py-0.5 text-[10.5px] font-medium hover:border-[#0a0a0a]">
+                <input class="accent-[#0a0a0a]" type="checkbox" name="section_ids" value="{{ sec.pk }}"
+                       {% if sec.pk in event_selected_section_ids %}checked{% endif %} />
+                <span>Sec {{ sec.code }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+      <select class="w-full border-2 border-zinc-300 bg-white px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none" name="room_id">
+        <option value="">Keep room</option>
+        {% for r in rooms %}
+          <option value="{{ r.pk }}" {% if slot.event_override.room_id == r.pk %}selected{% endif %}>{{ r.code }} ({{ r.capacity }})</option>
+        {% endfor %}
+      </select>
+      <input class="w-full border-2 border-zinc-300 px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none"
+             name="reason" placeholder="Update reason (optional)" />
+      <button class="w-full bg-[#facc15] px-2.5 py-2 text-[11px] font-bold text-[#0a0a0a] transition hover:bg-[#eab308]" type="submit">
+        Save Event Update
       </button>
     </form>
   {% endif %}

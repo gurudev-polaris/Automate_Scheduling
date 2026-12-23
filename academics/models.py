@@ -228,8 +228,18 @@ class Holiday(TimeStampedModel):
 
 
 class Section(TimeStampedModel):
+    class SectionType(models.TextChoices):
+        MAIN = "MAIN", "Main Class"
+        OJT = "OJT", "On-Job Training (OJT)"
+
     semester = models.ForeignKey(Semester, on_delete=models.CASCADE, related_name="sections")
     code = models.CharField(max_length=15)
+    section_type = models.CharField(
+        max_length=10,
+        choices=SectionType.choices,
+        default=SectionType.MAIN,
+        db_index=True,
+    )
     strength = models.PositiveIntegerField(default=60)
     default_room = models.ForeignKey(
         Room,

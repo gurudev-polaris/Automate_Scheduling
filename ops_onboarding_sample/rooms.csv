@@ -1,0 +1,14 @@
+code,name,capacity,is_lab,is_active
+CR1,Classroom 1 (Sem 5 A),70,false,true
+CR2,Classroom 2 (Sem 5 B),70,false,true
+CR3,Classroom 3 (Sem 3 A),70,false,true
+CR4,Classroom 4 (Sem 3 B),70,false,true
+CR5,Classroom 5 (Sem 1 A),80,false,true
+CR6,Classroom 6 (Sem 1 B),80,false,true
+OJT-1,OJT Pod A1,40,false,true
+OJT-2,OJT Pod A2,40,false,true
+OJT-3,OJT Pod A3,40,false,true
+OJT-4,OJT Pod A4,40,false,true
+OJT-5,OJT Pod A5,40,false,true
+LAB-1,Computing Lab 1,70,true,true
+AUD-1,Main Auditorium,350,false,true

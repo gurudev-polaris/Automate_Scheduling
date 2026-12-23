@@ -1,0 +1,12 @@
+semester_label,code,section_type,strength,default_room_code
+SEM 5 (3rd Year),A,MAIN,60,CR1
+SEM 5 (3rd Year),B,MAIN,58,CR2
+SEM 3,A,MAIN,55,CR3
+SEM 3,B,MAIN,54,CR4
+SEM 1,A,MAIN,65,CR5
+SEM 1,B,MAIN,64,CR6
+SEM 5 (3rd Year),A1,OJT,30,OJT-1
+SEM 5 (3rd Year),A2,OJT,30,OJT-2
+SEM 5 (3rd Year),A3,OJT,30,OJT-3
+SEM 5 (3rd Year),A4,OJT,30,OJT-4
+SEM 5 (3rd Year),A5,OJT,30,OJT-5

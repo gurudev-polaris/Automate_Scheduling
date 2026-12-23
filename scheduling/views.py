@@ -2,7 +2,7 @@ from datetime import date, time as dt_time
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
-from django.http import Http404, HttpResponseForbidden
+from django.http import Http404, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views import View
@@ -22,9 +22,15 @@ from operations.services import (
     get_resolution_options,
     get_weekly_pending_plan,
     insert_event_override,
+    insert_recurring_event_override,
     mark_slot_delivered,
+    mark_slot_free,
+    move_or_swap_slot,
+    move_slot_to_window,
     preview_bulk_reprojection,
+    pull_next_lecture_into_free_slot,
     resolve_slot_leave,
+    update_event_override,
 )
 from scheduling.models import FacultyMapping, ScheduleSlot
 from scheduling.services.exports import build_csv_response, build_pdf_response, progress_rows, timetable_rows
@@ -39,6 +45,7 @@ from .access import (
 )
 from .presenters import (
     all_weeks_context,
+    ojt_grid_context,
     progress_for_user,
     semester_week_options,
     slots_for_export,
@@ -91,6 +98,14 @@ def _grid(request, semester, section, week):
     view_mode = "all" if (raw_view == "all" or raw_week == "all") else (raw_view or "matrix")
     if view_mode == "all":
         return all_weeks_context(user=request.user, semester=semester, section=section)
+    if view_mode == "3weeks":
+        return all_weeks_context(
+            user=request.user,
+            semester=semester,
+            section=section,
+            start_week=week,
+            num_weeks=3,
+        )
     return week_grid_context(
         user=request.user,
         semester=semester,
@@ -118,16 +133,122 @@ class WeekCalendarView(RoleRequiredMixin, View):
 
     def get(self, request):
         semester, section, week = _selection(request)
+        sems = list(accessible_semesters(request.user))
+        sem_groups = [
+            {
+                "semester": s,
+                "sections": list(Section.objects.filter(semester=s, is_active=True).order_by("code")),
+            }
+            for s in sems
+        ]
+        # Surface persistent dashboard alert if any session pushed a semester past its original end date.
+        from operations.models import AuditLog
+
+        extension_alerts = []
+        recent_exts = (
+            AuditLog.objects.filter(
+                action__in=[
+                    "EVENT_OVERRIDE_AUTO_FIRST_OPEN",
+                    "EVENT_OVERRIDE_MOVE_TO_DATE",
+                ]
+            )
+            .order_by("-timestamp")[:20]
+        )
+        seen_ext_dates = set()
+        for entry in recent_exts:
+            ext_to = (entry.new_value or {}).get("extended_calendar_to")
+            if ext_to and ext_to not in seen_ext_dates:
+                seen_ext_dates.add(ext_to)
+                extension_alerts.append(
+                    {
+                        "extended_to": ext_to,
+                        "reason": entry.reason or "Session moved beyond semester end date.",
+                    }
+                )
         return render(
             request,
             self.template_name,
             {
-                "semesters": accessible_semesters(request.user),
+                "semesters": sems,
+                "sem_groups": sem_groups,
                 "week_options": semester_week_options(semester) if semester else [],
+                "extension_alerts": extension_alerts,
                 "grid": _grid(request, semester, section, week),
                 "selection": _hidden(request, semester, section, week),
                 "can_operate": request.user.is_ops_or_admin,
                 "is_admin": request.user.is_admin_role,
+            },
+        )
+
+
+class OJTView(RoleRequiredMixin, View):
+    allowed_roles = ALL_ROLES
+    template_name = "scheduling/ojt.html"
+
+    def get(self, request):
+        from academics.models import Semester
+
+        ojt_sems = list(
+            Semester.objects.filter(
+                is_active=True,
+                sections__section_type=Section.SectionType.OJT,
+                sections__is_active=True,
+            ).distinct().order_by("number")
+        )
+        raw_sem = _query_value(request, "semester")
+        semester = next((s for s in ojt_sems if str(s.pk) == str(raw_sem)), ojt_sems[0] if ojt_sems else None)
+        week = parse_week(_query_value(request, "week") or None)
+        view_mode = _query_value(request, "view") or "3weeks"
+        if view_mode not in {"3weeks", "all", "matrix"}:
+            view_mode = "3weeks"
+        grid = ojt_grid_context(user=request.user, semester=semester, start_week=week, view_mode=view_mode) if semester else None
+        return render(
+            request,
+            self.template_name,
+            {
+                "ojt_semesters": ojt_sems,
+                "grid": grid,
+                "week_options": semester_week_options(semester) if semester else [],
+                "selection": {
+                    "semester_id": semester.pk if semester else "",
+                    "section_id": "",
+                    "week": week.isoformat(),
+                    "view": view_mode,
+                },
+                "can_operate": request.user.is_ops_or_admin,
+            },
+        )
+
+
+class OJTGridPartialView(RoleRequiredMixin, View):
+    allowed_roles = ALL_ROLES
+
+    def get(self, request):
+        from academics.models import Semester
+
+        ojt_sems = list(
+            Semester.objects.filter(
+                is_active=True,
+                sections__section_type=Section.SectionType.OJT,
+                sections__is_active=True,
+            ).distinct().order_by("number")
+        )
+        raw_sem = _query_value(request, "semester")
+        semester = next((s for s in ojt_sems if str(s.pk) == str(raw_sem)), ojt_sems[0] if ojt_sems else None)
+        week = parse_week(_query_value(request, "week") or None)
+        view_mode = _query_value(request, "view") or "3weeks"
+        grid = ojt_grid_context(user=request.user, semester=semester, start_week=week, view_mode=view_mode) if semester else None
+        return render(
+            request,
+            "scheduling/_ojt_grid.html",
+            {
+                "grid": grid,
+                "selection": {
+                    "semester_id": semester.pk if semester else "",
+                    "section_id": "",
+                    "week": week.isoformat(),
+                    "view": view_mode,
+                },
             },
         )
 
@@ -175,9 +296,26 @@ def _slot_context(request, slot, *, error="", notice=""):
     )
     rooms = []
     mentors = []
+    semester_subjects = []
+    event_semester_sections = []
+    event_selected_section_ids = set()
     if request.user.is_ops_or_admin:
         rooms = list(Room.objects.filter(campus=slot.semester.campus, is_active=True).order_by("code"))
         mentors = list(Mentor.objects.filter(is_active=True).order_by("full_name"))
+        semester_subjects = list(
+            slot.semester.semester_subjects.select_related("subject").order_by("subject__code")
+        )
+        if slot.event_override_id:
+            event_semester_sections = list(
+                Section.objects.filter(semester=slot.event_override.semester, is_active=True).order_by("code")
+            )
+            event_selected_section_ids = set(
+                slot.event_override.affected_sections.values_list("pk", flat=True)
+            )
+    is_ojt_slot = (
+        slot.section.section_type == Section.SectionType.OJT
+        or (slot.faculty_mapping_id is not None and not slot.faculty_mapping.allow_secondary)
+    )
     return {
         "slot": slot,
         "error": error,
@@ -186,8 +324,12 @@ def _slot_context(request, slot, *, error="", notice=""):
         "options_error": options_error,
         "can_operate": request.user.is_ops_or_admin,
         "can_deliver": can_deliver,
+        "is_ojt_slot": is_ojt_slot,
         "rooms": rooms,
         "mentors": mentors,
+        "semester_subjects": semester_subjects,
+        "event_semester_sections": event_semester_sections,
+        "event_selected_section_ids": event_selected_section_ids,
         "selection": _hidden(request, semester, section, week),
         "grid": None,
         "status_badge": {
@@ -197,6 +339,7 @@ def _slot_context(request, slot, *, error="", notice=""):
             ScheduleSlot.Status.MERGED: "bg-violet-100 text-violet-950",
             ScheduleSlot.Status.CANCELLED_BY_EVENT: "bg-rose-50 text-rose-800",
             ScheduleSlot.Status.EVENT: "bg-sky-100 text-sky-950",
+            ScheduleSlot.Status.FREE: "bg-yellow-50 text-zinc-900",
         },
     }
 
@@ -290,6 +433,164 @@ class DeliverSlotView(RoleRequiredMixin, View):
         return _panel(request, _load_slot(request, pk), notice="Slot marked delivered.", refresh=True)
 
 
+class MarkSlotFreeView(RoleRequiredMixin, View):
+    allowed_roles = OPS_ROLES
+
+    def post(self, request, pk):
+        slot = _load_slot(request, pk)
+        try:
+            mark_slot_free(slot, actor=request.user, reason=request.POST.get("reason", ""))
+        except PermissionDenied:
+            return HttpResponseForbidden("403 Forbidden: insufficient permissions.")
+        except ScheduleOperationError as exc:
+            return _panel(request, _load_slot(request, pk), error=str(exc))
+        return _panel(
+            request,
+            _load_slot(request, pk),
+            notice="Slot marked as Free. You can pull a future lecture forward or add a guest lecture here.",
+            refresh=True,
+        )
+
+
+class PullForwardView(RoleRequiredMixin, View):
+    allowed_roles = OPS_ROLES
+
+    def post(self, request, pk):
+        slot = _load_slot(request, pk)
+        raw_subj = request.POST.get("subject_id") or ""
+        subject_id = int(raw_subj) if raw_subj.isdigit() else None
+        try:
+            _src, tgt = pull_next_lecture_into_free_slot(slot, actor=request.user, subject_id=subject_id)
+        except PermissionDenied:
+            return HttpResponseForbidden("403 Forbidden: insufficient permissions.")
+        except ScheduleOperationError as exc:
+            return _panel(request, _load_slot(request, pk), error=str(exc))
+        subj_label = tgt.subject.code if tgt.subject_id else "Class"
+        return _panel(
+            request,
+            _load_slot(request, pk),
+            notice=f"Pulled {subj_label} forward into this slot.",
+            refresh=True,
+        )
+
+
+class MoveSlotView(RoleRequiredMixin, View):
+    allowed_roles = OPS_ROLES
+
+    def post(self, request, pk):
+        src = _load_slot(request, pk)
+        target_id = request.POST.get("target_slot_id") or ""
+        if not target_id.isdigit():
+            return _panel(request, src, error="Invalid drop target slot.")
+        tgt = _load_slot(request, int(target_id))
+        try:
+            move_or_swap_slot(src, tgt, actor=request.user, require_free_target=True)
+        except PermissionDenied:
+            return HttpResponseForbidden("403 Forbidden: insufficient permissions.")
+        except ConflictError as exc:
+            return _panel(request, _load_slot(request, pk), error=str(exc))
+        except ScheduleOperationError as exc:
+            return _panel(request, _load_slot(request, pk), error=str(exc))
+        return _panel(
+            request,
+            _load_slot(request, tgt.pk),
+            notice="Schedule adjusted (drag-and-drop saved).",
+            refresh=True,
+        )
+
+
+class MoveSlotToWindowView(RoleRequiredMixin, View):
+    allowed_roles = OPS_ROLES
+
+    def post(self, request, pk):
+        src = _load_slot(request, pk)
+        raw_sec = request.POST.get("target_section_id") or ""
+        raw_date = request.POST.get("target_date") or ""
+        raw_bell = request.POST.get("bell_slot_id") or ""
+        if not raw_sec.isdigit() or not raw_date or not raw_bell.isdigit():
+            return _panel(request, src, error="Invalid drop target slot.")
+        try:
+            _src, tgt = move_slot_to_window(
+                src,
+                section_id=int(raw_sec),
+                target_date=date.fromisoformat(raw_date),
+                bell_slot_id=int(raw_bell),
+                actor=request.user,
+            )
+        except PermissionDenied:
+            return HttpResponseForbidden("403 Forbidden: insufficient permissions.")
+        except (ScheduleOperationError, ValueError) as exc:
+            return _panel(request, _load_slot(request, pk), error=str(exc))
+        return _panel(
+            request,
+            _load_slot(request, tgt.pk),
+            notice=f"Moved to {tgt.date.strftime('%a %d %b')} ({tgt.start_time.strftime('%H:%M')}–{tgt.end_time.strftime('%H:%M')}).",
+            refresh=True,
+        )
+
+
+class CheckEventWindowView(RoleRequiredMixin, View):
+    allowed_roles = OPS_ROLES
+
+    def get(self, request):
+        semester = resolve_semester(request.user, request.GET.get("semester"))
+        raw_date = (request.GET.get("date") or "").strip()
+        raw_start = (request.GET.get("start_time") or "").strip()
+        raw_end = (request.GET.get("end_time") or "").strip()
+        if not raw_date or not raw_start or not raw_end:
+            return JsonResponse({"checked": False, "has_conflict": False, "conflicts": []})
+        try:
+            target = date.fromisoformat(raw_date)
+            start_min = _parse_minute(raw_start)
+            end_min = _parse_minute(raw_end)
+        except ValueError:
+            return JsonResponse({"checked": False, "has_conflict": False, "conflicts": []})
+        if end_min <= start_min:
+            return JsonResponse({"checked": False, "has_conflict": False, "conflicts": []})
+
+        target_scope = (request.GET.get("target_scope") or "ALL_CAMPUS").upper()
+        section_ids = [int(v) for v in request.GET.getlist("section_ids") if v.isdigit()]
+        if target_scope == "ALL_CAMPUS":
+            affected_qs = Section.objects.filter(semester__is_active=True, is_active=True)
+        elif target_scope == "ALL_SEMESTER" and semester is not None:
+            affected_qs = Section.objects.filter(semester=semester, is_active=True)
+        elif section_ids:
+            affected_qs = Section.objects.filter(pk__in=section_ids, is_active=True)
+        else:
+            affected_qs = Section.objects.none()
+
+        sec_ids = list(affected_qs.values_list("pk", flat=True))
+        overlaps = list(
+            ScheduleSlot.objects.filter(
+                section_id__in=sec_ids,
+                date=target,
+                start_minute__lt=end_min,
+                end_minute__gt=start_min,
+                subject__isnull=False,
+            )
+            .exclude(status__in=[ScheduleSlot.Status.CANCELLED_BY_EVENT, ScheduleSlot.Status.FREE])
+            .select_related("semester", "section", "subject")
+            .order_by("semester__number", "section__code", "start_minute")
+        )
+        conflicts = [
+            {
+                "semester": s.semester.label,
+                "section": s.section.code,
+                "subject": s.subject.code,
+                "time": f"{s.start_time.strftime('%H:%M')}–{s.end_time.strftime('%H:%M')}",
+            }
+            for s in overlaps
+        ]
+        return JsonResponse(
+            {
+                "checked": True,
+                "has_conflict": bool(conflicts),
+                "conflict_count": len(conflicts),
+                "conflicts": conflicts[:8],
+            }
+        )
+
+
 class InsertEventView(RoleRequiredMixin, View):
     allowed_roles = OPS_ROLES
 
@@ -301,41 +602,132 @@ class InsertEventView(RoleRequiredMixin, View):
             start_minute = _parse_minute(request.POST.get("start_time") or request.POST.get("start_minute"))
             end_minute = _parse_minute(request.POST.get("end_time") or request.POST.get("end_minute"))
             target = date.fromisoformat(request.POST["date"])
+            recurrence_count = int(request.POST.get("recurrence_count") or 1)
         except (KeyError, ValueError) as exc:
             return _event_error(request, semester, section, week, f"Invalid event window: {exc}")
-        section_ids = [int(value) for value in request.POST.getlist("section_ids") if value]
-        if not section_ids and section is not None:
-            section_ids = [section.pk]
-        affected = list(Section.objects.filter(semester=semester, pk__in=section_ids, is_active=True))
+        target_scope = (request.POST.get("target_scope") or "SELECTED").upper()
+        section_ids = [int(value) for value in request.POST.getlist("section_ids") if value.isdigit()]
+        if target_scope == "ALL_CAMPUS":
+            affected_qs = Section.objects.filter(semester__is_active=True, is_active=True).select_related("semester")
+        elif target_scope == "ALL_SEMESTER":
+            affected_qs = Section.objects.filter(semester=semester, is_active=True).select_related("semester")
+        elif section_ids:
+            affected_qs = Section.objects.filter(pk__in=section_ids, is_active=True).select_related("semester")
+        elif section is not None:
+            affected_qs = Section.objects.filter(pk=section.pk, is_active=True).select_related("semester")
+        else:
+            affected_qs = Section.objects.filter(semester=semester, is_active=True).select_related("semester")
+
+        by_sem: dict[int, tuple] = {}
+        for sec_obj in affected_qs.order_by("semester_id", "code"):
+            if sec_obj.semester_id not in by_sem:
+                by_sem[sec_obj.semester_id] = (sec_obj.semester, [])
+            by_sem[sec_obj.semester_id][1].append(sec_obj)
+        if not by_sem:
+            return _event_error(request, semester, section, week, "Please select at least one section.")
+
         speaker = None
         if request.POST.get("speaker_mentor_id"):
             speaker = get_object_or_404(Mentor, pk=request.POST["speaker_mentor_id"])
         room = None
         if request.POST.get("room_id"):
             room = get_object_or_404(Room, pk=request.POST["room_id"])
+        recurrence_mode = request.POST.get("recurrence_mode") or "NONE"
+        displacement_strategy = request.POST.get("displacement_strategy") or "SHIFT_FORWARD"
+        move_to_date = None
+        move_to_dates: list[date] = []
+        move_to_start_minute = None
+        raw_move_date = (request.POST.get("move_to_date") or "").strip()
+        if raw_move_date:
+            try:
+                move_to_date = date.fromisoformat(raw_move_date)
+            except ValueError as exc:
+                return _event_error(request, semester, section, week, f"Invalid move-to date: {exc}")
+        raw_move_dates = [v.strip() for v in request.POST.getlist("move_to_dates") if v.strip()]
+        if raw_move_dates:
+            try:
+                move_to_dates = [date.fromisoformat(v) for v in raw_move_dates]
+            except ValueError as exc:
+                return _event_error(request, semester, section, week, f"Invalid move-to date in list: {exc}")
+        raw_move_time = (request.POST.get("move_to_start_time") or "").strip()
+        if raw_move_time:
+            try:
+                move_to_start_minute = _parse_minute(raw_move_time)
+            except ValueError as exc:
+                return _event_error(request, semester, section, week, f"Invalid move-to time: {exc}")
+        # If the user chose SHIFT_TO_DATE but left move_to_date blank because the window is already free,
+        # auto-switch to AUTO_FIRST_OPEN (which simply inserts the event when no subject slots overlap).
+        if displacement_strategy == "SHIFT_TO_DATE" and not move_to_date and not move_to_dates:
+            sec_ids = [s.pk for _sem, secs in by_sem.values() for s in secs]
+            has_overlap = ScheduleSlot.objects.filter(
+                section_id__in=sec_ids,
+                date=target,
+                start_minute__lt=end_minute,
+                end_minute__gt=start_minute,
+                subject__isnull=False,
+            ).exclude(status__in=[ScheduleSlot.Status.CANCELLED_BY_EVENT, ScheduleSlot.Status.FREE]).exists()
+            if not has_overlap:
+                displacement_strategy = "AUTO_FIRST_OPEN"
         try:
-            result = insert_event_override(
-                semester=semester,
-                title=request.POST.get("title", "").strip(),
-                event_type=request.POST.get("event_type") or EventOverride.EventType.INDUSTRY_SESSION,
-                target_date=target,
-                start_minute=start_minute,
-                end_minute=end_minute,
-                affected_sections=affected,
-                actor=request.user,
-                speaker_name=request.POST.get("speaker_name", ""),
-                speaker_mentor=speaker,
-                room=room,
-            )
+            result = None
+            alerts: list[str] = []
+            for _sem_id, (sem_obj, sem_secs) in by_sem.items():
+                res = insert_recurring_event_override(
+                    semester=sem_obj,
+                    title=request.POST.get("title", "").strip(),
+                    event_type=request.POST.get("event_type") or EventOverride.EventType.INDUSTRY_SESSION,
+                    target_date=target,
+                    start_minute=start_minute,
+                    end_minute=end_minute,
+                    affected_sections=sem_secs,
+                    actor=request.user,
+                    speaker_name=request.POST.get("speaker_name", ""),
+                    speaker_mentor=speaker,
+                    room=room,
+                    recurrence_mode=recurrence_mode,
+                    recurrence_count=recurrence_count,
+                    displacement_strategy=displacement_strategy,
+                    move_to_date=move_to_date,
+                    move_to_dates=move_to_dates or None,
+                    move_to_start_minute=move_to_start_minute,
+                )
+                if result is None:
+                    result = res
+                else:
+                    result.cancelled_slot_ids.extend(res.cancelled_slot_ids)
+                    result.event_slot_ids.extend(res.event_slot_ids)
+                    result.shifted_topics.extend(res.shifted_topics)
+                    result.overflow.extend(res.overflow)
+                    result.sync_break_warnings.extend(res.sync_break_warnings)
+                    result.movements.extend(res.movements)
+                if res.alert_message:
+                    alerts.append(f"{sem_obj.label}: {res.alert_message}")
+            if result is not None and alerts:
+                result.alert_message = " | ".join(alerts)
         except PermissionDenied:
             return HttpResponseForbidden("403 Forbidden: insufficient permissions.")
+        except ConflictError as exc:
+            if request.htmx:
+                return render(
+                    request,
+                    "scheduling/_event_result.html",
+                    {
+                        "error": str(exc),
+                        "popup_error": str(exc),
+                        "grid": None,
+                        "selection": _hidden(request, semester, section, week),
+                    },
+                )
+            return _event_error(request, semester, section, week, str(exc))
         except ScheduleOperationError as exc:
             return _event_error(request, semester, section, week, str(exc))
-        messages.success(
-            request,
+        msg = (
             f"Inserted {result.event.title}: cancelled {len(result.cancelled_slot_ids)} class(es), "
-            f"shifted {len(result.shifted_topics)} topic allocation(s).",
+            f"shifted {len(result.shifted_topics)} topic slot(s)."
         )
+        if result.alert_message:
+            msg = f"{msg} {result.alert_message}"
+        messages.success(request, msg)
         if request.htmx:
             return render(
                 request,
@@ -346,6 +738,71 @@ class InsertEventView(RoleRequiredMixin, View):
                     "selection": _hidden(request, semester, section, week),
                 },
             )
+        return redirect(request.META.get("HTTP_REFERER", "/"))
+
+
+class UpdateEventView(RoleRequiredMixin, View):
+    allowed_roles = OPS_ROLES
+
+    def post(self, request, pk):
+        event = get_object_or_404(EventOverride, pk=pk)
+        room = get_object_or_404(Room, pk=request.POST["room_id"]) if request.POST.get("room_id") else None
+        raw_secs = [int(v) for v in request.POST.getlist("section_ids") if v.isdigit()]
+        affected_section_ids = raw_secs if "sections_present" in request.POST else None
+        new_date = None
+        new_start_minute = None
+        new_end_minute = None
+        try:
+            if request.POST.get("date"):
+                new_date = date.fromisoformat(request.POST["date"])
+            if request.POST.get("start_time"):
+                new_start_minute = _parse_minute(request.POST["start_time"])
+            if request.POST.get("end_time"):
+                new_end_minute = _parse_minute(request.POST["end_time"])
+        except ValueError as exc:
+            slot_pk = request.POST.get("slot_id")
+            if slot_pk and slot_pk.isdigit() and ScheduleSlot.objects.filter(pk=int(slot_pk)).exists():
+                return _panel(request, _load_slot(request, int(slot_pk)), error=f"Invalid date/time: {exc}")
+            return HttpResponseForbidden(f"Invalid date/time: {exc}")
+        try:
+            update_event_override(
+                event,
+                actor=request.user,
+                title=request.POST.get("title"),
+                event_type=request.POST.get("event_type"),
+                speaker_name=request.POST.get("speaker_name"),
+                room=room,
+                new_date=new_date,
+                new_start_minute=new_start_minute,
+                new_end_minute=new_end_minute,
+                affected_section_ids=affected_section_ids,
+                reason=request.POST.get("reason", ""),
+            )
+        except PermissionDenied:
+            return HttpResponseForbidden("403 Forbidden: insufficient permissions.")
+        except ScheduleOperationError as exc:
+            slot_pk = request.POST.get("slot_id")
+            if slot_pk and slot_pk.isdigit() and ScheduleSlot.objects.filter(pk=int(slot_pk)).exists():
+                return _panel(request, _load_slot(request, int(slot_pk)), error=str(exc))
+            return HttpResponseForbidden(str(exc))
+
+        slot_pk = request.POST.get("slot_id")
+        if slot_pk and slot_pk.isdigit() and ScheduleSlot.objects.filter(pk=int(slot_pk)).exists():
+            return _panel(
+                request,
+                _load_slot(request, int(slot_pk)),
+                notice="Event updated across all selected sections.",
+                refresh=True,
+            )
+        fallback_slot = ScheduleSlot.objects.filter(event_override=event, status=ScheduleSlot.Status.EVENT).first()
+        if fallback_slot is not None:
+            return _panel(
+                request,
+                fallback_slot,
+                notice="Event updated — previous window restored cleanly.",
+                refresh=True,
+            )
+        messages.success(request, f"Updated event '{event.title}'.")
         return redirect(request.META.get("HTTP_REFERER", "/"))
 
 

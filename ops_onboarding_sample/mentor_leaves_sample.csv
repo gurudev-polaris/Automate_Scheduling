@@ -1,0 +1,4 @@
+mentor_employee_code,date,start_time,end_time,reason,preferred_resolution
+M-PRITAM,2027-01-11,09:30,12:45,Medical leave (sample),SWAP
+M-MAHATHI,2027-01-18,13:45,15:45,Conference travel (sample),MERGE
+M-HARSHIT,2027-01-25,10:30,11:30,Personal leave (sample),AUTO

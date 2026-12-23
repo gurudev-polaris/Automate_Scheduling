@@ -30,27 +30,19 @@ def dict_get(mapping, key):
 
 @register.filter
 def subject_block_class(slot):
-    """Flat print-inspired spreadsheet cell classes matching the manual time chart."""
+    """Color timetable cells deterministically by assigned mentor (keeping status fills distinct)."""
     if slot.status == "CANCELLED_BY_EVENT":
         return "subj-cancelled"
+    if slot.status == "FREE":
+        return "subj-free"
     if slot.status == "EVENT":
         return "subj-event"
     if slot.status == "MERGED":
         return "subj-merged"
     if not slot.subject_id:
         return "subj-event"
-
-    key = f"{slot.subject.code} {slot.subject.name}".lower()
-    if "dsa" in key or "data structure" in key or "algorithm" in key or "cs201" in key:
-        return "subj-dsa"
-    if "full stack" in key or "fullstack" in key or "web" in key:
-        return "subj-fs"
-    if "system design" in key or "operating system" in key or "cs202" in key:
-        return "subj-sd"
-    if "dbms" in key or "database" in key or "cs203" in key:
-        return "subj-dbms"
-    if "gen" in key or "ai" in key or "ml" in key or "ai301" in key:
-        return "subj-ai"
-    if "english" in key or "comm" in key or "discrete" in key or "ma201" in key:
-        return "subj-white"
+    if slot.assigned_mentor_id:
+        return f"mentor-c{slot.assigned_mentor_id % 16}"
+    if slot.status == "PENDING_SPLIT":
+        return "mentor-c14"
     return _SUBJECT_CLASSES[sum(ord(ch) for ch in slot.subject.code) % len(_SUBJECT_CLASSES)]

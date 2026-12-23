@@ -1,6 +1,7 @@
 from django.urls import path
 
 from .views import (
+    CheckEventWindowView,
     ConfirmCoPrimaryView,
     ConfirmReprojectionView,
     CoPrimaryWeekView,
@@ -9,9 +10,16 @@ from .views import (
     EditSlotView,
     ExportView,
     InsertEventView,
+    MarkSlotFreeView,
+    MoveSlotToWindowView,
+    MoveSlotView,
+    OJTGridPartialView,
+    OJTView,
     PreviewReprojectionView,
+    PullForwardView,
     ResolveLeaveView,
     SlotPanelView,
+    UpdateEventView,
     WeekCalendarView,
     WeekGridPartialView,
 )
@@ -20,12 +28,20 @@ app_name = "scheduling"
 
 urlpatterns = [
     path("", WeekCalendarView.as_view(), name="calendar"),
+    path("ojt/", OJTView.as_view(), name="ojt"),
+    path("ojt/grid/", OJTGridPartialView.as_view(), name="ojt-grid"),
     path("grid/", WeekGridPartialView.as_view(), name="grid"),
     path("slots/<int:pk>/", SlotPanelView.as_view(), name="slot-panel"),
     path("slots/<int:pk>/resolve-leave/", ResolveLeaveView.as_view(), name="resolve-leave"),
     path("slots/<int:pk>/edit/", EditSlotView.as_view(), name="edit-slot"),
     path("slots/<int:pk>/deliver/", DeliverSlotView.as_view(), name="deliver-slot"),
+    path("slots/<int:pk>/mark-free/", MarkSlotFreeView.as_view(), name="mark-free"),
+    path("slots/<int:pk>/pull-forward/", PullForwardView.as_view(), name="pull-forward"),
+    path("slots/<int:pk>/move/", MoveSlotView.as_view(), name="move-slot"),
+    path("slots/<int:pk>/move-to-window/", MoveSlotToWindowView.as_view(), name="move-slot-window"),
     path("events/", InsertEventView.as_view(), name="insert-event"),
+    path("events/check-window/", CheckEventWindowView.as_view(), name="check-event-window"),
+    path("events/<int:pk>/update/", UpdateEventView.as_view(), name="update-event"),
     path("reproject/preview/", PreviewReprojectionView.as_view(), name="reproject-preview"),
     path("reproject/<int:pk>/confirm/", ConfirmReprojectionView.as_view(), name="reproject-confirm"),
     path("dashboard/", DashboardView.as_view(), name="dashboard"),

@@ -123,10 +123,13 @@ class BaselineGeneratorService:
         )
         if not class_bell_slots:
             raise BaselineGenerationError(f"Calendar for '{semester.label}' has no CLASS bell slots.")
+        main_bells = [b for b in class_bell_slots if "ojt" not in b.label.lower()]
+        if main_bells:
+            class_bell_slots = main_bells
 
         holiday_dates = set(Holiday.objects.filter(calendar=calendar).values_list("date", flat=True))
         sections = list(
-            Section.objects.filter(semester=semester, is_active=True)
+            Section.objects.filter(semester=semester, is_active=True, section_type=Section.SectionType.MAIN)
             .select_related("default_room")
             .order_by("code")
         )

@@ -1,0 +1,24 @@
+module_code,module_title,module_order,sub_module_code,sub_module_title,sub_module_order,slot_weight,is_co_primary_splittable
+GO-M01,"Variables, Data Types, Control Flow, Functions, Pointers",1,GO-M01-S01,"Introduction to Go syntax, type system, loops, functions, memory references and pointers",1,7.00,false
+GO-M02,"Structs, Methods, Composition",2,GO-M02-S01,"Modeling real-world entities, method receivers, composition over inheritance",1,4.00,false
+GO-M03,"Interfaces, Polymorphism, Dependency Injection",3,GO-M03-S01,"Interface-based design, loose coupling, testable applications",1,1.00,false
+GO-M03,"Interfaces, Polymorphism, Dependency Injection",3,GO-M03-S02,"Interface-based design, loose coupling, testable applications Hours)",2,3.00,false
+GO-M04,"Packages, Visibility Rules, Go Modules",4,GO-M04-S01,"Modular programming, package organization, dependency management",1,4.00,false
+GO-M05,"Idiomatic error handling, error wrapping, panic recovery",5,GO-M05-S01,"Idiomatic error handling, error wrapping, panic recovery",1,3.00,false
+GO-M06,"Goroutines, Channels, Select",6,GO-M06-S01,"Lightweight concurrency, communication patterns, channel-based coordination ,select",1,4.00,false
+GO-M07,"Mutex, RWMutex, WaitGroup, Atomic Operations",7,GO-M07-S01,"Thread safety, race condition prevention, synchronization primitives",1,5.00,false
+GO-M07,"Mutex, RWMutex, WaitGroup, Atomic Operations",7,GO-M07-S02,"Thread safety, race condition prevention, synchronization primitives",2,1.00,false
+GO-M08,"Context, Worker Pools, Fan-In/Fan-Out, Pipelines",8,GO-M08-S01,"Cancellation, task distribution, parallel processing architectures",1,8.00,false
+GO-M09,"Building web servers, handling requests, middleware design",9,GO-M09-S01,"Building web servers, handling requests, middleware design",1,1.00,false
+GO-M10,"API design, request validation, response handling",10,GO-M10-S01,"API design, request validation, response handling",1,3.00,false
+GO-M11,"Redis Fundamentals, Caching Strategies, Rate Limiting",11,GO-M11-S01,"Integrating Redis, caching patterns, improving application performance",1,5.00,false
+GO-M12,"Unit Testing, Table-Driven Tests, Benchmarks",12,GO-M12-S01,"Test-driven development, performance measurement, code quality",1,1.00,false
+GO-M13,"CPU profiling, memory analysis, bottleneck identification",13,GO-M13-S01,"CPU profiling, memory analysis, bottleneck identification",1,1.00,false
+GO-M14,Heap Fundamentals,14,GO-M14-S01,"Min Heap, Max Heap, heapify up/down, heap as array, insert & delete",1,4.00,false
+GO-M15,Heap Applications,15,GO-M15-S01,"Heap Sort, Top-K elements, K closest points, Median of data stream, Priority Queue",1,2.00,false
+GO-M15,Heap Applications,15,GO-M15-S02,"Heap Sort, Top-K elements, K closest points, Median of data stream, Priority Queue",2,2.00,false
+GO-M16,Graph Basics,16,GO-M16-S01,"Terminology, Adjacency list vs matrix, Directed vs undirected, Weighted graphs",1,2.00,false
+GO-M16,Graph Basics,16,GO-M16-S02,"Terminology, Adjacency list vs matrix, Directed vs undirected, Weighted graphs",2,1.50,false
+GO-M17,Graph Traversals,17,GO-M17-S01,"DFS (iterative & recursive), BFS, Connected components, Cycle detection",1,4.50,false
+GO-M18,"Dijkstra's algorithm, Bellman-Ford, Floyd-Warshall, 0-1 BFS",18,GO-M18-S01,"Dijkstra's algorithm, Bellman-Ford, Floyd-Warshall, 0-1 BFS",1,3.00,false
+GO-M19,Graph Problem Patterns,19,GO-M19-S01,"Topological sort (Kahn's + DFS), Islands / flood fill, Bipartite check, Clone graph",1,4.50,false

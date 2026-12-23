@@ -1,0 +1,8 @@
+module_code,module_title,module_order,sub_module_code,sub_module_title,sub_module_order,slot_weight,is_co_primary_splittable
+PSCT-M01,Structured Problem Solving,1,PSCT-M01-S01,"Problem-solving frameworks, breaking complex problems into smaller components, applying structured approaches to technical, product, and business challenges",1,4.00,true
+PSCT-M02,Logical Reasoning & Decision Making,2,PSCT-M02-S01,"Logical reasoning, critical evaluation, identifying assumptions, cognitive biases, logical fallacies",1,2.00,true
+PSCT-M02,Logical Reasoning & Decision Making,2,PSCT-M02-S02,"Logical reasoning, critical evaluation, identifying assumptions, cognitive biases, logical fallacies",2,2.00,true
+PSCT-M03,Evidence-Based Decision Making,3,PSCT-M03-S01,"Formulating hypotheses, validating assumptions using data, interpreting results, and optimizing outcomes with evidence",1,4.00,true
+PSCT-M04,Technical Communication & Team Collaboration,4,PSCT-M04-S01,"Structured articulation of technical ideas, argumentation, persuasion, stakeholder communication, and collaborative problem-solving in teams",1,2.00,true
+PSCT-M04,Technical Communication & Team Collaboration,4,PSCT-M04-S02,"Structured articulation of technical ideas, argumentation, persuasion, stakeholder communication, and collaborative problem-solving in teams",2,2.00,true
+PSCT-M05,Resilience & Problem Solving in Ambiguity,5,PSCT-M05-S01,"Handling ambiguous and evolving scenarios, adaptability, resilience, learning from failures, and continuous improvement",1,4.00,true

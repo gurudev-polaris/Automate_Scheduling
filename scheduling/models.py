@@ -78,6 +78,7 @@ class FacultyMapping(TimeStampedModel):
         blank=True,
         related_name="co_primary_external_mappings",
     )
+    allow_secondary = models.BooleanField(default=True)
     secondary_mentors = models.ManyToManyField(
         "academics.Mentor",
         through="FacultyMappingSecondary",
@@ -173,6 +174,7 @@ class ScheduleSlot(TimeStampedModel):
         MERGED = "MERGED", "Merged into Parallel Section"
         CANCELLED_BY_EVENT = "CANCELLED_BY_EVENT", "Cancelled by Event"
         EVENT = "EVENT", "Event / Industry Session"
+        FREE = "FREE", "Free Slot"
 
     class AssignmentRole(models.TextChoices):
         NONE = "", "Unassigned"

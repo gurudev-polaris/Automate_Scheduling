@@ -87,13 +87,14 @@ class Command(BaseCommand):
         Mentor.objects.update(user=None)
         with transaction.atomic():
             DeliveryLog.objects.all().delete()
+            SlotTopicAllocation.objects.all().delete()
+            ScheduleSnapshot.objects.all().delete()
+            ScheduleSlot.objects.filter(merged_into_slot__isnull=False).delete()
+            ScheduleSlot.objects.all().delete()
             CoPrimaryWeeklyPlan.objects.all().delete()
             MentorLeave.objects.all().delete()
             EventOverride.objects.all().delete()
             PendingReprojection.objects.all().delete()
-            SlotTopicAllocation.objects.all().delete()
-            ScheduleSnapshot.objects.all().delete()
-            ScheduleSlot.objects.all().delete()
             FacultyMappingSecondary.objects.all().delete()
             FacultyMapping.objects.all().delete()
             SemesterSubject.objects.all().delete()
@@ -230,15 +231,17 @@ class Command(BaseCommand):
             )
             rooms[room.code] = room
 
-        # 8. Sections
+        # 8. Sections (MAIN vs OJT)
         sections: dict[tuple[str, str], Section] = {}
         for row in _read_csv(data_dir / "sections.csv"):
             sem = semesters[row["semester_label"]]
             room = rooms.get(row.get("default_room_code", ""))
+            sec_type = (row.get("section_type") or Section.SectionType.MAIN).upper()
             sec, _ = Section.objects.update_or_create(
                 semester=sem,
                 code=row["code"],
                 defaults={
+                    "section_type": sec_type,
                     "strength": int(row["strength"]),
                     "default_room": room,
                     "is_active": True,
@@ -328,6 +331,7 @@ class Command(BaseCommand):
             mode = row["mapping_mode"]
             defaults = {
                 "mapping_mode": mode,
+                "allow_secondary": _parse_bool(row.get("allow_secondary", "true")),
                 "primary_mentor": mentors[row["primary_mentor_code"]] if row.get("primary_mentor_code") else None,
                 "co_primary_internal": mentors[row["co_primary_internal_code"]] if row.get("co_primary_internal_code") else None,
                 "co_primary_external": mentors[row["co_primary_external_code"]] if row.get("co_primary_external_code") else None,
@@ -369,7 +373,7 @@ class Command(BaseCommand):
                     )
                 )
 
-        # 14. Generate baseline schedules for all semesters
+        # 14. Generate baseline schedules for all semesters (MAIN) + fixed Mon-Fri OJT slots (16:00-18:00, A1-A5)
         if not options["skip_baseline"]:
             for label, sem in semesters.items():
                 res = generate_baseline_schedule(sem, actor=admin_user)
@@ -377,6 +381,74 @@ class Command(BaseCommand):
                     self.style.SUCCESS(
                         f"  Baseline {label:18s}: {res.created_slots:4d} slots, "
                         f"{res.created_allocations:4d} topic allocations in {res.duration_ms:.1f} ms"
+                    )
+                )
+
+            ojt_weekday_tracks = {
+                0: "OJT-DSA",
+                1: "OJT-SD",
+                2: "OJT-CF",
+                3: "OJT-PROJ",
+                4: "OJT-COMM",
+            }
+            for label, sem in semesters.items():
+                ojt_secs = list(
+                    Section.objects.filter(semester=sem, section_type=Section.SectionType.OJT, is_active=True)
+                    .select_related("default_room")
+                    .order_by("code")
+                )
+                if not ojt_secs:
+                    continue
+                cal = sem.calendar
+                ojt_bell = BellSlot.objects.filter(calendar=cal, label__icontains="OJT").first()
+                if ojt_bell is None:
+                    continue
+                holidays = set(Holiday.objects.filter(calendar=cal).values_list("date", flat=True))
+                working = set(cal.working_weekdays or [0, 1, 2, 3, 4])
+                fms = {
+                    (fm.section_id, fm.subject.code): fm
+                    for fm in FacultyMapping.objects.filter(
+                        section__in=ojt_secs,
+                        subject__code__in=ojt_weekday_tracks.values(),
+                    ).select_related("subject", "primary_mentor")
+                }
+                to_create = []
+                cur = cal.start_date
+                from datetime import timedelta
+                while cur <= cal.end_date:
+                    if cur.weekday() in working and cur not in holidays:
+                        track_code = ojt_weekday_tracks.get(cur.weekday())
+                        for sec in ojt_secs:
+                            fm = fms.get((sec.pk, track_code))
+                            if fm is None:
+                                continue
+                            to_create.append(
+                                ScheduleSlot(
+                                    date=cur,
+                                    bell_slot=ojt_bell,
+                                    slot_index=ojt_bell.slot_index,
+                                    start_time=ojt_bell.start_time,
+                                    end_time=ojt_bell.end_time,
+                                    start_minute=ojt_bell.start_minute,
+                                    end_minute=ojt_bell.end_minute,
+                                    duration_weight=ojt_bell.slot_weight,
+                                    semester=sem,
+                                    section=sec,
+                                    subject=fm.subject,
+                                    faculty_mapping=fm,
+                                    assigned_mentor=fm.primary_mentor,
+                                    mentor_assignment_role=ScheduleSlot.AssignmentRole.PRIMARY,
+                                    room=sec.default_room,
+                                    status=ScheduleSlot.Status.PLANNED,
+                                    notes=f"OJT — {fm.subject.name}",
+                                )
+                            )
+                    cur += timedelta(days=1)
+                if to_create:
+                    ScheduleSlot.objects.bulk_create(to_create, batch_size=500)
+                self.stdout.write(
+                    self.style.SUCCESS(
+                        f"  OJT      {label:18s}: {len(to_create):4d} slots ({len(ojt_secs)} sections A1–A5, 16:00–18:00)"
                     )
                 )
 

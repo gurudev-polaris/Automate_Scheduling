@@ -1,0 +1,4 @@
+title,event_type,target_scope,semester_label,section_codes,date,start_time,end_time,speaker_name,recurrence_mode,recurrence_count,displacement_strategy,move_to_date
+AI Product Engineering Talk,INDUSTRY_SESSION,ALL_CAMPUS,,,2027-01-12,14:45,16:45,Guest Speaker (Industry),NONE,1,SHIFT_TO_DATE,2027-05-03
+Backend Systems Masterclass,GUEST_LECTURE,ALL_SEMESTER,SEM 3,"A,B,C",2027-01-20,09:30,11:30,Senior Staff Engineer,NONE,1,EXTEND_CALENDAR,
+Weekly Placement Prep,COLLEGE_EVENT,SELECTED,SEM 5 (3rd Year),"A,B",2027-02-05,15:45,16:45,Career Services Team,WEEKLY,3,SHIFT_TO_DATE,2027-05-03

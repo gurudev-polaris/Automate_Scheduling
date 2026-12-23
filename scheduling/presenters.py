@@ -27,7 +27,7 @@ def week_grid_context(*, user, semester, section, week_start, view_mode: str | N
     days = week_days(week_start)
     week_end = days[-1]
     calendar = AcademicCalendar.objects.filter(semester=semester).first()
-    bells = list(calendar.bell_slots.all()) if calendar is not None else []
+    bells = list(calendar.bell_slots.exclude(label__icontains="OJT")) if calendar is not None else []
     working = set(calendar.working_weekdays) if calendar is not None else set(range(5))
     holiday_map = {}
     if calendar is not None:
@@ -41,7 +41,7 @@ def week_grid_context(*, user, semester, section, week_start, view_mode: str | N
         sections = [section] if section is not None else []
     else:
         sections = list(
-            Section.objects.filter(semester=semester, is_active=True)
+            Section.objects.filter(semester=semester, is_active=True, section_type=Section.SectionType.MAIN)
             .select_related("default_room")
             .order_by("code")
         )
@@ -49,7 +49,12 @@ def week_grid_context(*, user, semester, section, week_start, view_mode: str | N
 
     slot_qs = scope_slots(
         user,
-        base_slot_queryset().filter(semester=semester, date__gte=days[0], date__lte=week_end),
+        base_slot_queryset().filter(
+            semester=semester,
+            date__gte=days[0],
+            date__lte=week_end,
+            section__section_type=Section.SectionType.MAIN,
+        ),
     )
     if mode == "week" and section is not None:
         slot_qs = slot_qs.filter(section=section)
@@ -90,11 +95,15 @@ def week_grid_context(*, user, semester, section, week_start, view_mode: str | N
                 )
         rows.append({"bell": bell, "cells": cells, "matrix_cells": matrix_cells})
 
-    # Build distinct subject legend for the rendered week.
-    legend_map: dict[str, dict] = {}
+    # Build distinct mentor legend for the rendered week.
+    legend_map: dict[int, dict] = {}
     for s in slots:
-        if s.subject_id and s.subject.code not in legend_map:
-            legend_map[s.subject.code] = {"code": s.subject.code, "name": s.subject.name, "sample": s}
+        if s.assigned_mentor_id and s.assigned_mentor_id not in legend_map:
+            legend_map[s.assigned_mentor_id] = {
+                "code": s.assigned_mentor.full_name,
+                "name": s.subject.code if s.subject_id else "",
+                "sample": s,
+            }
 
     return {
         "semester": semester,
@@ -116,17 +125,17 @@ def week_grid_context(*, user, semester, section, week_start, view_mode: str | N
     }
 
 
-def all_weeks_context(*, user, semester, section=None) -> dict:
-    """Build all weeks across a semester's AcademicCalendar in 2 DB queries."""
+def all_weeks_context(*, user, semester, section=None, start_week=None, num_weeks: int | None = None) -> dict:
+    """Build all weeks (or a window of consecutive weeks) across a semester's AcademicCalendar in 2 DB queries."""
     calendar = AcademicCalendar.objects.filter(semester=semester).first()
-    bells = list(calendar.bell_slots.all()) if calendar is not None else []
+    bells = list(calendar.bell_slots.exclude(label__icontains="OJT")) if calendar is not None else []
     working = set(calendar.working_weekdays) if calendar is not None else set(range(5))
 
     if user.role == User.Role.STUDENT:
         sections = [section] if section is not None else []
     else:
         sections = list(
-            Section.objects.filter(semester=semester, is_active=True)
+            Section.objects.filter(semester=semester, is_active=True, section_type=Section.SectionType.MAIN)
             .select_related("default_room")
             .order_by("code")
         )
@@ -134,19 +143,40 @@ def all_weeks_context(*, user, semester, section=None) -> dict:
     if calendar is not None:
         first_monday = week_start_monday(calendar.start_date)
         last_monday = week_start_monday(calendar.end_date)
+        max_slot_date = (
+            ScheduleSlot.objects.filter(semester=semester)
+            .order_by("-date")
+            .values_list("date", flat=True)
+            .first()
+        )
+        effective_end = max(calendar.end_date, max_slot_date) if max_slot_date else calendar.end_date
+        if max_slot_date and week_start_monday(max_slot_date) > last_monday:
+            last_monday = week_start_monday(max_slot_date)
+        if num_weeks and start_week is not None:
+            center_week = week_start_monday(start_week)
+            window_start = center_week - timedelta(days=7) if num_weeks == 3 else center_week
+            window_end = window_start + timedelta(days=7 * (num_weeks - 1))
+            first_monday = window_start
+            last_monday = window_end
+            effective_end = max(effective_end, window_end + timedelta(days=4))
         holiday_map = {
             row.date: row.name
             for row in Holiday.objects.filter(
                 calendar=calendar,
-                date__gte=calendar.start_date,
-                date__lte=calendar.end_date,
+                date__gte=first_monday,
+                date__lte=effective_end,
             )
         }
     else:
-        first_monday = last_monday = None
+        first_monday = last_monday = effective_end = None
         holiday_map = {}
 
-    slot_qs = scope_slots(user, base_slot_queryset().filter(semester=semester))
+    slot_qs = scope_slots(
+        user,
+        base_slot_queryset().filter(semester=semester, section__section_type=Section.SectionType.MAIN),
+    )
+    if num_weeks and first_monday is not None and last_monday is not None:
+        slot_qs = slot_qs.filter(date__gte=first_monday, date__lte=last_monday + timedelta(days=4))
     if user.role == User.Role.STUDENT and section is not None:
         slot_qs = slot_qs.filter(section=section)
     slots = list(slot_qs.order_by("date", "start_minute", "section__code"))
@@ -157,10 +187,10 @@ def all_weeks_context(*, user, semester, section=None) -> dict:
     for slot in slots:
         by_matrix_cell[(slot.date, slot.section_id, slot.bell_slot_id)].append(slot)
         week_slot_counts[week_start_monday(slot.date)] += 1
-        if slot.subject_id and slot.subject.code not in legend_map:
-            legend_map[slot.subject.code] = {
-                "code": slot.subject.code,
-                "name": slot.subject.name,
+        if slot.assigned_mentor_id and slot.assigned_mentor_id not in legend_map:
+            legend_map[slot.assigned_mentor_id] = {
+                "code": slot.assigned_mentor.full_name,
+                "name": slot.subject.code if slot.subject_id else "",
                 "sample": slot,
             }
 
@@ -182,7 +212,11 @@ def all_weeks_context(*, user, semester, section=None) -> dict:
                     closed = (
                         day.weekday() not in working
                         or day in holiday_map
-                        or (calendar is not None and (day < calendar.start_date or day > calendar.end_date))
+                        or (
+                            calendar is not None
+                            and (day < calendar.start_date or day > effective_end)
+                            and not by_matrix_cell.get((day, sections[0].pk, bell.pk)) if sections else False
+                        )
                     )
                     hname = holiday_map.get(day, "")
                     for s_idx, sec in enumerate(sections):
@@ -219,9 +253,11 @@ def all_weeks_context(*, user, semester, section=None) -> dict:
         "semester": semester,
         "section": section,
         "sections": sections,
-        "view_mode": "all",
+        "view_mode": "3weeks" if num_weeks == 3 else "all",
         "week_start": first_monday,
         "week_end": weeks[-1]["week_end"] if weeks else last_monday,
+        "prev_week": (week_start_monday(start_week) - timedelta(days=7)) if (num_weeks == 3 and start_week) else None,
+        "next_week": (week_start_monday(start_week) + timedelta(days=7)) if (num_weeks == 3 and start_week) else None,
         "weeks": weeks,
         "matrix_colspan": max(1, 5 * max(1, len(sections))),
         "subject_legend": sorted(legend_map.values(), key=lambda x: x["code"]),
@@ -297,6 +333,8 @@ def semester_week_options(semester) -> list[dict]:
         week_start_monday(d)
         for d in ScheduleSlot.objects.filter(semester=semester).values_list("date", flat=True).distinct()
     )
+    if slot_weeks:
+        last_monday = max(last_monday, max(slot_weeks))
     options = []
     cur = first_monday
     w_num = 1
@@ -314,6 +352,138 @@ def semester_week_options(semester) -> list[dict]:
         cur += timedelta(days=7)
         w_num += 1
     return options
+
+
+def ojt_grid_context(*, user, semester, start_week=None, view_mode: str = "3weeks") -> dict:
+    """Build dedicated OJT (4:00–6:00 PM, A1–A5) schedule context."""
+    calendar = AcademicCalendar.objects.filter(semester=semester).first()
+    ojt_sections = list(
+        Section.objects.filter(semester=semester, is_active=True, section_type=Section.SectionType.OJT)
+        .select_related("default_room")
+        .order_by("code")
+    )
+    ojt_bells = list(
+        calendar.bell_slots.filter(start_minute__gte=16 * 60).order_by("start_minute")
+    ) if calendar is not None else []
+    working = set(calendar.working_weekdays) if calendar is not None else set(range(5))
+
+    if calendar is not None:
+        cal_first = week_start_monday(calendar.start_date)
+        cal_last = week_start_monday(calendar.end_date)
+        if view_mode == "all":
+            first_monday, last_monday = cal_first, cal_last
+        elif view_mode == "matrix" and start_week is not None:
+            first_monday = last_monday = week_start_monday(start_week)
+        else:
+            center = week_start_monday(start_week or calendar.start_date)
+            first_monday = center - timedelta(days=7)
+            last_monday = center + timedelta(days=7)
+        holiday_map = {
+            row.date: row.name
+            for row in Holiday.objects.filter(
+                calendar=calendar,
+                date__gte=first_monday,
+                date__lte=last_monday + timedelta(days=4),
+            )
+        }
+    else:
+        first_monday = last_monday = None
+        holiday_map = {}
+
+    slots = list(
+        scope_slots(
+            user,
+            base_slot_queryset().filter(
+                semester=semester,
+                section__section_type=Section.SectionType.OJT,
+                date__gte=first_monday,
+                date__lte=last_monday + timedelta(days=4),
+            ),
+        ).order_by("date", "start_minute", "section__code")
+    ) if (first_monday and last_monday) else []
+
+    OJT_TRACK_LABELS = {
+        0: "DSA",
+        1: "System Design",
+        2: "Computer Fundamentals",
+        3: "Project Evaluation",
+        4: "Communication Session",
+    }
+
+    by_cell: dict[tuple, list] = defaultdict(list)
+    legend_map: dict[int, dict] = {}
+    for slot in slots:
+        by_cell[(slot.date, slot.section_id, slot.bell_slot_id)].append(slot)
+        if slot.assigned_mentor_id and slot.assigned_mentor_id not in legend_map:
+            legend_map[slot.assigned_mentor_id] = {
+                "code": slot.assigned_mentor.full_name,
+                "name": slot.subject.code if slot.subject_id else "",
+                "sample": slot,
+            }
+
+    weeks = []
+    if first_monday and last_monday:
+        cur = first_monday
+        w_num = 1
+        while cur <= last_monday:
+            days = week_days(cur)
+            day_headers = [
+                {
+                    "day": d,
+                    "track": OJT_TRACK_LABELS.get(d.weekday(), ""),
+                    "holiday_name": holiday_map.get(d, ""),
+                }
+                for d in days
+            ]
+            rows = []
+            for bell in ojt_bells:
+                matrix_cells = []
+                for d in days:
+                    closed = d.weekday() not in working or d in holiday_map
+                    hname = holiday_map.get(d, "")
+                    for s_idx, sec in enumerate(ojt_sections):
+                        matrix_cells.append(
+                            {
+                                "day": d,
+                                "section": sec,
+                                "day_start": s_idx == 0,
+                                "closed": closed,
+                                "holiday_name": hname,
+                                "slots": by_cell.get((d, sec.pk, bell.pk), []),
+                            }
+                        )
+                rows.append({"bell": bell, "matrix_cells": matrix_cells})
+            w_count = sum(1 for s in slots if cur <= s.date <= cur + timedelta(days=4))
+            weeks.append(
+                {
+                    "week_number": w_num,
+                    "week_start": cur,
+                    "week_end": cur + timedelta(days=4),
+                    "days": days,
+                    "day_headers": day_headers,
+                    "rows": rows,
+                    "slot_count": w_count,
+                }
+            )
+            cur += timedelta(days=7)
+            w_num += 1
+
+    center_base = week_start_monday(start_week) if start_week else first_monday
+    return {
+        "semester": semester,
+        "sections": ojt_sections,
+        "view_mode": view_mode,
+        "week_start": first_monday,
+        "week_end": last_monday + timedelta(days=4) if last_monday else None,
+        "prev_week": (center_base - timedelta(days=7)) if center_base else None,
+        "next_week": (center_base + timedelta(days=7)) if center_base else None,
+        "weeks": weeks,
+        "matrix_colspan": max(1, 5 * max(1, len(ojt_sections))),
+        "subject_legend": sorted(legend_map.values(), key=lambda x: x["code"]),
+        "slot_count": len(slots),
+        "can_operate": user.is_ops_or_admin,
+        "track_labels": OJT_TRACK_LABELS,
+    }
 
 
 def semester_slot_counts(semester) -> dict:

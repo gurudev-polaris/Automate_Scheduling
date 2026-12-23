@@ -1,0 +1,15 @@
+semester_label,subject_code,is_synchronized,sync_group_key,weekly_slot_quota,preferred_block_size
+SEM 5 (3rd Year),ADS,false,,5,1.00
+SEM 5 (3rd Year),OSS,false,,4,1.00
+SEM 5 (3rd Year),DLGA,false,,5,1.00
+SEM 5 (3rd Year),CVMA,false,,4,1.00
+SEM 5 (3rd Year),PSCT,false,,3,1.00
+SEM 3,MATH2,true,MATH2,5,1.00
+SEM 3,FDS,false,,5,1.00
+SEM 3,GENAI,false,,4,1.00
+SEM 3,FSWD,false,,5,1.00
+SEM 3,GO,false,,4,1.00
+SEM 1,MATH1,false,,4,1.00
+SEM 1,FDB,false,,5,1.00
+SEM 1,ICP,false,,5,1.00
+SEM 1,DSA,true,DSA,5,1.00

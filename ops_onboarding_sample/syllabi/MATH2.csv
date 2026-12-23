@@ -1,0 +1,37 @@
+module_code,module_title,module_order,sub_module_code,sub_module_title,sub_module_order,slot_weight,is_co_primary_splittable
+MATH2-M01,"Sampling distributions, standard error and CLT",1,MATH2-M01-S01,Confidence intervals: construction and interpretation,1,1.00,false
+MATH2-M02,"Null/alternative hypothesis, Type I/II errors, p-value",2,MATH2-M02-S01,"Z-test, One-sample and two-sample t-tests with worked examples",1,3.00,false
+MATH2-M03,ANOVA for comparing means across multiple groups,3,MATH2-M03-S01,ANOVA for comparing means across multiple groups,1,2.00,false
+MATH2-M04,Multivariable Differentiation,4,MATH2-M04-S01,"Partial derivatives: definition, computation, geometric interpretation",1,1.00,false
+MATH2-M04,Multivariable Differentiation,4,MATH2-M04-S02,"Gradient vector: direction of steepest ascent, role in ML",2,2.00,false
+MATH2-M04,Multivariable Differentiation,4,MATH2-M04-S03,Jacobian matrix: vector-valued function derivatives,3,1.00,false
+MATH2-M04,Multivariable Differentiation,4,MATH2-M04-S04,"Hessian matrix: second-order partial derivatives, convexity test",4,2.00,false
+MATH2-M05,Integration for ML,5,MATH2-M05-S01,Definite and indefinite integrals: rules and techniques,1,2.00,false
+MATH2-M05,Integration for ML,5,MATH2-M05-S02,Integration in probability: expectations and normalizing PDFs,2,1.00,false
+MATH2-M06,Chain Rule & Backpropagation,6,MATH2-M06-S01,Multivariate chain rule: computational graphs and dependency chains,1,2.00,false
+MATH2-M06,Chain Rule & Backpropagation,6,MATH2-M06-S02,Applying chain rule to derive gradients in a 2-layer neural network,2,1.00,false
+MATH2-M07,Matrix Decompositions,7,MATH2-M07-S01,LU decomposition: factorization and solving linear systems,1,1.00,false
+MATH2-M07,Matrix Decompositions,7,MATH2-M07-S02,"QR decomposition: orthogonalization, Gram-Schmidt process",2,1.00,false
+MATH2-M07,Matrix Decompositions,7,MATH2-M07-S03,"Eigendecomposition: diagonalization, spectral theorem",3,2.00,false
+MATH2-M07,Matrix Decompositions,7,MATH2-M07-S04,"SVD: singular values, left/right singular vectors, full derivation",4,2.00,false
+MATH2-M07,Matrix Decompositions,7,MATH2-M07-S05,"SVD: singular values, left/right singular vectors, full derivation",5,1.00,false
+MATH2-M08,PCA & Dimensionality Reduction,8,MATH2-M08-S01,"PCA as variance maximization: covariance matrix, eigenvector solution",1,3.00,false
+MATH2-M08,PCA & Dimensionality Reduction,8,MATH2-M08-S02,Automatic differentiation: forward and reverse mode intuition,2,1.00,false
+MATH2-M08,PCA & Dimensionality Reduction,8,MATH2-M08-S03,"Computing PCA step-by-step: center, covariance, decompose, project",3,3.00,false
+MATH2-M08,PCA & Dimensionality Reduction,8,MATH2-M08-S04,Choosing number of components: explained variance ratio,4,2.00,false
+MATH2-M09,Week 9,9,MATH2-M09-S01,"QR decomposition: orthogonalization, Gram-Schmidt process",1,1.00,false
+MATH2-M09,Week 9,9,MATH2-M09-S02,"Eigendecomposition: diagonalization, spectral theorem",2,2.00,false
+MATH2-M09,Week 9,9,MATH2-M09-S03,"SVD: singular values, left/right singular vectors, full derivation",3,2.00,false
+MATH2-M10,Week 11,10,MATH2-M10-S01,"SVD: singular values, left/right singular vectors, full derivation",1,1.00,false
+MATH2-M10,Week 11,10,MATH2-M10-S02,"PCA as variance maximization: covariance matrix, eigenvector solution",2,1.00,false
+MATH2-M10,Week 11,10,MATH2-M10-S03,Automatic differentiation: forward and reverse mode intuition,3,1.00,false
+MATH2-M11,Week 13,11,MATH2-M11-S01,Break For Prepration,1,1.00,false
+MATH2-M12,Week 14,12,MATH2-M12-S01,Mid Sem,1,1.00,false
+MATH2-M13,Learning Rate & Convergence,13,MATH2-M13-S01,"Learning rate schedules: step decay, cosine annealing, warmup",1,2.00,false
+MATH2-M14,Key Distributions,14,MATH2-M14-S01,"Gaussian distribution: PDF, properties, multivariate Gaussian",1,1.00,false
+MATH2-M14,Key Distributions,14,MATH2-M14-S02,"Gaussian distribution: PDF, properties, multivariate Gaussian",2,1.00,false
+MATH2-M14,Key Distributions,14,MATH2-M14-S03,Bernoulli and Categorical distributions in classification outputs,3,1.00,false
+MATH2-M14,Key Distributions,14,MATH2-M14-S04,Softmax function: converting logits to probabilities,4,3.00,false
+MATH2-M15,Information Theory Basics,15,MATH2-M15-S01,"Entropy, cross-entropy and KL divergence: definitions and intuition",1,3.00,false
+MATH2-M15,Information Theory Basics,15,MATH2-M15-S02,Cross-entropy loss as negative log-likelihood in classification,2,2.00,false
+MATH2-M16,KL divergence in VAEs and its role in the ELBO loss,16,MATH2-M16-S01,KL divergence in VAEs and its role in the ELBO loss,1,2.00,false

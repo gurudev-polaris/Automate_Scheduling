@@ -1,0 +1,8 @@
+username,full_name,email,role,semester_label,section_code,mentor_employee_code
+admin,Academic Admin,admin@campus.example.edu,ADMIN,,,
+ops_lead,Operations Coordinator,ops@campus.example.edu,ACADEMIC_OPS,,,
+mentor_chennaveer,Chennaveer,chennaveer@campus.example.edu,MENTOR,,,M-CHENNAVEER
+mentor_pritam,Pritam,pritam@campus.example.edu,MENTOR,,,M-PRITAM
+student_sem5_a,Sample Student Sem 5 A,student.5a@campus.example.edu,STUDENT,SEM 5 (3rd Year),A,
+student_sem3_a,Sample Student Sem 3 A,student.3a@campus.example.edu,STUDENT,SEM 3,A,
+student_sem1_a,Sample Student Sem 1 A,student.1a@campus.example.edu,STUDENT,SEM 1,A,

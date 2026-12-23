@@ -1,0 +1,16 @@
+module_code,module_title,module_order,sub_module_code,sub_module_title,sub_module_order,slot_weight,is_co_primary_splittable
+DSA-M01,Time Complexity,1,DSA-M01-S01,"Introduction to Big-O, runtime estimation with real-life analogies",1,4.50,false
+DSA-M02,Array Patterns,2,DSA-M02-S01,"Max Subarray (Kadane's Algorithm), Prefix Sum, Two Pointer, Frequency Map, Sliding Window",1,3.00,false
+DSA-M02,Array Patterns,2,DSA-M02-S02,"Max Subarray (Kadane's Algorithm), Prefix Sum, Two Pointer, Frequency Map, Sliding Window",2,2.00,false
+DSA-M03,String Algorithms,3,DSA-M03-S01,"String Reversal, Substrings & Subsequences, Palindromes, Anagrams, Basic String Matching",1,5.00,false
+DSA-M04,Hashing,4,DSA-M04-S01,"Hash Maps, Frequency Counting, Collision Concept, Dictionary-based Problems",1,5.00,false
+DSA-M05,Math for DSA,5,DSA-M05-S01,"GCD, LCM, Prime Numbers, Sieve of Eratosthenes, Modular Arithmetic, Digit Problems, Factorial Zeroes",1,3.00,false
+DSA-M05,Math for DSA,5,DSA-M05-S02,"GCD, LCM, Prime Numbers, Sieve of Eratosthenes, Modular Arithmetic, Digit Problems, Factorial Zeroes",2,1.00,false
+DSA-M06,Sorting (Basic),6,DSA-M06-S01,"Bubble Sort, Selection Sort, Insertion Sort, Dry Run & Intuition Building",1,5.00,false
+DSA-M07,Searching,7,DSA-M07-S01,"Linear Search, Binary Search, Mid Formula, Edge Cases, Searching in Rotated Arrays, First/Last Occurrence",1,4.00,false
+DSA-M07,Searching,7,DSA-M07-S02,"Linear Search, Binary Search, Mid Formula, Edge Cases, Searching in Rotated Arrays, First/Last Occurrence",2,1.00,false
+DSA-M08,Doubly & Circular Linked List,8,DSA-M08-S01,"DLL Basics, Circular Structure, Detecting Cycles (Floyd's Algorithm)",1,5.00,false
+DSA-M09,Linked List Patterns,9,DSA-M09-S01,"Palindrome Linked List, Remove Nth Node, Reorder List, Swap Nodes in Pairs",1,1.00,false
+DSA-M09,Linked List Patterns,9,DSA-M09-S02,"Palindrome Linked List, Remove Nth Node, Reorder List, Swap Nodes in Pairs",2,5.00,false
+DSA-M10,"Visualizing Function Calls on Stack, Recursive Dry Runs",10,DSA-M10-S01,"Visualizing Function Calls on Stack, Recursive Dry Runs",1,3.00,false
+DSA-M11,"Factorial, Fibonacci, Sum of Digits, Power Set",11,DSA-M11-S01,"Factorial, Fibonacci, Sum of Digits, Power Set",1,4.50,false

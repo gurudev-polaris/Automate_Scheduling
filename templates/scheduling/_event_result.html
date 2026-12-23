@@ -6,20 +6,80 @@
 
 {% if error %}
   <div class="border-l-4 border-rose-600 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-900">{{ error }}</div>
-{% elif result %}
-  <div class="space-y-2 text-xs">
-    <div class="border-l-4 border-[#facc15] bg-[#0a0a0a] px-3 py-2.5 text-white">
-      <div class="font-bold text-[#facc15]">{{ result.event.title }} inserted</div>
-      <div class="mt-0.5 text-zinc-200">
-        Cancelled {{ result.cancelled_slot_ids|length }} slot(s); shifted {{ result.shifted_topics|length }} topic slot(s).
+  {% if popup_error %}
+    <div x-data="{ open: true }" x-show="open"
+         class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+      <div class="w-full max-w-md border-4 border-[#0a0a0a] bg-white shadow-2xl">
+        <div class="flex items-center justify-between bg-[#0a0a0a] px-4 py-2.5 text-sm font-bold text-[#facc15]">
+          <span>Slot Already Scheduled</span>
+          <button type="button" @click="open = false" class="text-white hover:text-[#facc15]">&times;</button>
+        </div>
+        <div class="space-y-3 p-4 text-xs text-zinc-900">
+          <p class="leading-relaxed font-medium">{{ popup_error }}</p>
+          <div class="border-l-4 border-[#facc15] bg-[#fef9c3] px-3 py-2 text-[11px] text-[#0a0a0a]">
+            Click that target class on the timetable and press <strong>Mark as Free Slot</strong> first, then try moving this session again.
+          </div>
+          <div class="flex justify-end">
+            <button type="button" @click="open = false"
+                    class="bg-[#facc15] px-4 py-1.5 font-bold text-[#0a0a0a] hover:bg-[#eab308]">
+              OK, Got It
+            </button>
+          </div>
+        </div>
       </div>
     </div>
+  {% endif %}
+{% elif result %}
+  <div class="space-y-2.5 text-xs">
+    <div class="border-l-4 border-[#facc15] bg-[#0a0a0a] px-3 py-2.5 text-white">
+      <div class="font-bold text-[#facc15]">{{ result.event.title }} added to timetable</div>
+      <div class="mt-0.5 text-zinc-200">
+        Cancelled {{ result.cancelled_slot_ids|length }} class(es); shifted {{ result.shifted_topics|length }} future slot(s).
+      </div>
+      {% if result.recurrence_dates|length > 1 %}
+        <div class="mt-1 text-[10.5px] text-zinc-400">
+          Scheduled on {{ result.recurrence_dates|length }} date(s): {{ result.recurrence_dates|join:", " }}
+        </div>
+      {% endif %}
+    </div>
+
+    {% if result.alert_message %}
+      <div class="border-2 border-[#0a0a0a] bg-[#facc15] px-3 py-2.5 text-[11px] font-bold text-[#0a0a0a]">
+        {{ result.alert_message }}
+      </div>
+    {% endif %}
+
+    {% if result.movements %}
+      <div class="border-2 border-[#0a0a0a] bg-white">
+        <div class="bg-[#1c1c1e] px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#facc15]">
+          Where Displaced Lectures Went
+        </div>
+        <ul class="divide-y divide-zinc-200 text-[11px]">
+          {% for mv in result.movements %}
+            <li class="px-2.5 py-2">
+              <div class="font-bold text-[#0a0a0a]">
+                {{ mv.subject }} (Sec {{ mv.section }})
+                <span class="font-normal text-zinc-500">· {{ mv.from_date }}, {{ mv.from_time }}</span>
+              </div>
+              <div class="mt-0.5 font-semibold text-emerald-800">
+                &rarr; {{ mv.to_label }}
+              </div>
+              {% if mv.topics %}
+                <div class="mt-0.5 truncate font-mono text-[10px] text-zinc-500">{{ mv.topics }}</div>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
     {% if result.sync_break_warnings %}
       <div class="border-2 border-[#0a0a0a] bg-[#fef9c3] px-3 py-2 text-[11px] font-medium text-[#0a0a0a]">
         {% for w in result.sync_break_warnings %}<div>{{ w }}</div>{% endfor %}
       </div>
     {% endif %}
-    {% if result.overflow %}
+
+    {% if result.overflow and not result.extended_to %}
       <div class="border-l-4 border-rose-600 bg-rose-50 px-3 py-2 text-[11px] text-rose-900">
         <strong>Syllabus overflow ({{ result.overflow|length }}):</strong>
         {% for ov in result.overflow %}<div>{{ ov.section }} / {{ ov.subject }}: {{ ov.syllabus_node }} ({{ ov.remaining_weight }})</div>{% endfor %}

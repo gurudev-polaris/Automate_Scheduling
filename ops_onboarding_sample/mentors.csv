@@ -1,0 +1,61 @@
+employee_code,full_name,email,mentor_type,max_daily_slots
+M-SOUMEN,Soumen,soumen@campus.example.edu,INTERNAL,5
+M-HARSHIT,Harshit,harshit@campus.example.edu,INTERNAL,5
+M-CHENNAVEER,Chennaveer,chennaveer@campus.example.edu,INTERNAL,5
+M-ANURAG,Anurag,anurag@external.example.com,EXTERNAL,5
+M-JAYESH,Jayesh,jayesh@campus.example.edu,INTERNAL,5
+M-SUHANA,Suhana,suhana@campus.example.edu,INTERNAL,5
+M-ANUBHAV,Anubhav,anubhav@external.example.com,EXTERNAL,5
+M-RIVU,Rivu,rivu@campus.example.edu,INTERNAL,5
+M-NAVNEET,Navneet,navneet@campus.example.edu,INTERNAL,5
+M-PRITAM,Pritam,pritam@campus.example.edu,INTERNAL,5
+M-MANVISH,Manvish,manvish@campus.example.edu,INTERNAL,5
+M-MATH2C,Dr. Karthik Rao,karthik.rao@campus.example.edu,INTERNAL,5
+M-SAURABH,Saurabh,saurabh@campus.example.edu,INTERNAL,5
+M-GURUDEV,Gurudev,gurudev@campus.example.edu,INTERNAL,5
+M-APOORVA,Apoorva,apoorva@campus.example.edu,INTERNAL,5
+M-ACHINT,Achint,achint@campus.example.edu,INTERNAL,5
+M-SANAT,Sanat,sanat@campus.example.edu,INTERNAL,5
+M-ABHIMANYU,Abhimanyu,abhimanyu@campus.example.edu,INTERNAL,5
+M-AMAN,Aman,aman@campus.example.edu,INTERNAL,5
+M-SUBHAM,Subham,subham@campus.example.edu,INTERNAL,5
+M-ABHISHEK,Abhishek,abhishek@campus.example.edu,INTERNAL,5
+M-ROHIT,Rohit,rohit@campus.example.edu,INTERNAL,5
+M-TANISHKA,Tanishka,tanishka@campus.example.edu,INTERNAL,5
+M-SOWMIYA,Sowmiya,sowmiya@campus.example.edu,INTERNAL,5
+M-CHAITHRA,Chaithra,chaithra@campus.example.edu,INTERNAL,5
+M-DIVYASHANT,Divyashant,divyashant@campus.example.edu,INTERNAL,5
+M-SHIVAM,Shivam,shivam@campus.example.edu,INTERNAL,5
+M-MADHUSHRI,Madhushri,madhushri@campus.example.edu,INTERNAL,5
+M-MANU,Manu,manu@campus.example.edu,INTERNAL,5
+M-BIPLOVE,Biplove,biplove@campus.example.edu,INTERNAL,5
+M-MAHATHI,Mahathi,mahathi@campus.example.edu,INTERNAL,5
+M-SUB-1,Prof. Sneha Menon,sneha.menon@campus.example.edu,INTERNAL,6
+M-SUB-2,Prof. Arjun Nair,arjun.nair@campus.example.edu,INTERNAL,6
+M-SUB-3,Dr. Priya Deshmukh,priya.deshmukh@campus.example.edu,INTERNAL,6
+M-OJT-DSA-1,DSA Mentor 1 (Vikram),ojt.dsa1@campus.example.edu,INTERNAL,2
+M-OJT-DSA-2,DSA Mentor 2 (Kavya),ojt.dsa2@campus.example.edu,INTERNAL,2
+M-OJT-DSA-3,DSA Mentor 3 (Rohan),ojt.dsa3@campus.example.edu,INTERNAL,2
+M-OJT-DSA-4,DSA Mentor 4 (Neha),ojt.dsa4@campus.example.edu,INTERNAL,2
+M-OJT-DSA-5,DSA Mentor 5 (Siddharth),ojt.dsa5@campus.example.edu,INTERNAL,2
+M-OJT-DSA-6,DSA Mentor 6 (Ananya),ojt.dsa6@campus.example.edu,INTERNAL,2
+M-OJT-SD-1,SD Mentor 1 (Karan),ojt.sd1@campus.example.edu,INTERNAL,2
+M-OJT-SD-2,SD Mentor 2 (Meera),ojt.sd2@campus.example.edu,INTERNAL,2
+M-OJT-SD-3,SD Mentor 3 (Aarav),ojt.sd3@campus.example.edu,INTERNAL,2
+M-OJT-SD-4,SD Mentor 4 (Pooja),ojt.sd4@campus.example.edu,INTERNAL,2
+M-OJT-SD-5,SD Mentor 5 (Dev),ojt.sd5@campus.example.edu,INTERNAL,2
+M-OJT-CF-1,CF Mentor 1 (Ritu),ojt.cf1@campus.example.edu,INTERNAL,2
+M-OJT-CF-2,CF Mentor 2 (Nikhil),ojt.cf2@campus.example.edu,INTERNAL,2
+M-OJT-CF-3,CF Mentor 3 (Tanvi),ojt.cf3@campus.example.edu,INTERNAL,2
+M-OJT-CF-4,CF Mentor 4 (Harsh),ojt.cf4@campus.example.edu,INTERNAL,2
+M-OJT-CF-5,CF Mentor 5 (Shreya),ojt.cf5@campus.example.edu,INTERNAL,2
+M-OJT-PROJ-1,Project Mentor 1 (Aditya),ojt.proj1@campus.example.edu,INTERNAL,2
+M-OJT-PROJ-2,Project Mentor 2 (Isha),ojt.proj2@campus.example.edu,INTERNAL,2
+M-OJT-PROJ-3,Project Mentor 3 (Kabir),ojt.proj3@campus.example.edu,INTERNAL,2
+M-OJT-PROJ-4,Project Mentor 4 (Sanya),ojt.proj4@campus.example.edu,INTERNAL,2
+M-OJT-PROJ-5,Project Mentor 5 (Vivek),ojt.proj5@campus.example.edu,INTERNAL,2
+M-OJT-COMM-1,Comm Mentor 1 (Divya),ojt.comm1@campus.example.edu,INTERNAL,2
+M-OJT-COMM-2,Comm Mentor 2 (Rhea),ojt.comm2@campus.example.edu,INTERNAL,2
+M-OJT-COMM-3,Comm Mentor 3 (Varun),ojt.comm3@campus.example.edu,INTERNAL,2
+M-OJT-COMM-4,Comm Mentor 4 (Simran),ojt.comm4@campus.example.edu,INTERNAL,2
+M-OJT-COMM-5,Comm Mentor 5 (Kunal),ojt.comm5@campus.example.edu,INTERNAL,2

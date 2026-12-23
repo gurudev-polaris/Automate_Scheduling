@@ -75,7 +75,11 @@ def get_resolution_options(slot: ScheduleSlot, *, now: datetime | None = None) -
     """Return available Secondary mentors and compatible parallel sections for FR-06 modal."""
     assert_slot_mutable(slot, now=now)
     available_secondaries: list[dict] = []
-    if slot.faculty_mapping_id:
+    is_primary_only = (
+        slot.section.section_type == "OJT"
+        or (slot.faculty_mapping_id is not None and not slot.faculty_mapping.allow_secondary)
+    )
+    if slot.faculty_mapping_id and not is_primary_only:
         sec_links = list(
             FacultyMappingSecondary.objects.filter(faculty_mapping_id=slot.faculty_mapping_id)
             .select_related("mentor")
@@ -241,6 +245,13 @@ class LeaveResolutionService:
             overflow: list[dict] = []
 
             if mode_upper == "SWAP":
+                if slot.section.section_type == "OJT" or (
+                    slot.faculty_mapping_id and not slot.faculty_mapping.allow_secondary
+                ):
+                    raise ScheduleOperationError(
+                        "OJT sessions are primary-mentor only — secondary mentor swap is disabled. "
+                        "Please merge into another OJT section or mark this slot Free."
+                    )
                 if secondary_mentor is None:
                     raise ScheduleOperationError("secondary_mentor is required when mode='SWAP'.")
                 if slot.faculty_mapping_id and not FacultyMappingSecondary.objects.filter(
