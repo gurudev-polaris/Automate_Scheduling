@@ -27,13 +27,20 @@ for _env_key in ("VERCEL_URL", "VERCEL_PROJECT_PRODUCTION_URL", "VERCEL_BRANCH_U
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 
-_DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+_DATABASE_URL = os.environ.get("DATABASE_URL", "").strip().strip('"').strip("'")
 if _DATABASE_URL:
+    from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
+
+    # Strip channel_binding query param (unsupported by older libpq builds in serverless Linux)
+    _parsed = urlparse(_DATABASE_URL)
+    _params = [(k, v) for k, v in parse_qsl(_parsed.query, keep_blank_values=True) if k != "channel_binding"]
+    _clean_url = urlunparse(_parsed._replace(query=urlencode(_params)))
+
     import dj_database_url
 
     DATABASES = {
         "default": dj_database_url.parse(
-            _DATABASE_URL,
+            _clean_url,
             conn_max_age=0,
             ssl_require=True,
         )
