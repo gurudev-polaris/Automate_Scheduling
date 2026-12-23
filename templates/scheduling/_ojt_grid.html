@@ -88,25 +88,28 @@
                   </th>
                   {% for cell in row.matrix_cells %}
                     <td class="border-b border-r border-zinc-200 p-0 align-top {% if cell.day_start %}border-l-2 border-l-[#0a0a0a]{% endif %} {% if cell.closed %}bg-zinc-100{% else %}bg-white{% endif %}">
-                      {% if cell.closed and not cell.slots %}
-                        <div class="flex min-h-[64px] items-center justify-center px-1 text-center text-[9.5px] font-medium text-zinc-400">
-                          {% if cell.holiday_name %}{{ cell.holiday_name }}{% else %}—{% endif %}
+                      {% if cell.closed and cell.holiday_name %}
+                        <div class="flex min-h-[64px] flex-col items-center justify-center bg-rose-50 px-1 text-center text-[9.5px] font-bold text-rose-700">
+                          <span>HOLIDAY</span>
+                          <span class="font-normal text-rose-600">{{ cell.holiday_name }}</span>
                         </div>
+                      {% elif cell.closed and not cell.slots %}
+                        <div class="flex min-h-[64px] items-center justify-center px-1 text-center text-[9.5px] font-medium text-zinc-400">—</div>
                       {% elif not cell.slots %}
                         <div class="flex min-h-[64px] items-center justify-center border border-dashed border-amber-300 bg-[#fefce8]/50 text-[9px] font-semibold uppercase text-amber-700">Free</div>
                       {% else %}
                         <div class="flex min-h-[64px] w-full flex-col">
                           {% for slot in cell.slots %}
                             <button type="button"
-                                    class="flex flex-1 min-h-[64px] w-full flex-col items-center justify-center px-1.5 py-1.5 text-center transition focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#0a0a0a] {{ slot|subject_block_class }}"
+                                    class="flex flex-1 min-h-[64px] w-full flex-col items-center justify-center px-1.5 py-1.5 text-center transition focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#0a0a0a] {% if slot.status == 'EVENT' %}border-l-4 border-[#facc15] bg-[#0a0a0a] text-[#facc15]{% else %}{{ slot|subject_block_class }}{% endif %}"
                                     hx-get="{% url 'scheduling:slot-panel' slot.pk %}?semester={{ grid.semester.pk }}&week={{ selection.week }}&view={{ grid.view_mode }}"
                                     hx-target="#drawer"
                                     hx-swap="innerHTML">
                               <span class="font-bold leading-tight">
-                                {% if slot.status == "FREE" %}FREE{% elif slot.subject %}{{ slot.subject.code|cut:"OJT-" }}{% else %}{{ slot.notes|default:"Event" }}{% endif %}
+                                {% if slot.status == "FREE" %}FREE{% elif slot.status == "EVENT" %}EVENT{% elif slot.subject %}{{ slot.subject.code|cut:"OJT-" }}{% else %}{{ slot.notes|default:"Event" }}{% endif %}
                               </span>
                               <span class="mt-0.5 text-[9.5px] opacity-85">
-                                {% if slot.status == "FREE" %}(Open){% elif slot.assigned_mentor %}{{ slot.assigned_mentor.full_name|truncatewords:3 }}{% else %}—{% endif %}
+                                {% if slot.status == "FREE" %}(Open){% elif slot.status == "EVENT" %}{{ slot.notes|default:"Guest Session"|truncatewords:4 }}{% elif slot.assigned_mentor %}{{ slot.assigned_mentor.full_name|truncatewords:3 }}{% else %}—{% endif %}
                               </span>
                               {% if slot.status == "MERGED" %}
                                 <span class="mt-0.5 bg-purple-900 px-1 text-[7.5px] font-bold uppercase text-white">Merged</span>

@@ -62,5 +62,168 @@
         </p>
       </aside>
     </div>
+
+    {% if can_operate %}
+      <section class="mt-6 grid gap-4 lg:grid-cols-2">
+        <div class="border-2 border-[#0a0a0a] bg-white p-5">
+          <div class="mb-3 flex items-center gap-2">
+            <span class="inline-block h-3 w-3 bg-[#facc15]"></span>
+            <h2 class="font-display text-base font-bold text-[#0a0a0a]">Insert Guest Session / Event (OJT)</h2>
+          </div>
+          <p class="mb-3 text-xs text-zinc-500">One-day session in the OJT window (4:00 PM – 6:00 PM IST) — choose where the existing OJT session goes, or let TimeGrid move it to the first open future slot.</p>
+          <form id="ojt-event-override-form"
+                x-data="{
+                  strategy: 'SHIFT_TO_DATE',
+                  targetScope: 'ALL_OJT',
+                  hasConflict: false,
+                  checking: false,
+                  checkWindow() {
+                    const form = document.getElementById('ojt-event-override-form');
+                    if (!form) return;
+                    const params = new URLSearchParams();
+                    params.set('semester', form.querySelector('[name=semester]')?.value || '');
+                    params.set('target_scope', form.querySelector('[name=target_scope]')?.value || 'ALL_OJT');
+                    params.set('date', form.querySelector('[name=date]')?.value || '');
+                    params.set('start_time', form.querySelector('[name=start_time]')?.value || '');
+                    params.set('end_time', form.querySelector('[name=end_time]')?.value || '');
+                    form.querySelectorAll('[name=section_ids]:checked').forEach(cb => params.append('section_ids', cb.value));
+                    if (!params.get('date') || !params.get('start_time') || !params.get('end_time')) return;
+                    this.checking = true;
+                    fetch('{% url 'scheduling:check-event-window' %}?' + params.toString())
+                      .then(r => r.json())
+                      .then(data => {
+                        this.checking = false;
+                        if (!data.checked) return;
+                        this.hasConflict = Boolean(data.has_conflict);
+                      })
+                      .catch(() => { this.checking = false; });
+                  }
+                }"
+                x-init="$nextTick(() => checkWindow())"
+                @change="checkWindow()"
+                @input.debounce.250ms="checkWindow()"
+                class="grid gap-2.5 text-xs sm:grid-cols-2"
+                hx-post="{% url 'scheduling:insert-event' %}"
+                hx-target="#drawer"
+                hx-swap="innerHTML">
+            {% csrf_token %}
+            <input type="hidden" name="semester" value="{{ selection.semester_id }}" />
+            <input type="hidden" name="section" value="" />
+            <input type="hidden" name="week" value="{{ selection.week }}" />
+            <input type="hidden" name="view" value="{{ grid.view_mode }}" />
+            <input type="hidden" name="recurrence_mode" value="NONE" />
+            <input type="hidden" name="recurrence_count" value="1" />
+            <input class="border-2 border-zinc-300 px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none" name="title" placeholder="Session / Guest lecture title" required />
+            <select class="border-2 border-zinc-300 bg-white px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none" name="event_type">
+              <option value="INDUSTRY_SESSION">Industry session</option>
+              <option value="GUEST_LECTURE">Guest lecture</option>
+              <option value="COLLEGE_EVENT">College event</option>
+            </select>
+
+            <div class="sm:col-span-2 border-2 border-[#0a0a0a] bg-[#f8f7f3] p-2.5">
+              <label class="block text-[11px] font-bold text-[#0a0a0a]">Apply To (OJT Sections)
+                <select x-model="targetScope"
+                        @change="checkWindow()"
+                        name="target_scope"
+                        class="mt-1 block w-full border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-medium text-[#0a0a0a] focus:outline-none">
+                  <option value="ALL_OJT">All OJT Sections in {{ grid.semester.label }}</option>
+                  <option value="ALL_OJT_CAMPUS">All OJT Sections Across All Semesters</option>
+                  <option value="SELECTED">Choose Specific OJT Sections (A1–A5)</option>
+                </select>
+              </label>
+
+              <div x-show="targetScope === 'SELECTED'" x-cloak class="mt-2.5 space-y-2 border-t border-zinc-300 pt-2">
+                {% for grp in ojt_groups %}
+                  <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                    <span class="min-w-[8rem] font-bold text-[#0a0a0a]">{{ grp.semester.label }}:</span>
+                    {% for sec in grp.sections %}
+                      <label class="inline-flex cursor-pointer items-center gap-1 border border-zinc-300 bg-white px-2 py-0.5 hover:border-[#0a0a0a]">
+                        <input class="accent-[#0a0a0a]" type="checkbox" name="section_ids" value="{{ sec.pk }}" @change="checkWindow()" />
+                        <span>{{ sec.code }}</span>
+                      </label>
+                    {% endfor %}
+                  </div>
+                {% empty %}
+                  <p class="text-[11px] text-zinc-500">No OJT sections configured yet.</p>
+                {% endfor %}
+              </div>
+            </div>
+
+            <input @change="checkWindow()" class="tabular border-2 border-zinc-300 px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none" type="date" name="date" value="{% now 'Y-m-d' %}" min="{% now 'Y-m-d' %}" required />
+            <input class="border-2 border-zinc-300 px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none" name="speaker_name" placeholder="Speaker" />
+            <label class="text-[11px] font-semibold text-zinc-600">Start (IST)
+              <input @change="checkWindow()" class="tabular mt-0.5 block w-full border-2 border-zinc-300 px-2.5 py-1.5 font-normal text-zinc-900 focus:border-[#0a0a0a] focus:outline-none" type="time" name="start_time" value="16:00" required />
+            </label>
+            <label class="text-[11px] font-semibold text-zinc-600">End (IST)
+              <input @change="checkWindow()" class="tabular mt-0.5 block w-full border-2 border-zinc-300 px-2.5 py-1.5 font-normal text-zinc-900 focus:border-[#0a0a0a] focus:outline-none" type="time" name="end_time" value="18:00" required />
+            </label>
+
+            <div x-show="!hasConflict" x-cloak class="sm:col-span-2 border-2 border-emerald-700 bg-emerald-50 px-3 py-2 text-[11px] font-semibold text-emerald-900">
+              This OJT time slot is FREE — no existing session will be displaced. Ready to insert!
+            </div>
+
+            <div x-show="hasConflict" x-cloak class="sm:col-span-2 border-l-4 border-[#facc15] bg-[#fef9c3] px-3 py-2 text-[11px] font-semibold text-[#0a0a0a]">
+              This OJT time slot already has a session scheduled. Choose where to move it below:
+            </div>
+
+            <label x-show="hasConflict" class="sm:col-span-2 text-[11px] font-semibold text-zinc-600">Where should the existing session go?
+              <select x-model="strategy"
+                      class="mt-0.5 block w-full border-2 border-[#0a0a0a] bg-[#fef9c3]/40 px-2.5 py-1.5 font-medium text-[#0a0a0a] focus:outline-none"
+                      name="displacement_strategy">
+                <option value="SHIFT_TO_DATE">Choose a specific date &amp; time</option>
+                <option value="AUTO_FIRST_OPEN">Automatic — move to the first free / open slot in future</option>
+              </select>
+            </label>
+
+            <div x-show="hasConflict && strategy === 'SHIFT_TO_DATE'" class="grid gap-2 border-2 border-[#0a0a0a] bg-[#fef9c3]/50 p-3 sm:col-span-2 sm:grid-cols-2">
+              <label class="text-[11px] font-bold text-[#0a0a0a]">Move Existing Session To Date
+                <input class="tabular mt-1 block w-full border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-normal text-[#0a0a0a]"
+                       type="date" name="move_to_date" min="{% now 'Y-m-d' %}" :required="hasConflict && strategy === 'SHIFT_TO_DATE'" />
+              </label>
+              <label class="text-[11px] font-bold text-[#0a0a0a]">Preferred Time (optional, IST)
+                <input class="tabular mt-1 block w-full border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-normal text-[#0a0a0a]"
+                       type="time" name="move_to_start_time" />
+              </label>
+              <p class="sm:col-span-2 text-[10.5px] font-medium text-zinc-700">
+                If another session is already scheduled at that date &amp; time, you'll be asked to mark it <strong>Free</strong> first.
+              </p>
+            </div>
+
+            <div class="sm:col-span-2">
+              <button class="bg-[#facc15] px-4 py-2 text-xs font-bold text-[#0a0a0a] transition hover:bg-[#eab308]" type="submit">
+                <span x-text="hasConflict ? 'Insert Session & Move Existing OJT →' : 'Insert OJT Session →'"></span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="border-2 border-[#0a0a0a] bg-white p-5">
+          <div class="mb-3 flex items-center gap-2">
+            <span class="inline-block h-3 w-3 bg-[#0a0a0a]"></span>
+            <h2 class="font-display text-base font-bold text-[#0a0a0a]">Bulk Holiday Shift Preview</h2>
+          </div>
+          <p class="mb-3 text-xs text-zinc-500">Applies holiday to <strong>both Main classes and OJT (A1–A5)</strong> in {{ grid.semester.label }} — Admin confirmation required before publishing.</p>
+          <form class="grid gap-2.5 text-xs sm:grid-cols-2"
+                hx-post="{% url 'scheduling:reproject-preview' %}"
+                hx-target="#diff-preview"
+                hx-swap="innerHTML">
+            {% csrf_token %}
+            <input type="hidden" name="semester" value="{{ selection.semester_id }}" />
+            <input type="hidden" name="section" value="" />
+            <input type="hidden" name="week" value="{{ selection.week }}" />
+            <input type="hidden" name="view" value="{{ grid.view_mode }}" />
+            <input class="border-2 border-zinc-300 px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none" name="name" placeholder="Holiday name" required />
+            <input class="tabular border-2 border-zinc-300 px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none" type="date" name="dates" required />
+            <input class="tabular border-2 border-zinc-300 px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none sm:col-span-2" type="date" name="dates" />
+            <div class="sm:col-span-2">
+              <button class="bg-[#0a0a0a] px-4 py-2 text-xs font-bold text-[#facc15] transition hover:bg-zinc-800" type="submit">
+                Preview Diff
+              </button>
+            </div>
+          </form>
+          <div id="diff-preview" class="mt-3"></div>
+        </div>
+      </section>
+    {% endif %}
   {% endif %}
 {% endblock %}

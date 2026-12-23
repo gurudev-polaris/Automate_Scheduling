@@ -202,11 +202,26 @@ class OJTView(RoleRequiredMixin, View):
         if view_mode not in {"3weeks", "all", "matrix"}:
             view_mode = "3weeks"
         grid = ojt_grid_context(user=request.user, semester=semester, start_week=week, view_mode=view_mode) if semester else None
+        ojt_groups = [
+            {
+                "semester": sem,
+                "sections": list(
+                    Section.objects.filter(
+                        semester=sem,
+                        section_type=Section.SectionType.OJT,
+                        is_active=True,
+                    ).order_by("code")
+                ),
+            }
+            for sem in ojt_sems
+        ]
+        ojt_groups = [g for g in ojt_groups if g["sections"]]
         return render(
             request,
             self.template_name,
             {
                 "ojt_semesters": ojt_sems,
+                "ojt_groups": ojt_groups,
                 "grid": grid,
                 "week_options": semester_week_options(semester) if semester else [],
                 "selection": {
@@ -552,6 +567,14 @@ class CheckEventWindowView(RoleRequiredMixin, View):
         section_ids = [int(v) for v in request.GET.getlist("section_ids") if v.isdigit()]
         if target_scope == "ALL_CAMPUS":
             affected_qs = Section.objects.filter(semester__is_active=True, is_active=True)
+        elif target_scope == "ALL_OJT_CAMPUS":
+            affected_qs = Section.objects.filter(
+                semester__is_active=True, is_active=True, section_type=Section.SectionType.OJT
+            )
+        elif target_scope == "ALL_OJT" and semester is not None:
+            affected_qs = Section.objects.filter(
+                semester=semester, is_active=True, section_type=Section.SectionType.OJT
+            )
         elif target_scope == "ALL_SEMESTER" and semester is not None:
             affected_qs = Section.objects.filter(semester=semester, is_active=True)
         elif section_ids:
@@ -609,6 +632,14 @@ class InsertEventView(RoleRequiredMixin, View):
         section_ids = [int(value) for value in request.POST.getlist("section_ids") if value.isdigit()]
         if target_scope == "ALL_CAMPUS":
             affected_qs = Section.objects.filter(semester__is_active=True, is_active=True).select_related("semester")
+        elif target_scope == "ALL_OJT_CAMPUS":
+            affected_qs = Section.objects.filter(
+                semester__is_active=True, is_active=True, section_type=Section.SectionType.OJT
+            ).select_related("semester")
+        elif target_scope == "ALL_OJT":
+            affected_qs = Section.objects.filter(
+                semester=semester, is_active=True, section_type=Section.SectionType.OJT
+            ).select_related("semester")
         elif target_scope == "ALL_SEMESTER":
             affected_qs = Section.objects.filter(semester=semester, is_active=True).select_related("semester")
         elif section_ids:
