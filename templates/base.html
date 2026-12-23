@@ -94,6 +94,8 @@
                href="{% url 'scheduling:coprimary-list' %}">Co-Primary</a>
           {% endif %}
           {% if user.is_ops_or_admin %}
+            <a class="flex h-full items-center border-b-2 px-3 text-[13px] font-medium transition {% if 'setup' in request.resolver_match.url_name %}border-[#facc15] text-[#facc15]{% else %}border-transparent text-zinc-300 hover:text-white{% endif %}"
+               href="{% url 'scheduling:setup' %}">Setup</a>
             <a class="flex h-full items-center border-b-2 px-3 text-[13px] font-medium transition {% if request.resolver_match.url_name == 'syllabus-import' %}border-[#facc15] text-[#facc15]{% else %}border-transparent text-zinc-300 hover:text-white{% endif %}"
                href="{% url 'curriculum:syllabus-import' %}">Import</a>
           {% endif %}

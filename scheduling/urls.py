@@ -1,5 +1,11 @@
 from django.urls import path
 
+from .setup_views import (
+    SetupDeleteView,
+    SetupGenerateBaselineView,
+    SetupSaveView,
+    SetupView,
+)
 from .views import (
     CheckEventWindowView,
     ConfirmCoPrimaryView,
@@ -48,5 +54,9 @@ urlpatterns = [
     path("coprimary/", CoPrimaryWeekView.as_view(), name="coprimary-list"),
     path("coprimary/<int:mapping_id>/", CoPrimaryWeekView.as_view(), name="coprimary"),
     path("coprimary/<int:mapping_id>/confirm/", ConfirmCoPrimaryView.as_view(), name="coprimary-confirm"),
+    path("setup/", SetupView.as_view(), name="setup"),
+    path("setup/generate/", SetupGenerateBaselineView.as_view(), name="setup-generate"),
+    path("setup/<slug:tab_key>/save/", SetupSaveView.as_view(), name="setup-save"),
+    path("setup/<slug:tab_key>/<int:pk>/delete/", SetupDeleteView.as_view(), name="setup-delete"),
     path("export/<slug:kind>.<slug:fmt>", ExportView.as_view(), name="export"),
 ]
