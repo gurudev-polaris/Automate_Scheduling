@@ -185,11 +185,51 @@
           Pull Next Lecture Forward
         </button>
       </form>
-      <button type="button"
-              onclick="tgPrefillEvent('{{ slot.date|date:'Y-m-d' }}', '{{ slot.start_time|time:'H:i' }}', '{{ slot.end_time|time:'H:i' }}')"
-              class="w-full bg-[#facc15] px-2.5 py-2 text-[11px] font-bold text-[#0a0a0a] transition hover:bg-[#eab308]">
-        Add Guest Lecture Here &darr;
-      </button>
+      <form class="space-y-1.5 border-t-2 border-[#0a0a0a] pt-3"
+            hx-post="{% url 'scheduling:insert-event' %}"
+            hx-target="#drawer"
+            hx-swap="innerHTML">
+        {% csrf_token %}
+        <input type="hidden" name="semester" value="{{ slot.semester_id }}" />
+        <input type="hidden" name="section" value="{{ selection.section_id }}" />
+        <input type="hidden" name="week" value="{{ selection.week }}" />
+        <input type="hidden" name="view" value="{{ selection.view }}" />
+        <input type="hidden" name="date" value="{{ slot.date|date:'Y-m-d' }}" />
+        <input type="hidden" name="start_time" value="{{ slot.start_time|time:'H:i' }}" />
+        <input type="hidden" name="end_time" value="{{ slot.end_time|time:'H:i' }}" />
+        <input type="hidden" name="recurrence_mode" value="NONE" />
+        <input type="hidden" name="recurrence_count" value="1" />
+        <input type="hidden" name="displacement_strategy" value="AUTO_FIRST_OPEN" />
+        <div class="text-[10px] font-bold uppercase tracking-wider text-[#0a0a0a]">Schedule Session / Event Here</div>
+        <p class="text-[10.5px] text-zinc-500">
+          {{ slot.date|date:"D d M" }} · {{ slot.start_time|time:"H:i" }}–{{ slot.end_time|time:"H:i" }} IST
+        </p>
+        <input class="w-full border-2 border-zinc-300 px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none"
+               name="title" placeholder="Session / Guest lecture title" required />
+        <select class="w-full border-2 border-zinc-300 bg-white px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none"
+                name="event_type">
+          <option value="INDUSTRY_SESSION">Industry session</option>
+          <option value="GUEST_LECTURE">Guest lecture</option>
+          <option value="COLLEGE_EVENT">College event</option>
+        </select>
+        <input class="w-full border-2 border-zinc-300 px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none"
+               name="speaker_name" placeholder="Speaker / Mentor (optional)" />
+        <select class="w-full border-2 border-zinc-300 bg-white px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none"
+                name="target_scope">
+          <option value="SELECTED">This section only (Sec {{ slot.section.code }})</option>
+          {% if is_ojt_slot %}
+            <option value="ALL_OJT">All OJT sections in {{ slot.semester.label }}</option>
+            <option value="ALL_OJT_CAMPUS">All OJT sections (all semesters)</option>
+          {% else %}
+            <option value="ALL_SEMESTER">All sections in {{ slot.semester.label }}</option>
+            <option value="ALL_CAMPUS">All semesters &amp; all sections</option>
+          {% endif %}
+        </select>
+        <input type="hidden" name="section_ids" value="{{ slot.section_id }}" />
+        <button class="w-full bg-[#facc15] px-2.5 py-2 text-[11px] font-bold text-[#0a0a0a] transition hover:bg-[#eab308]" type="submit">
+          Schedule Session Here &rarr;
+        </button>
+      </form>
     </div>
   {% elif can_operate and slot.status == "EVENT" and slot.event_override %}
     <form class="space-y-1.5 border-t-2 border-[#0a0a0a] pt-3"
