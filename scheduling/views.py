@@ -189,14 +189,14 @@ class OJTView(RoleRequiredMixin, View):
         from academics.models import Semester
 
         ojt_sems = list(
-            Semester.objects.filter(
-                is_active=True,
-                sections__section_type=Section.SectionType.OJT,
-                sections__is_active=True,
-            ).distinct().order_by("number")
+            Semester.objects.filter(is_active=True).select_related("batch").order_by("number", "label")
+        )
+        default_sem = next(
+            (s for s in ojt_sems if s.sections.filter(section_type=Section.SectionType.OJT, is_active=True).exists()),
+            ojt_sems[0] if ojt_sems else None,
         )
         raw_sem = _query_value(request, "semester")
-        semester = next((s for s in ojt_sems if str(s.pk) == str(raw_sem)), ojt_sems[0] if ojt_sems else None)
+        semester = next((s for s in ojt_sems if str(s.pk) == str(raw_sem)), default_sem)
         week = parse_week(_query_value(request, "week") or None)
         view_mode = _query_value(request, "view") or "3weeks"
         if view_mode not in {"3weeks", "all", "matrix"}:
@@ -227,14 +227,14 @@ class OJTGridPartialView(RoleRequiredMixin, View):
         from academics.models import Semester
 
         ojt_sems = list(
-            Semester.objects.filter(
-                is_active=True,
-                sections__section_type=Section.SectionType.OJT,
-                sections__is_active=True,
-            ).distinct().order_by("number")
+            Semester.objects.filter(is_active=True).select_related("batch").order_by("number", "label")
+        )
+        default_sem = next(
+            (s for s in ojt_sems if s.sections.filter(section_type=Section.SectionType.OJT, is_active=True).exists()),
+            ojt_sems[0] if ojt_sems else None,
         )
         raw_sem = _query_value(request, "semester")
-        semester = next((s for s in ojt_sems if str(s.pk) == str(raw_sem)), ojt_sems[0] if ojt_sems else None)
+        semester = next((s for s in ojt_sems if str(s.pk) == str(raw_sem)), default_sem)
         week = parse_week(_query_value(request, "week") or None)
         view_mode = _query_value(request, "view") or "3weeks"
         grid = ojt_grid_context(user=request.user, semester=semester, start_week=week, view_mode=view_mode) if semester else None
