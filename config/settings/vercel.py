@@ -27,19 +27,31 @@ for _env_key in ("VERCEL_URL", "VERCEL_PROJECT_PRODUCTION_URL", "VERCEL_BRANCH_U
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 
-# Vercel's filesystem is read-only except /tmp.
-# Copy the pre-seeded SQLite snapshot to /tmp/db.sqlite3 on cold start.
-_SEED_DB = Path(BASE_DIR) / "seed_db.sqlite3"  # noqa: F405
-_TMP_DB = Path("/tmp/db.sqlite3")
-if _SEED_DB.exists() and not _TMP_DB.exists():
-    shutil.copy2(_SEED_DB, _TMP_DB)
+_DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+if _DATABASE_URL:
+    import dj_database_url
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": str(_TMP_DB),
-        "OPTIONS": {
-            "timeout": 20,
-        },
+    DATABASES = {
+        "default": dj_database_url.parse(
+            _DATABASE_URL,
+            conn_max_age=0,
+            ssl_require=True,
+        )
     }
-}
+else:
+    # Vercel's filesystem is read-only except /tmp.
+    # Fallback: copy the pre-seeded SQLite snapshot to /tmp/db.sqlite3 on cold start.
+    _SEED_DB = Path(BASE_DIR) / "seed_db.sqlite3"  # noqa: F405
+    _TMP_DB = Path("/tmp/db.sqlite3")
+    if _SEED_DB.exists() and not _TMP_DB.exists():
+        shutil.copy2(_SEED_DB, _TMP_DB)
+
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": str(_TMP_DB),
+            "OPTIONS": {
+                "timeout": 20,
+            },
+        }
+    }
