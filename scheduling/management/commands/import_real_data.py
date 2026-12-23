@@ -34,6 +34,7 @@ from operations.models import (
 )
 from scheduling.models import (
     FacultyMapping,
+    FacultyMappingPrimary,
     FacultyMappingSecondary,
     ScheduleSlot,
     ScheduleSnapshot,
@@ -329,14 +330,52 @@ class Command(BaseCommand):
             sec = sections[(row["semester_label"], row["section_code"])]
             subj = subjects[row["subject_code"]]
             mode = row["mapping_mode"]
+
+            # Support optional comma-separated primary_mentor_codes for unlimited primary mentors
+            prim_list: list = []
+            prim_raw = (row.get("primary_mentor_codes") or "").strip()
+            if prim_raw:
+                for mcode in (x.strip() for x in prim_raw.split(",") if x.strip()):
+                    m_obj = mentors[mcode]
+                    if m_obj not in prim_list:
+                        prim_list.append(m_obj)
+
+            legacy_primary = mentors[row["primary_mentor_code"]] if row.get("primary_mentor_code") else None
+            legacy_int = mentors[row["co_primary_internal_code"]] if row.get("co_primary_internal_code") else None
+            legacy_ext = mentors[row["co_primary_external_code"]] if row.get("co_primary_external_code") else None
+
+            if mode == FacultyMapping.MappingMode.SINGLE_PRIMARY:
+                if legacy_primary is None and prim_list:
+                    legacy_primary = prim_list[0]
+            elif mode == FacultyMapping.MappingMode.CO_PRIMARY:
+                if legacy_int is None:
+                    legacy_int = next((m for m in prim_list if m.mentor_type == Mentor.MentorType.INTERNAL), None)
+                if legacy_ext is None:
+                    legacy_ext = next((m for m in prim_list if m.mentor_type == Mentor.MentorType.EXTERNAL), None)
+
             defaults = {
                 "mapping_mode": mode,
                 "allow_secondary": _parse_bool(row.get("allow_secondary", "true")),
-                "primary_mentor": mentors[row["primary_mentor_code"]] if row.get("primary_mentor_code") else None,
-                "co_primary_internal": mentors[row["co_primary_internal_code"]] if row.get("co_primary_internal_code") else None,
-                "co_primary_external": mentors[row["co_primary_external_code"]] if row.get("co_primary_external_code") else None,
+                "primary_mentor": legacy_primary,
+                "co_primary_internal": legacy_int,
+                "co_primary_external": legacy_ext,
             }
             fm, _ = FacultyMapping.objects.update_or_create(section=sec, subject=subj, defaults=defaults)
+
+            # Sync all primary mentors into FacultyMappingPrimary (legacy first, then extras)
+            all_primaries: list = []
+            for m_obj in (legacy_primary, legacy_int, legacy_ext, *prim_list):
+                if m_obj is not None and m_obj not in all_primaries:
+                    all_primaries.append(m_obj)
+            fm.primary_links.all().delete()
+            if all_primaries:
+                FacultyMappingPrimary.objects.bulk_create(
+                    [
+                        FacultyMappingPrimary(faculty_mapping=fm, mentor=m_obj, priority_order=idx)
+                        for idx, m_obj in enumerate(all_primaries, start=1)
+                    ]
+                )
+
             fm.secondary_links.all().delete()
             sec_raw = (row.get("secondary_mentor_codes") or "").strip()
             if sec_raw:
