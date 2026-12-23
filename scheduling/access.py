@@ -50,9 +50,14 @@ def accessible_semesters(user):
 def resolve_semester(user, semester_id):
     qs = accessible_semesters(user)
     if semester_id:
-        match = qs.filter(pk=semester_id).first()
-        if match is not None:
-            return match
+        try:
+            pk = int(semester_id)
+        except (TypeError, ValueError):
+            pk = None
+        if pk is not None:
+            match = qs.filter(pk=pk).first()
+            if match is not None:
+                return match
     return qs.filter(is_active=True).first() or qs.first()
 
 
@@ -66,11 +71,16 @@ def resolve_section(user, semester, section_id, *, default_first: bool):
         return None
     sections = Section.objects.filter(semester=semester, is_active=True).order_by("code")
     if section_id:
-        match = sections.filter(pk=section_id).first()
-        if match is not None:
-            return match
+        try:
+            pk = int(section_id)
+        except (TypeError, ValueError):
+            pk = None
+        if pk is not None:
+            match = sections.filter(pk=pk).first()
+            if match is not None:
+                return match
     if default_first:
-        return sections.first()
+        return sections.filter(section_type=Section.SectionType.MAIN).first() or sections.first()
     return None
 
 
