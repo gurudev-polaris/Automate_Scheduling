@@ -1,0 +1,89 @@
+<details class="border-t-2 border-[#0a0a0a] pt-3">
+  <summary class="flex cursor-pointer items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#0a0a0a] select-none hover:text-zinc-600">
+    <span>Manual Changes (Replace / Move)</span>
+    <span class="bg-[#facc15] px-1.5 py-0.5 text-[9px] font-black text-[#0a0a0a]">+</span>
+  </summary>
+
+  <form x-data="{ eventType: 'GUEST_LECTURE', strategy: 'SHIFT_TO_DATE' }"
+        class="mt-2.5 space-y-1.5"
+        hx-post="{% url 'scheduling:insert-event' %}"
+        hx-target="#drawer"
+        hx-swap="innerHTML">
+    {% csrf_token %}
+    <input type="hidden" name="semester" value="{{ slot.semester_id }}" />
+    <input type="hidden" name="section" value="{{ selection.section_id }}" />
+    <input type="hidden" name="week" value="{{ selection.week }}" />
+    <input type="hidden" name="view" value="{{ selection.view }}" />
+    <input type="hidden" name="date" value="{{ slot.date|date:'Y-m-d' }}" />
+    <input type="hidden" name="start_time" value="{{ slot.start_time|time:'H:i' }}" />
+    <input type="hidden" name="end_time" value="{{ slot.end_time|time:'H:i' }}" />
+    <input type="hidden" name="target_scope" value="SELECTED" />
+    <input type="hidden" name="section_ids" value="{{ slot.section_id }}" />
+    <input type="hidden" name="recurrence_mode" value="NONE" />
+    <input type="hidden" name="recurrence_count" value="1" />
+
+    <select x-model="eventType"
+            name="event_type"
+            class="w-full border-2 border-zinc-300 bg-white px-2 py-1.5 text-[11px] font-semibold focus:border-[#0a0a0a] focus:outline-none">
+      <option value="GUEST_LECTURE">Guest lecture</option>
+      <option value="COLLEGE_EVENT">College event</option>
+      <option value="REGULAR_CLASS">Regular class</option>
+    </select>
+
+    <div x-show="eventType === 'REGULAR_CLASS'" x-cloak class="space-y-1.5 border border-[#0a0a0a] bg-[#fef9c3]/40 p-2">
+      <label class="block text-[10px] font-bold uppercase tracking-wide text-[#0a0a0a]">Subject (Sec {{ slot.section.code }})
+        <select name="subject_id" :required="eventType === 'REGULAR_CLASS'"
+                class="mt-0.5 block w-full border-2 border-[#0a0a0a] bg-white px-2 py-1 text-[11px] font-medium">
+          <option value="">Select subject…</option>
+          {% for ss in semester_subjects %}
+            <option value="{{ ss.subject_id }}">{{ ss.subject.code }} — {{ ss.subject.name|truncatechars:24 }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="block text-[10px] font-bold uppercase tracking-wide text-[#0a0a0a]">Mentor (All Mentors)
+        <select name="speaker_mentor_id"
+                class="mt-0.5 block w-full border-2 border-[#0a0a0a] bg-white px-2 py-1 text-[11px] font-medium">
+          <option value="">Use default mapped mentor</option>
+          {% for m in mentors %}
+            <option value="{{ m.pk }}">{{ m.full_name }} [{{ m.mentor_type }}]</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+
+    <input x-show="eventType !== 'REGULAR_CLASS'"
+           name="title"
+           placeholder="Session / Guest lecture title"
+           :required="eventType !== 'REGULAR_CLASS'"
+           class="w-full border-2 border-zinc-300 px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none" />
+    <input x-show="eventType !== 'REGULAR_CLASS'"
+           name="speaker_name"
+           placeholder="Speaker (optional)"
+           class="w-full border-2 border-zinc-300 px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none" />
+
+    <label class="block text-[10px] font-bold uppercase tracking-wide text-zinc-600">Where should the existing session go?
+      <select x-model="strategy"
+              name="displacement_strategy"
+              class="mt-0.5 block w-full border-2 border-[#0a0a0a] bg-[#fef9c3]/40 px-2 py-1.5 text-[11px] font-medium text-[#0a0a0a] focus:outline-none">
+        <option value="SHIFT_TO_DATE">Choose a specific date &amp; time</option>
+        <option value="AUTO_FIRST_OPEN">Automatic — first matching free slot</option>
+        <option value="CANCEL_EXISTING">Cancel the current session</option>
+      </select>
+    </label>
+
+    <div x-show="strategy === 'SHIFT_TO_DATE'" class="space-y-1.5 border border-[#0a0a0a] bg-[#fef9c3]/50 p-2">
+      <label class="block text-[10px] font-bold text-[#0a0a0a]">Move Existing Session To Date
+        <input type="date" name="move_to_date" min="{% now 'Y-m-d' %}" :required="strategy === 'SHIFT_TO_DATE'"
+               class="tabular mt-0.5 block w-full border-2 border-[#0a0a0a] bg-white px-2 py-1 text-[11px] font-normal" />
+      </label>
+      <label class="block text-[10px] font-bold text-[#0a0a0a]">Preferred Time (optional, IST)
+        <input type="time" name="move_to_start_time"
+               class="tabular mt-0.5 block w-full border-2 border-[#0a0a0a] bg-white px-2 py-1 text-[11px] font-normal" />
+      </label>
+    </div>
+
+    <button type="submit" class="w-full bg-[#facc15] px-2.5 py-2 text-[11px] font-bold text-[#0a0a0a] transition hover:bg-[#eab308]">
+      Apply Manual Change &rarr;
+    </button>
+  </form>
+</details>

@@ -258,6 +258,8 @@
       </button>
     </form>
 
+    {% include "scheduling/_manual_change_panel.html" %}
+
     <div class="space-y-2 border-t-2 border-[#0a0a0a] pt-3">
       <div class="flex items-center justify-between">
         <div class="text-[10px] font-bold uppercase tracking-wider text-[#0a0a0a]">Session Logs</div>
@@ -365,5 +367,7 @@
         Mark as Free Slot
       </button>
     </form>
+
+    {% include "scheduling/_manual_change_panel.html" %}
   {% endif %}
 </div>
