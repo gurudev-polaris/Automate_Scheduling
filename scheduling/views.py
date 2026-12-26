@@ -409,6 +409,7 @@ class EmptySlotPanelView(RoleRequiredMixin, View):
 
     def get(self, request):
         from academics.models import BellSlot
+        from scheduling.models import SemesterSubject
 
         raw_sec = request.GET.get("section_id") or ""
         raw_date = request.GET.get("date") or ""
@@ -418,6 +419,11 @@ class EmptySlotPanelView(RoleRequiredMixin, View):
         sec = get_object_or_404(Section.objects.select_related("semester"), pk=int(raw_sec))
         bell = get_object_or_404(BellSlot, pk=int(raw_bell))
         target_date = date.fromisoformat(raw_date)
+        semester_subjects = list(
+            SemesterSubject.objects.filter(semester=sec.semester)
+            .select_related("subject")
+            .order_by("subject__code")
+        )
         return render(
             request,
             "scheduling/_empty_slot_panel.html",
@@ -425,6 +431,7 @@ class EmptySlotPanelView(RoleRequiredMixin, View):
                 "section": sec,
                 "bell": bell,
                 "target_date": target_date,
+                "semester_subjects": semester_subjects,
                 "is_ojt_slot": sec.section_type == Section.SectionType.OJT,
                 "can_operate": request.user.is_ops_or_admin,
                 "selection": {
@@ -434,6 +441,55 @@ class EmptySlotPanelView(RoleRequiredMixin, View):
                     "view": request.GET.get("view") or "matrix",
                 },
             },
+        )
+
+
+class PullForwardWindowView(RoleRequiredMixin, View):
+    allowed_roles = OPS_ROLES
+
+    def post(self, request):
+        from academics.models import BellSlot
+
+        raw_sec = request.POST.get("section_id") or ""
+        raw_date = request.POST.get("date") or ""
+        raw_bell = request.POST.get("bell_id") or ""
+        raw_subj = request.POST.get("subject_id") or ""
+        if not raw_sec.isdigit() or not raw_date or not raw_bell.isdigit():
+            return HttpResponseForbidden("Invalid free slot parameters.")
+        sec = get_object_or_404(Section.objects.select_related("semester"), pk=int(raw_sec))
+        bell = get_object_or_404(BellSlot, pk=int(raw_bell))
+        target_date = date.fromisoformat(raw_date)
+        subject_id = int(raw_subj) if raw_subj.isdigit() else None
+
+        _safe_snapshot(sec.semester, request.user, f"Pull lecture forward into {target_date}")
+        free_slot, _created = ScheduleSlot.objects.get_or_create(
+            section=sec,
+            date=target_date,
+            bell_slot=bell,
+            defaults={
+                "semester": sec.semester,
+                "slot_index": bell.slot_index,
+                "start_time": bell.start_time,
+                "end_time": bell.end_time,
+                "start_minute": bell.start_minute,
+                "end_minute": bell.end_minute,
+                "duration_weight": bell.slot_weight,
+                "status": ScheduleSlot.Status.FREE,
+                "notes": "Free slot (open)",
+            },
+        )
+        try:
+            _src, tgt = pull_next_lecture_into_free_slot(free_slot, actor=request.user, subject_id=subject_id)
+        except PermissionDenied:
+            return HttpResponseForbidden("403 Forbidden: insufficient permissions.")
+        except ScheduleOperationError as exc:
+            return _panel(request, _load_slot(request, free_slot.pk), error=str(exc), refresh=True)
+        subj_label = tgt.subject.code if tgt.subject_id else "Class"
+        return _panel(
+            request,
+            _load_slot(request, free_slot.pk),
+            notice=f"Pulled {subj_label} forward into this slot.",
+            refresh=True,
         )
 
 
