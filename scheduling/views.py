@@ -687,7 +687,6 @@ class CheckEventWindowView(RoleRequiredMixin, View):
                 date=target,
                 start_minute__lt=end_min,
                 end_minute__gt=start_min,
-                subject__isnull=False,
             )
             .exclude(status__in=[ScheduleSlot.Status.CANCELLED_BY_EVENT, ScheduleSlot.Status.FREE])
             .select_related("semester", "section", "subject")
@@ -697,7 +696,7 @@ class CheckEventWindowView(RoleRequiredMixin, View):
             {
                 "semester": s.semester.label,
                 "section": s.section.code,
-                "subject": s.subject.code,
+                "subject": s.subject.code if s.subject_id else (s.notes or "EVENT"),
                 "time": f"{s.start_time.strftime('%H:%M')}–{s.end_time.strftime('%H:%M')}",
             }
             for s in overlaps
@@ -793,7 +792,6 @@ class InsertEventView(RoleRequiredMixin, View):
                 date=target,
                 start_minute__lt=end_minute,
                 end_minute__gt=start_minute,
-                subject__isnull=False,
             ).exclude(status__in=[ScheduleSlot.Status.CANCELLED_BY_EVENT, ScheduleSlot.Status.FREE]).exists()
             if not has_overlap:
                 displacement_strategy = "AUTO_FIRST_OPEN"
@@ -829,7 +827,6 @@ class InsertEventView(RoleRequiredMixin, View):
                         date=target,
                         start_minute__lt=end_minute,
                         end_minute__gt=start_minute,
-                        subject__isnull=False,
                     )
                     .exclude(status__in=[ScheduleSlot.Status.CANCELLED_BY_EVENT, ScheduleSlot.Status.FREE])
                     .order_by("start_minute", "section__code")

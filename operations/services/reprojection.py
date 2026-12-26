@@ -1069,7 +1069,9 @@ def _insert_event_moving_to_date(
         plan_moves: list[tuple[ScheduleSlot, BellSlot, ScheduleSlot | None]] = []
         used_target_bells: set[tuple[int, int]] = set()
         for src in overlapping_slots:
-            if not src.subject_id or src.status == ScheduleSlot.Status.FREE:
+            if src.status == ScheduleSlot.Status.FREE:
+                continue
+            if not src.subject_id and src.status != ScheduleSlot.Status.EVENT:
                 continue
             desired_start = move_to_start_minute if move_to_start_minute is not None else src.start_minute
             # Pick the bell matching desired_start (or next unused bell on move_to_date if multiple classes displaced)
@@ -1446,7 +1448,9 @@ def _insert_event_auto_first_open(
             )
 
         for src in overlapping_slots:
-            if not src.subject_id or src.status == ScheduleSlot.Status.FREE:
+            if src.status == ScheduleSlot.Status.FREE:
+                continue
+            if not src.subject_id and src.status != ScheduleSlot.Status.EVENT:
                 continue
             dest_date, dest_bell, existing_free = _find_first_open_slot(src)
             reserved_keys.add((src.section_id, dest_date, dest_bell.pk))
@@ -1454,18 +1458,20 @@ def _insert_event_auto_first_open(
                 furthest_date = dest_date
 
             allocs = list(src.allocations.filter(is_delivered=False))
-            subj_code = src.subject.code
+            subj_code = src.subject.code if src.subject_id else (src.notes or "EVENT")
             sec_code = src.section.code
             from_date_str = src.date.strftime("%a %d %b")
             from_time_str = f"{src.start_time.strftime('%H:%M')}–{src.end_time.strftime('%H:%M')}"
 
             src_payload = {
                 "subject_id": src.subject_id,
+                "event_override_id": src.event_override_id,
                 "faculty_mapping_id": src.faculty_mapping_id,
                 "assigned_mentor_id": src.assigned_mentor_id,
                 "mentor_assignment_role": src.mentor_assignment_role,
                 "room_id": src.room_id,
             }
+            orig_status = src.status
             src.status = ScheduleSlot.Status.CANCELLED_BY_EVENT
             src.cancelled_by_event = event
             src.assigned_mentor_id = None
@@ -1474,11 +1480,12 @@ def _insert_event_auto_first_open(
             src.save()
             moved_ids.add(src.pk)
 
+            dest_status = ScheduleSlot.Status.EVENT if orig_status == ScheduleSlot.Status.EVENT else ScheduleSlot.Status.PLANNED
             if existing_free is not None:
                 dest_slot = existing_free
                 for fname, val in src_payload.items():
                     setattr(dest_slot, fname, val)
-                dest_slot.status = ScheduleSlot.Status.PLANNED
+                dest_slot.status = dest_status
                 dest_slot.notes = f"Auto-moved from {from_date_str} ({from_time_str})"
                 dest_slot.version += 1
                 dest_slot.save()
@@ -1494,7 +1501,7 @@ def _insert_event_auto_first_open(
                     duration_weight=dest_bell.slot_weight,
                     semester=semester,
                     section_id=src.section_id,
-                    status=ScheduleSlot.Status.PLANNED,
+                    status=dest_status,
                     notes=f"Auto-moved from {from_date_str} ({from_time_str})",
                     **src_payload,
                 )

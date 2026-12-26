@@ -383,5 +383,22 @@
         Save Event Update
       </button>
     </form>
+
+    <form class="space-y-1.5 border-t-2 border-[#0a0a0a] pt-3"
+          hx-post="{% url 'scheduling:mark-free' slot.pk %}"
+          hx-target="#drawer"
+          hx-swap="innerHTML">
+      {% csrf_token %}
+      <input type="hidden" name="semester" value="{{ selection.semester_id }}" />
+      <input type="hidden" name="section" value="{{ selection.section_id }}" />
+      <input type="hidden" name="week" value="{{ selection.week }}" />
+      <input type="hidden" name="view" value="{{ selection.view }}" />
+      <div class="text-[10px] font-bold uppercase tracking-wider text-[#0a0a0a]">Release Event Slot</div>
+      <input class="w-full border-2 border-zinc-300 px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none"
+             name="reason" placeholder="Reason (e.g. Guest lecture cancelled)" />
+      <button class="w-full border-2 border-dashed border-[#0a0a0a] bg-[#fef9c3] px-2.5 py-2 text-[11px] font-bold text-[#0a0a0a] transition hover:bg-[#facc15]" type="submit">
+        Mark as Free Slot
+      </button>
+    </form>
   {% endif %}
 </div>

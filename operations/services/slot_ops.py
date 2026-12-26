@@ -49,13 +49,16 @@ def mark_slot_free(
         slot = lock_rows(
             ScheduleSlot.objects.filter(pk=slot.pk).select_related("section", "subject", "assigned_mentor", "room")
         ).get()
-        if slot.status not in {ScheduleSlot.Status.PLANNED, ScheduleSlot.Status.PENDING_SPLIT}:
-            raise ScheduleOperationError(f"Only PLANNED or PENDING_SPLIT slots can be marked free (got {slot.status}).")
+        if slot.status not in {ScheduleSlot.Status.PLANNED, ScheduleSlot.Status.PENDING_SPLIT, ScheduleSlot.Status.EVENT}:
+            raise ScheduleOperationError(
+                f"Only PLANNED, PENDING_SPLIT, or EVENT slots can be marked free (got {slot.status})."
+            )
         assert_slot_mutable(slot, now=now)
 
         old_value = {
             "status": slot.status,
             "subject": slot.subject.code if slot.subject_id else None,
+            "event": slot.event_override.title if slot.event_override_id else None,
             "mentor": slot.assigned_mentor.full_name if slot.assigned_mentor_id else None,
             "room": slot.room.code if slot.room_id else None,
             "topics": list(slot.allocations.values_list("syllabus_node__code", flat=True)),
@@ -63,6 +66,7 @@ def mark_slot_free(
 
         slot.allocations.filter(is_delivered=False).delete()
         slot.subject = None
+        slot.event_override = None
         slot.faculty_mapping = None
         slot.assigned_mentor = None
         slot.mentor_assignment_role = ScheduleSlot.AssignmentRole.NONE
