@@ -221,34 +221,30 @@
       </button>
     </form>
 
-    <form class="space-y-1.5 border-t-2 border-[#0a0a0a] pt-3"
-          hx-post="{% url 'scheduling:edit-slot' slot.pk %}"
-          hx-target="#drawer"
-          hx-swap="innerHTML">
-      {% csrf_token %}
-      <input type="hidden" name="semester" value="{{ selection.semester_id }}" />
-      <input type="hidden" name="section" value="{{ selection.section_id }}" />
-      <input type="hidden" name="week" value="{{ selection.week }}" />
-      <input type="hidden" name="view" value="{{ selection.view }}" />
-      <div class="text-[10px] font-bold uppercase tracking-wider text-[#0a0a0a]">Manual Edit (Audited)</div>
-      <select class="w-full border-2 border-zinc-300 bg-white px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none" name="assigned_mentor_id">
-        <option value="">Keep mentor</option>
-        {% for m in mentors %}
-          <option value="{{ m.pk }}" {% if slot.assigned_mentor_id == m.pk %}selected{% endif %}>{{ m.full_name }}</option>
-        {% endfor %}
-      </select>
-      <select class="w-full border-2 border-zinc-300 bg-white px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none" name="room_id">
-        <option value="">Keep room</option>
-        {% for r in rooms %}
-          <option value="{{ r.pk }}" {% if slot.room_id == r.pk %}selected{% endif %}>{{ r.code }} ({{ r.capacity }})</option>
-        {% endfor %}
-      </select>
-      <input class="w-full border-2 border-zinc-300 px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none" name="notes" value="{{ slot.notes }}" placeholder="Notes" />
-      <input class="w-full border-2 border-zinc-300 px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none" name="reason" placeholder="Audit reason (required)" required />
-      <button class="w-full bg-[#facc15] px-2.5 py-2 text-[11px] font-bold text-[#0a0a0a] transition hover:bg-[#eab308]" type="submit">
-        Save Edit
-      </button>
-    </form>
+    <div class="space-y-2 border-t-2 border-[#0a0a0a] pt-3">
+      <div class="flex items-center justify-between">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-[#0a0a0a]">Session Logs</div>
+        <a href="{% url 'scheduling:edit-logs' %}" class="text-[10px] font-semibold text-zinc-500 underline hover:text-[#0a0a0a]">All Logs &rarr;</a>
+      </div>
+      {% if session_logs %}
+        <ul class="max-h-52 space-y-1.5 overflow-y-auto pr-0.5">
+          {% for lg in session_logs %}
+            <li class="border border-zinc-200 bg-[#f8f7f3] px-2.5 py-1.5 text-[10.5px]">
+              <div class="flex items-center justify-between gap-2">
+                <span class="bg-[#0a0a0a] px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#facc15]">{{ lg.action }}</span>
+                <span class="tabular font-mono text-[9.5px] text-zinc-500">{{ lg.time }}</span>
+              </div>
+              <div class="mt-1 font-medium leading-snug text-[#0a0a0a]">{{ lg.summary }}</div>
+              <div class="mt-0.5 text-[9.5px] text-zinc-500">By <strong class="text-zinc-700">{{ lg.who }}</strong></div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="border border-dashed border-zinc-300 bg-zinc-50 px-2.5 py-2 text-[10.5px] text-zinc-500">
+          No edits recorded for this session yet.
+        </p>
+      {% endif %}
+    </div>
   {% elif can_operate and slot.status == "FREE" %}
     <div class="space-y-2.5 border-t-2 border-[#0a0a0a] pt-3">
       <div class="text-[10px] font-bold uppercase tracking-wider text-[#0a0a0a]">Free Slot Actions</div>

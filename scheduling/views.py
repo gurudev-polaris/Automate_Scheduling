@@ -369,7 +369,22 @@ def _slot_context(request, slot, *, error="", notice=""):
     semester_subjects = []
     event_semester_sections = []
     event_selected_section_ids = set()
+    session_logs = []
     if request.user.is_ops_or_admin:
+        from zoneinfo import ZoneInfo
+        from operations.models import AuditLog
+
+        ist = ZoneInfo("Asia/Kolkata")
+        for lg in AuditLog.objects.filter(entity_type="ScheduleSlot", entity_id=str(slot.pk)).select_related("actor").order_by("-timestamp", "-id")[:10]:
+            local_dt = lg.timestamp.astimezone(ist)
+            session_logs.append(
+                {
+                    "time": local_dt.strftime("%d %b, %H:%M"),
+                    "who": lg.actor.username if lg.actor_id else (lg.actor_label or "system"),
+                    "action": lg.action.replace("_", " "),
+                    "summary": lg.reason or f"{lg.entity_type} #{lg.entity_id}",
+                }
+            )
         rooms = list(Room.objects.filter(campus=slot.semester.campus, is_active=True).order_by("code"))
         mentors = list(Mentor.objects.filter(is_active=True).order_by("full_name"))
         semester_subjects = list(
@@ -398,6 +413,7 @@ def _slot_context(request, slot, *, error="", notice=""):
         "rooms": rooms,
         "mentors": mentors,
         "semester_subjects": semester_subjects,
+        "session_logs": session_logs,
         "event_semester_sections": event_semester_sections,
         "event_selected_section_ids": event_selected_section_ids,
         "selection": _hidden(request, semester, section, week),
