@@ -138,14 +138,81 @@
         <dt class="text-[9.5px] font-bold uppercase tracking-wide text-zinc-500">Date</dt>
         <dd class="tabular font-semibold text-[#0a0a0a]">{{ slot.date|date:"D d M Y" }}</dd>
       </div>
-      <div class="col-span-2">
+      <div class="col-span-2" x-data="{ editing: false }">
         <dt class="text-[9.5px] font-bold uppercase tracking-wide text-zinc-500">Title</dt>
-        <dd class="font-semibold text-[#0a0a0a]">{{ slot.event_override.title }}</dd>
+        <dd x-show="!editing" class="flex items-center justify-between gap-2 font-semibold text-[#0a0a0a]">
+          <span class="min-w-0 break-words">{{ slot.event_override.title }}</span>
+          {% if can_operate %}
+            <button type="button" @click="editing = true"
+                    title="Edit title" aria-label="Edit title"
+                    class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-zinc-300 bg-white text-zinc-600 transition hover:border-[#0a0a0a] hover:bg-[#facc15] hover:text-[#0a0a0a]">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                <path d="m15 5 4 4"/>
+              </svg>
+            </button>
+          {% endif %}
+        </dd>
+        {% if can_operate %}
+          <form x-show="editing" x-cloak
+                class="mt-1 flex items-center gap-1"
+                hx-post="{% url 'scheduling:update-event' slot.event_override.pk %}"
+                hx-target="#drawer"
+                hx-swap="innerHTML">
+            {% csrf_token %}
+            <input type="hidden" name="slot_id" value="{{ slot.pk }}" />
+            <input type="hidden" name="semester" value="{{ selection.semester_id }}" />
+            <input type="hidden" name="section" value="{{ selection.section_id }}" />
+            <input type="hidden" name="week" value="{{ selection.week }}" />
+            <input type="hidden" name="view" value="{{ selection.view }}" />
+            <input type="text" name="title" value="{{ slot.event_override.title }}" required
+                   class="min-w-0 flex-1 border-2 border-[#0a0a0a] bg-white px-2 py-1 text-[11px] font-medium focus:outline-none" />
+            <button type="submit"
+                    class="shrink-0 bg-[#0a0a0a] px-2 py-1 text-[10px] font-bold text-[#facc15] hover:bg-[#facc15] hover:text-[#0a0a0a]">Save</button>
+            <button type="button" @click="editing = false"
+                    class="shrink-0 border border-zinc-400 bg-white px-1.5 py-1 text-[10px] font-bold text-zinc-700 hover:bg-zinc-100">&times;</button>
+          </form>
+        {% endif %}
       </div>
-      {% if slot.event_override.speaker_name %}
-        <div class="col-span-2">
+      {% if slot.event_override.speaker_name or can_operate %}
+        <div class="col-span-2" x-data="{ editing: false }">
           <dt class="text-[9.5px] font-bold uppercase tracking-wide text-zinc-500">Speaker</dt>
-          <dd class="font-semibold text-[#0a0a0a]">{{ slot.event_override.speaker_name }}</dd>
+          <dd x-show="!editing" class="flex items-center justify-between gap-2 font-semibold text-[#0a0a0a]">
+            <span class="min-w-0 break-words {% if not slot.event_override.speaker_name %}font-normal text-zinc-400{% endif %}">
+              {{ slot.event_override.speaker_name|default:"—" }}
+            </span>
+            {% if can_operate %}
+              <button type="button" @click="editing = true"
+                      title="Edit speaker" aria-label="Edit speaker"
+                      class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-zinc-300 bg-white text-zinc-600 transition hover:border-[#0a0a0a] hover:bg-[#facc15] hover:text-[#0a0a0a]">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                  <path d="m15 5 4 4"/>
+                </svg>
+              </button>
+            {% endif %}
+          </dd>
+          {% if can_operate %}
+            <form x-show="editing" x-cloak
+                  class="mt-1 flex items-center gap-1"
+                  hx-post="{% url 'scheduling:update-event' slot.event_override.pk %}"
+                  hx-target="#drawer"
+                  hx-swap="innerHTML">
+              {% csrf_token %}
+              <input type="hidden" name="slot_id" value="{{ slot.pk }}" />
+              <input type="hidden" name="semester" value="{{ selection.semester_id }}" />
+              <input type="hidden" name="section" value="{{ selection.section_id }}" />
+              <input type="hidden" name="week" value="{{ selection.week }}" />
+              <input type="hidden" name="view" value="{{ selection.view }}" />
+              <input type="text" name="speaker_name" value="{{ slot.event_override.speaker_name }}"
+                     placeholder="Speaker name"
+                     class="min-w-0 flex-1 border-2 border-[#0a0a0a] bg-white px-2 py-1 text-[11px] font-medium focus:outline-none" />
+              <button type="submit"
+                      class="shrink-0 bg-[#0a0a0a] px-2 py-1 text-[10px] font-bold text-[#facc15] hover:bg-[#facc15] hover:text-[#0a0a0a]">Save</button>
+              <button type="button" @click="editing = false"
+                      class="shrink-0 border border-zinc-400 bg-white px-1.5 py-1 text-[10px] font-bold text-zinc-700 hover:bg-zinc-100">&times;</button>
+            </form>
+          {% endif %}
         </div>
       {% endif %}
       <div class="col-span-2">
