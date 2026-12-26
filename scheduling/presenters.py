@@ -59,11 +59,15 @@ def week_grid_context(*, user, semester, section, week_start, view_mode: str | N
     if mode == "week" and section is not None:
         slot_qs = slot_qs.filter(section=section)
     slots = list(slot_qs.order_by("date", "start_minute", "section__code"))
+    _sem_mentor_ids = sorted({s.assigned_mentor_id for s in slots if s.assigned_mentor_id})
+    _mentor_color_map = {mid: idx for idx, mid in enumerate(_sem_mentor_ids)}
 
     by_cell: dict[tuple, list] = defaultdict(list)
     by_matrix_cell: dict[tuple, list] = defaultdict(list)
     active_days: set = set()
     for slot in slots:
+        if slot.assigned_mentor_id:
+            slot.mentor_color_idx = _mentor_color_map[slot.assigned_mentor_id]
         if slot.status == ScheduleSlot.Status.CANCELLED_BY_EVENT:
             continue
         by_cell[(slot.date, slot.bell_slot_id)].append(slot)
@@ -189,6 +193,8 @@ def all_weeks_context(*, user, semester, section=None, start_week=None, num_week
     if user.role == User.Role.STUDENT and section is not None:
         slot_qs = slot_qs.filter(section=section)
     slots = list(slot_qs.order_by("date", "start_minute", "section__code"))
+    _sem_mentor_ids = sorted({s.assigned_mentor_id for s in slots if s.assigned_mentor_id})
+    _mentor_color_map = {mid: idx for idx, mid in enumerate(_sem_mentor_ids)}
 
     by_matrix_cell: dict[tuple, list] = defaultdict(list)
     week_slot_counts: dict = defaultdict(int)
@@ -196,6 +202,8 @@ def all_weeks_context(*, user, semester, section=None, start_week=None, num_week
     week_active_days: dict = defaultdict(set)
     legend_map: dict[str, dict] = {}
     for slot in slots:
+        if slot.assigned_mentor_id:
+            slot.mentor_color_idx = _mentor_color_map[slot.assigned_mentor_id]
         if slot.status == ScheduleSlot.Status.CANCELLED_BY_EVENT:
             continue
         by_matrix_cell[(slot.date, slot.section_id, slot.bell_slot_id)].append(slot)
@@ -439,7 +447,11 @@ def ojt_grid_context(*, user, semester, start_week=None, view_mode: str = "3week
 
     by_cell: dict[tuple, list] = defaultdict(list)
     legend_map: dict[int, dict] = {}
+    _ojt_mentor_ids = sorted({s.assigned_mentor_id for s in slots if s.assigned_mentor_id})
+    _ojt_color_map = {mid: idx for idx, mid in enumerate(_ojt_mentor_ids)}
     for slot in slots:
+        if slot.assigned_mentor_id:
+            slot.mentor_color_idx = _ojt_color_map[slot.assigned_mentor_id]
         if slot.status == ScheduleSlot.Status.CANCELLED_BY_EVENT:
             continue
         by_cell[(slot.date, slot.section_id, slot.bell_slot_id)].append(slot)

@@ -42,7 +42,10 @@ def subject_block_class(slot):
     if not slot.subject_id:
         return "subj-event"
     if slot.assigned_mentor_id:
-        return f"mentor-c{slot.assigned_mentor_id % 16}"
+        idx = getattr(slot, "mentor_color_idx", None)
+        if idx is None:
+            idx = slot.assigned_mentor_id
+        return f"mentor-c{idx % 16}"
     if slot.status == "PENDING_SPLIT":
         return "mentor-c14"
     return _SUBJECT_CLASSES[sum(ord(ch) for ch in slot.subject.code) % len(_SUBJECT_CLASSES)]
