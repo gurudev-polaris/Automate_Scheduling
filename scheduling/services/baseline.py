@@ -435,7 +435,9 @@ class BaselineGeneratorService:
                             continue
 
                         max_same_day = max(subj_day_count[(sec.pk, ss.subject_id, d)] for sec in sections)
-                        score = (max_same_day, day_load_global[d], d, bell.start_minute)
+                        size_diff = abs(Decimal(bell.slot_weight or "0.00") - Decimal(ss.preferred_block_size or "0.00"))
+                        exact_mismatch = 0 if size_diff == Decimal("0.00") else 1
+                        score = (exact_mismatch, size_diff, max_same_day, day_load_global[d], d, bell.start_minute)
                         if best_score is None or score < best_score:
                             best_score = score
                             best = (d, bell)
@@ -475,7 +477,9 @@ class BaselineGeneratorService:
                         continue
                     same_day = subj_day_count[(sec.pk, ss.subject_id, d)]
                     mentor_day = max(mentor_index.daily_count(m, d) for m in mids)
-                    score = (same_day, day_load_sec[(sec.pk, d)], mentor_day, d, bell.start_minute)
+                    size_diff = abs(Decimal(bell.slot_weight or "0.00") - Decimal(ss.preferred_block_size or "0.00"))
+                    exact_mismatch = 0 if size_diff == Decimal("0.00") else 1
+                    score = (exact_mismatch, size_diff, same_day, day_load_sec[(sec.pk, d)], mentor_day, d, bell.start_minute)
                     if best_score is None or score < best_score:
                         best_score = score
                         best = (d, bell)
