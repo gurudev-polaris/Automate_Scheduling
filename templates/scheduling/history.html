@@ -18,7 +18,7 @@
           <option value="{{ sem.pk }}" {% if semester and sem.pk == semester.pk %}selected{% endif %}>{{ sem.label }} ({{ sem.batch.code }})</option>
         {% endfor %}
       </select>
-      <a href="{% url 'scheduling:calendar' %}{% if semester %}?semester={{ semester.pk }}{% endif %}"
+      <a href="{% url 'scheduling:calendar' %}"
          class="border-2 border-[#0a0a0a] bg-white px-3 py-1.5 font-bold text-[#0a0a0a] hover:bg-zinc-100">
         &larr; Timetable
       </a>
