@@ -271,7 +271,8 @@
           Pull Next Lecture Forward
         </button>
       </form>
-      <form class="space-y-1.5 border-t-2 border-[#0a0a0a] pt-3"
+      <form x-data="{ eventType: 'INDUSTRY_SESSION' }"
+            class="space-y-1.5 border-t-2 border-[#0a0a0a] pt-3"
             hx-post="{% url 'scheduling:insert-event' %}"
             hx-target="#drawer"
             hx-swap="innerHTML">
@@ -290,18 +291,45 @@
         <p class="text-[10.5px] text-zinc-500">
           {{ slot.date|date:"D d M" }} · {{ slot.start_time|time:"H:i" }}–{{ slot.end_time|time:"H:i" }} IST
         </p>
-        <input class="w-full border-2 border-zinc-300 px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none"
-               name="title" placeholder="Session / Guest lecture title" required />
-        <select class="w-full border-2 border-zinc-300 bg-white px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none"
+        <select x-model="eventType"
+                class="w-full border-2 border-zinc-300 bg-white px-2 py-1.5 text-[11px] font-semibold focus:border-[#0a0a0a] focus:outline-none"
                 name="event_type">
           <option value="INDUSTRY_SESSION">Industry session</option>
           <option value="GUEST_LECTURE">Guest lecture</option>
           <option value="COLLEGE_EVENT">College event</option>
           <option value="REGULAR_CLASS">Regular class</option>
         </select>
-        <input class="w-full border-2 border-zinc-300 px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none"
+
+        <!-- Regular class pickers: Subject (from section) + Mentor (from all mentors) -->
+        <div x-show="eventType === 'REGULAR_CLASS'" x-cloak class="space-y-1.5 border border-[#0a0a0a] bg-[#fef9c3]/40 p-2">
+          <label class="block text-[10px] font-bold uppercase tracking-wide text-[#0a0a0a]">Subject (Sec {{ slot.section.code }})
+            <select name="subject_id" :required="eventType === 'REGULAR_CLASS'"
+                    class="mt-0.5 block w-full border-2 border-[#0a0a0a] bg-white px-2 py-1.5 text-[11px] font-medium">
+              <option value="">Select subject…</option>
+              {% for ss in semester_subjects %}
+                <option value="{{ ss.subject_id }}">{{ ss.subject.code }} — {{ ss.subject.name|truncatechars:26 }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="block text-[10px] font-bold uppercase tracking-wide text-[#0a0a0a]">Mentor (All Mentors)
+            <select name="speaker_mentor_id"
+                    class="mt-0.5 block w-full border-2 border-[#0a0a0a] bg-white px-2 py-1.5 text-[11px] font-medium">
+              <option value="">Use default mapped mentor</option>
+              {% for m in mentors %}
+                <option value="{{ m.pk }}">{{ m.full_name }} [{{ m.mentor_type }}]</option>
+              {% endfor %}
+            </select>
+          </label>
+        </div>
+
+        <input x-show="eventType !== 'REGULAR_CLASS'"
+               class="w-full border-2 border-zinc-300 px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none"
+               name="title" placeholder="Session / Guest lecture title" :required="eventType !== 'REGULAR_CLASS'" />
+        <input x-show="eventType !== 'REGULAR_CLASS'"
+               class="w-full border-2 border-zinc-300 px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none"
                name="speaker_name" placeholder="Speaker / Mentor (optional)" />
-        <select class="w-full border-2 border-zinc-300 bg-white px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none"
+        <select x-show="eventType !== 'REGULAR_CLASS'"
+                class="w-full border-2 border-zinc-300 bg-white px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none"
                 name="target_scope">
           <option value="SELECTED">This section only (Sec {{ slot.section.code }})</option>
           {% if is_ojt_slot %}
@@ -314,7 +342,7 @@
         </select>
         <input type="hidden" name="section_ids" value="{{ slot.section_id }}" />
         <button class="w-full bg-[#facc15] px-2.5 py-2 text-[11px] font-bold text-[#0a0a0a] transition hover:bg-[#eab308]" type="submit">
-          Schedule Session Here &rarr;
+          <span x-text="eventType === 'REGULAR_CLASS' ? 'Schedule Regular Class →' : 'Schedule Session Here →'"></span>
         </button>
       </form>
     </div>
