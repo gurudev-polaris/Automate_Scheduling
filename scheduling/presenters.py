@@ -183,10 +183,14 @@ def all_weeks_context(*, user, semester, section=None, start_week=None, num_week
 
     by_matrix_cell: dict[tuple, list] = defaultdict(list)
     week_slot_counts: dict = defaultdict(int)
+    week_active_counts: dict = defaultdict(int)
     legend_map: dict[str, dict] = {}
     for slot in slots:
         by_matrix_cell[(slot.date, slot.section_id, slot.bell_slot_id)].append(slot)
-        week_slot_counts[week_start_monday(slot.date)] += 1
+        wk = week_start_monday(slot.date)
+        week_slot_counts[wk] += 1
+        if slot.status not in (ScheduleSlot.Status.FREE, ScheduleSlot.Status.CANCELLED_BY_EVENT):
+            week_active_counts[wk] += 1
         if slot.assigned_mentor_id and slot.assigned_mentor_id not in legend_map:
             legend_map[slot.assigned_mentor_id] = {
                 "code": slot.assigned_mentor.full_name,
@@ -232,6 +236,10 @@ def all_weeks_context(*, user, semester, section=None, start_week=None, num_week
                         )
                 rows.append({"bell": bell, "matrix_cells": matrix_cells})
             w_count = week_slot_counts.get(cur, 0)
+            w_active = week_active_counts.get(cur, 0)
+            is_hol_week = w_count == 0 and bool(days) and all(
+                (d.weekday() not in working or d in w_holidays) for d in days
+            )
             unique_holidays = list(dict.fromkeys(w_holidays.values()))
             weeks.append(
                 {
@@ -242,9 +250,9 @@ def all_weeks_context(*, user, semester, section=None, start_week=None, num_week
                     "holiday_map": w_holidays,
                     "rows": rows,
                     "slot_count": w_count,
-                    "is_holiday_week": w_count == 0 and bool(days) and all(
-                        (d.weekday() not in working or d in w_holidays) for d in days
-                    ),
+                    "active_count": w_active,
+                    "is_holiday_week": is_hol_week,
+                    "is_all_free_week": (not is_hol_week) and w_active == 0,
                     "holiday_summary": ", ".join(unique_holidays),
                 }
             )
