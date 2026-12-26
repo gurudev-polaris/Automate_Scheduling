@@ -110,23 +110,25 @@
     <div class="border-l-4 border-[#facc15] bg-[#0a0a0a] px-2.5 py-2 font-medium text-white">{{ notice }}</div>
   {% endif %}
 
-  <dl class="grid grid-cols-2 gap-2 border-b border-zinc-200 pb-2.5 text-[11px]">
-    <div class="border border-zinc-200 bg-[#f8f7f3] p-2">
-      <dt class="text-[10px] font-bold uppercase tracking-wide text-zinc-500">Mentor</dt>
-      <dd class="mt-0.5 font-semibold text-[#0a0a0a]">
-        {% if slot.assigned_mentor %}{{ slot.assigned_mentor.full_name }}{% elif slot.status == "PENDING_SPLIT" %}Pending split{% else %}—{% endif %}
-      </dd>
-    </div>
-    <div class="border border-zinc-200 bg-[#f8f7f3] p-2">
-      <dt class="text-[10px] font-bold uppercase tracking-wide text-zinc-500">Room</dt>
-      <dd class="mt-0.5 font-mono font-semibold text-[#0a0a0a]">{% if slot.room %}{{ slot.room.code }}{% else %}—{% endif %}</dd>
-    </div>
-    {% if slot.merged_into_slot %}
-      <div class="col-span-2 border border-[#0a0a0a] bg-[#fef9c3] px-2 py-1.5 font-semibold text-[#0a0a0a]">
-        Merged into Section {{ slot.merged_into_slot.section.code }}
+  {% if slot.status != "EVENT" %}
+    <dl class="grid grid-cols-2 gap-2 border-b border-zinc-200 pb-2.5 text-[11px]">
+      <div class="border border-zinc-200 bg-[#f8f7f3] p-2">
+        <dt class="text-[10px] font-bold uppercase tracking-wide text-zinc-500">Mentor</dt>
+        <dd class="mt-0.5 font-semibold text-[#0a0a0a]">
+          {% if slot.assigned_mentor %}{{ slot.assigned_mentor.full_name }}{% elif slot.status == "PENDING_SPLIT" %}Pending split{% else %}—{% endif %}
+        </dd>
       </div>
-    {% endif %}
-  </dl>
+      <div class="border border-zinc-200 bg-[#f8f7f3] p-2">
+        <dt class="text-[10px] font-bold uppercase tracking-wide text-zinc-500">Room</dt>
+        <dd class="mt-0.5 font-mono font-semibold text-[#0a0a0a]">{% if slot.room %}{{ slot.room.code }}{% else %}—{% endif %}</dd>
+      </div>
+      {% if slot.merged_into_slot %}
+        <div class="col-span-2 border border-[#0a0a0a] bg-[#fef9c3] px-2 py-1.5 font-semibold text-[#0a0a0a]">
+          Merged into Section {{ slot.merged_into_slot.section.code }}
+        </div>
+      {% endif %}
+    </dl>
+  {% endif %}
 
   {% if slot.status == "EVENT" and slot.event_override %}
     <dl class="grid grid-cols-2 gap-1.5 border-2 border-[#0a0a0a] bg-[#f8f7f3] p-2.5 text-[11px]">
