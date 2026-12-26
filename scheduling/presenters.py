@@ -242,7 +242,9 @@ def all_weeks_context(*, user, semester, section=None, start_week=None, num_week
                     "holiday_map": w_holidays,
                     "rows": rows,
                     "slot_count": w_count,
-                    "is_holiday_week": w_count == 0 and bool(unique_holidays),
+                    "is_holiday_week": w_count == 0 and bool(days) and all(
+                        (d.weekday() not in working or d in w_holidays) for d in days
+                    ),
                     "holiday_summary": ", ".join(unique_holidays),
                 }
             )
