@@ -153,6 +153,195 @@
               </div>
             </template>
           </div>
+
+          <div x-data="{ open: false }" class="inline">
+            <button type="button" @click="open = true"
+                    class="border-2 border-[#0a0a0a] bg-[#facc15] px-2.5 py-1.5 text-xs font-bold text-[#0a0a0a] transition hover:bg-[#eab308]"
+                    title="Insert a guest lecture, college event, or regular class">
+              Manual Changes
+            </button>
+            <template x-teleport="body">
+              <div x-show="open"
+                   x-transition.opacity.duration.150ms
+                   @keydown.escape.window="open = false"
+                   @click.self="open = false"
+                   class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4 backdrop-blur-[2px]">
+                <div x-show="open"
+                     x-transition:enter="transition ease-out duration-200"
+                     x-transition:enter-start="opacity-0 scale-95 translate-y-2"
+                     x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                     class="max-h-[90vh] w-full max-w-2xl overflow-y-auto border-4 border-[#0a0a0a] bg-white shadow-[8px_8px_0_#facc15]">
+                  <div class="sticky top-0 z-10 flex items-center justify-between border-b-4 border-[#0a0a0a] bg-[#facc15] px-4 py-3 text-[#0a0a0a]">
+                    <div>
+                      <div class="text-[10px] font-black uppercase tracking-widest text-[#0a0a0a]/75">Schedule Override</div>
+                      <div class="font-display text-sm font-bold">Manual Changes</div>
+                    </div>
+                    <button type="button" @click="open = false"
+                            class="flex h-7 w-7 items-center justify-center border-2 border-[#0a0a0a] bg-white text-base font-bold leading-none text-[#0a0a0a] hover:bg-[#0a0a0a] hover:text-[#facc15]">&times;</button>
+                  </div>
+                  <div class="p-5">
+                    <p class="mb-3 border-l-4 border-[#facc15] bg-[#fef9c3]/70 px-3 py-2 text-[11px] text-[#0a0a0a]">
+                      One-day session — choose where the existing class goes, or let TimeGrid move it to the first open future slot.
+                    </p>
+                    <form id="event-override-form"
+                          x-data="{
+                            eventType: 'GUEST_LECTURE',
+                            strategy: 'SHIFT_TO_DATE',
+                            targetScope: 'ALL_SEMESTER',
+                            hasConflict: false,
+                            checking: false,
+                            checkWindow() {
+                              const form = document.getElementById('event-override-form');
+                              if (!form) return;
+                              const params = new URLSearchParams();
+                              params.set('semester', form.querySelector('[name=semester]')?.value || '');
+                              params.set('target_scope', form.querySelector('[name=target_scope]')?.value || 'ALL_SEMESTER');
+                              params.set('date', form.querySelector('[name=date]')?.value || '');
+                              params.set('start_time', form.querySelector('[name=start_time]')?.value || '');
+                              params.set('end_time', form.querySelector('[name=end_time]')?.value || '');
+                              form.querySelectorAll('[name=section_ids]:checked').forEach(cb => params.append('section_ids', cb.value));
+                              if (!params.get('date') || !params.get('start_time') || !params.get('end_time')) return;
+                              this.checking = true;
+                              fetch('{% url 'scheduling:check-event-window' %}?' + params.toString())
+                                .then(r => r.json())
+                                .then(data => {
+                                  this.checking = false;
+                                  if (!data.checked) return;
+                                  this.hasConflict = Boolean(data.has_conflict);
+                                })
+                                .catch(() => { this.checking = false; });
+                            }
+                          }"
+                          x-init="$nextTick(() => { if (window.htmx) htmx.process($el); checkWindow(); })"
+                          @change="checkWindow()"
+                          @input.debounce.250ms="checkWindow()"
+                          @submit="open = false"
+                          class="grid gap-2.5 text-xs text-[#0a0a0a] sm:grid-cols-2"
+                          hx-post="{% url 'scheduling:insert-event' %}"
+                          hx-target="#drawer"
+                          hx-swap="innerHTML">
+                      {% csrf_token %}
+                      <input type="hidden" name="semester" value="{{ selection.semester_id }}" />
+                      <input type="hidden" name="section" value="{{ selection.section_id }}" />
+                      <input type="hidden" name="week" value="{{ selection.week }}" />
+                      <input type="hidden" name="view" value="{{ grid.view_mode }}" />
+                      <input type="hidden" name="recurrence_mode" value="NONE" />
+                      <input type="hidden" name="recurrence_count" value="1" />
+                      <input x-show="eventType !== 'REGULAR_CLASS'"
+                             class="border-2 border-zinc-300 px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none"
+                             name="title" placeholder="Session / Guest lecture title" :required="eventType !== 'REGULAR_CLASS'" />
+                      <select x-model="eventType"
+                              class="border-2 border-zinc-300 bg-white px-2.5 py-1.5 font-semibold focus:border-[#0a0a0a] focus:outline-none"
+                              name="event_type">
+                        <option value="GUEST_LECTURE">Guest lecture</option>
+                        <option value="COLLEGE_EVENT">College event</option>
+                        <option value="REGULAR_CLASS">Regular class</option>
+                      </select>
+
+                      <div x-show="eventType === 'REGULAR_CLASS'" x-cloak class="grid gap-2 border-2 border-[#0a0a0a] bg-[#fef9c3]/40 p-2.5 sm:col-span-2 sm:grid-cols-2">
+                        <label class="text-[11px] font-bold text-[#0a0a0a]">Subject ({{ grid.semester.label }})
+                          <select name="subject_id" :required="eventType === 'REGULAR_CLASS'"
+                                  class="mt-1 block w-full border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-medium text-[#0a0a0a]">
+                            <option value="">Select subject…</option>
+                            {% for ss in semester_subjects %}
+                              <option value="{{ ss.subject_id }}">{{ ss.subject.code }} — {{ ss.subject.name|truncatechars:28 }}</option>
+                            {% endfor %}
+                          </select>
+                        </label>
+                        <label class="text-[11px] font-bold text-[#0a0a0a]">Mentor (All Mentors)
+                          <select name="speaker_mentor_id"
+                                  class="mt-1 block w-full border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-medium text-[#0a0a0a]">
+                            <option value="">Use default mapped mentor</option>
+                            {% for m in mentors %}
+                              <option value="{{ m.pk }}">{{ m.full_name }} [{{ m.mentor_type }}]</option>
+                            {% endfor %}
+                          </select>
+                        </label>
+                      </div>
+
+                      <div x-show="eventType !== 'REGULAR_CLASS'" class="border-2 border-[#0a0a0a] bg-[#f8f7f3] p-2.5 sm:col-span-2">
+                        <label class="block text-[11px] font-bold text-[#0a0a0a]">Apply To (Semesters &amp; Sections)
+                          <select x-model="targetScope"
+                                  @change="checkWindow()"
+                                  name="target_scope"
+                                  class="mt-1 block w-full border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-medium text-[#0a0a0a] focus:outline-none">
+                            <option value="ALL_CAMPUS">All Semesters &amp; All Sections</option>
+                            <option value="ALL_SEMESTER">All Sections in {{ grid.semester.label }}</option>
+                            <option value="SELECTED">Choose Specific Semesters / Sections</option>
+                          </select>
+                        </label>
+
+                        <div x-show="targetScope === 'SELECTED'" x-cloak class="mt-2.5 space-y-2 border-t border-zinc-300 pt-2">
+                          {% for grp in sem_groups %}
+                            <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                              <span class="min-w-[8rem] font-bold text-[#0a0a0a]">{{ grp.semester.label }}:</span>
+                              {% for sec in grp.sections %}
+                                <label class="inline-flex cursor-pointer items-center gap-1 border border-zinc-300 bg-white px-2 py-0.5 hover:border-[#0a0a0a]">
+                                  <input class="accent-[#0a0a0a]" type="checkbox" name="section_ids" value="{{ sec.pk }}"
+                                         @change="checkWindow()"
+                                         {% if grid.section and sec.pk == grid.section.pk %}checked{% endif %} />
+                                  <span>Sec {{ sec.code }}</span>
+                                </label>
+                              {% endfor %}
+                            </div>
+                          {% endfor %}
+                        </div>
+                      </div>
+
+                      <input @change="checkWindow()" class="tabular border-2 border-zinc-300 px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none" type="date" name="date" value="{% now 'Y-m-d' %}" min="{% now 'Y-m-d' %}" required />
+                      <input x-show="eventType !== 'REGULAR_CLASS'" class="border-2 border-zinc-300 px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none" name="speaker_name" placeholder="Speaker" />
+                      <label class="text-[11px] font-semibold text-zinc-600">Start (IST)
+                        <input @change="checkWindow()" class="tabular mt-0.5 block w-full border-2 border-zinc-300 px-2.5 py-1.5 font-normal text-zinc-900 focus:border-[#0a0a0a] focus:outline-none" type="time" name="start_time" value="09:30" required />
+                      </label>
+                      <label class="text-[11px] font-semibold text-zinc-600">End (IST)
+                        <input @change="checkWindow()" class="tabular mt-0.5 block w-full border-2 border-zinc-300 px-2.5 py-1.5 font-normal text-zinc-900 focus:border-[#0a0a0a] focus:outline-none" type="time" name="end_time" value="11:30" required />
+                      </label>
+
+                      <div x-show="!hasConflict" x-cloak class="border-2 border-emerald-700 bg-emerald-50 px-3 py-2 text-[11px] font-semibold text-emerald-900 sm:col-span-2">
+                        This time slot is FREE — no existing class will be displaced. Ready to insert!
+                      </div>
+
+                      <div x-show="hasConflict" x-cloak class="border-l-4 border-[#facc15] bg-[#fef9c3] px-3 py-2 text-[11px] font-semibold text-[#0a0a0a] sm:col-span-2">
+                        This time slot already has a class scheduled. Choose where to move it below:
+                      </div>
+
+                      <label x-show="hasConflict" class="text-[11px] font-semibold text-zinc-600 sm:col-span-2">Where should the existing session go?
+                        <select x-model="strategy"
+                                class="mt-0.5 block w-full border-2 border-[#0a0a0a] bg-[#fef9c3]/40 px-2.5 py-1.5 font-medium text-[#0a0a0a] focus:outline-none"
+                                name="displacement_strategy">
+                          <option value="SHIFT_TO_DATE">Choose a specific date &amp; time</option>
+                          <option value="AUTO_FIRST_OPEN">Automatic — move to the first free / open slot in future</option>
+                          <option value="CANCEL_EXISTING">Cancel the current session</option>
+                        </select>
+                      </label>
+
+                      <div x-show="hasConflict && strategy === 'SHIFT_TO_DATE'" class="grid gap-2 border-2 border-[#0a0a0a] bg-[#fef9c3]/50 p-3 sm:col-span-2 sm:grid-cols-2">
+                        <label class="text-[11px] font-bold text-[#0a0a0a]">Move Existing Session To Date
+                          <input class="tabular mt-1 block w-full border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-normal text-[#0a0a0a]"
+                                 type="date" name="move_to_date" min="{% now 'Y-m-d' %}" :required="hasConflict && strategy === 'SHIFT_TO_DATE'" />
+                        </label>
+                        <label class="text-[11px] font-bold text-[#0a0a0a]">Preferred Time (optional, IST)
+                          <input class="tabular mt-1 block w-full border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-normal text-[#0a0a0a]"
+                                 type="time" name="move_to_start_time" />
+                        </label>
+                        <p class="text-[10.5px] font-medium text-zinc-700 sm:col-span-2">
+                          If another class is already scheduled at that date &amp; time, you'll be asked to mark it <strong>Free</strong> first.
+                        </p>
+                      </div>
+
+                      <div class="flex items-center justify-end gap-2 border-t border-zinc-200 pt-3 sm:col-span-2">
+                        <button type="button" @click="open = false"
+                                class="border-2 border-[#0a0a0a] bg-white px-4 py-1.5 font-bold hover:bg-zinc-100">Cancel</button>
+                        <button class="border-2 border-[#0a0a0a] bg-[#0a0a0a] px-4 py-1.5 font-bold text-[#facc15] transition hover:bg-[#facc15] hover:text-[#0a0a0a]" type="submit">
+                          <span x-text="hasConflict ? 'Insert Session & Move Existing Class →' : 'Insert Session →'"></span>
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
         {% endif %}
       </div>
     {% endif %}
@@ -187,168 +376,5 @@
         {% endif %}
       </aside>
     </div>
-
-    {% if can_operate %}
-      <section class="mt-6">
-        <div class="border-2 border-[#0a0a0a] bg-white p-5">
-          <div class="mb-3 flex items-center gap-2">
-            <span class="inline-block h-3 w-3 bg-[#facc15]"></span>
-            <h2 class="font-display text-base font-bold text-[#0a0a0a]">Manual Changes</h2>
-          </div>
-          <p class="mb-3 text-xs text-zinc-500">One-day session — choose where the existing class goes, or let TimeGrid move it to the first open future slot.</p>
-          <form id="event-override-form"
-                x-data="{
-                  eventType: 'GUEST_LECTURE',
-                  strategy: 'SHIFT_TO_DATE',
-                  targetScope: 'ALL_SEMESTER',
-                  hasConflict: false,
-                  checking: false,
-                  checkWindow() {
-                    const form = document.getElementById('event-override-form');
-                    if (!form) return;
-                    const params = new URLSearchParams();
-                    params.set('semester', form.querySelector('[name=semester]')?.value || '');
-                    params.set('target_scope', form.querySelector('[name=target_scope]')?.value || 'ALL_SEMESTER');
-                    params.set('date', form.querySelector('[name=date]')?.value || '');
-                    params.set('start_time', form.querySelector('[name=start_time]')?.value || '');
-                    params.set('end_time', form.querySelector('[name=end_time]')?.value || '');
-                    form.querySelectorAll('[name=section_ids]:checked').forEach(cb => params.append('section_ids', cb.value));
-                    if (!params.get('date') || !params.get('start_time') || !params.get('end_time')) return;
-                    this.checking = true;
-                    fetch('{% url 'scheduling:check-event-window' %}?' + params.toString())
-                      .then(r => r.json())
-                      .then(data => {
-                        this.checking = false;
-                        if (!data.checked) return;
-                        this.hasConflict = Boolean(data.has_conflict);
-                      })
-                      .catch(() => { this.checking = false; });
-                  }
-                }"
-                x-init="$nextTick(() => checkWindow())"
-                @change="checkWindow()"
-                @input.debounce.250ms="checkWindow()"
-                class="grid gap-2.5 text-xs sm:grid-cols-2"
-                hx-post="{% url 'scheduling:insert-event' %}"
-                hx-target="#drawer"
-                hx-swap="innerHTML">
-            {% csrf_token %}
-            <input type="hidden" name="semester" value="{{ selection.semester_id }}" />
-            <input type="hidden" name="section" value="{{ selection.section_id }}" />
-            <input type="hidden" name="week" value="{{ selection.week }}" />
-            <input type="hidden" name="view" value="{{ grid.view_mode }}" />
-            <input type="hidden" name="recurrence_mode" value="NONE" />
-            <input type="hidden" name="recurrence_count" value="1" />
-            <input x-show="eventType !== 'REGULAR_CLASS'"
-                   class="border-2 border-zinc-300 px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none"
-                   name="title" placeholder="Session / Guest lecture title" :required="eventType !== 'REGULAR_CLASS'" />
-            <select x-model="eventType"
-                    class="border-2 border-zinc-300 bg-white px-2.5 py-1.5 font-semibold focus:border-[#0a0a0a] focus:outline-none"
-                    name="event_type">
-              <option value="GUEST_LECTURE">Guest lecture</option>
-              <option value="COLLEGE_EVENT">College event</option>
-              <option value="REGULAR_CLASS">Regular class</option>
-            </select>
-
-            <div x-show="eventType === 'REGULAR_CLASS'" x-cloak class="grid gap-2 border-2 border-[#0a0a0a] bg-[#fef9c3]/40 p-2.5 sm:col-span-2 sm:grid-cols-2">
-              <label class="text-[11px] font-bold text-[#0a0a0a]">Subject ({{ grid.semester.label }})
-                <select name="subject_id" :required="eventType === 'REGULAR_CLASS'"
-                        class="mt-1 block w-full border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-medium text-[#0a0a0a]">
-                  <option value="">Select subject…</option>
-                  {% for ss in semester_subjects %}
-                    <option value="{{ ss.subject_id }}">{{ ss.subject.code }} — {{ ss.subject.name|truncatechars:28 }}</option>
-                  {% endfor %}
-                </select>
-              </label>
-              <label class="text-[11px] font-bold text-[#0a0a0a]">Mentor (All Mentors)
-                <select name="speaker_mentor_id"
-                        class="mt-1 block w-full border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-medium text-[#0a0a0a]">
-                  <option value="">Use default mapped mentor</option>
-                  {% for m in mentors %}
-                    <option value="{{ m.pk }}">{{ m.full_name }} [{{ m.mentor_type }}]</option>
-                  {% endfor %}
-                </select>
-              </label>
-            </div>
-
-            <div x-show="eventType !== 'REGULAR_CLASS'" class="sm:col-span-2 border-2 border-[#0a0a0a] bg-[#f8f7f3] p-2.5">
-              <label class="block text-[11px] font-bold text-[#0a0a0a]">Apply To (Semesters &amp; Sections)
-                <select x-model="targetScope"
-                        @change="checkWindow()"
-                        name="target_scope"
-                        class="mt-1 block w-full border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-medium text-[#0a0a0a] focus:outline-none">
-                  <option value="ALL_CAMPUS">All Semesters &amp; All Sections</option>
-                  <option value="ALL_SEMESTER">All Sections in {{ grid.semester.label }}</option>
-                  <option value="SELECTED">Choose Specific Semesters / Sections</option>
-                </select>
-              </label>
-
-              <div x-show="targetScope === 'SELECTED'" x-cloak class="mt-2.5 space-y-2 border-t border-zinc-300 pt-2">
-                {% for grp in sem_groups %}
-                  <div class="flex flex-wrap items-center gap-2 text-[11px]">
-                    <span class="min-w-[8rem] font-bold text-[#0a0a0a]">{{ grp.semester.label }}:</span>
-                    {% for sec in grp.sections %}
-                      <label class="inline-flex cursor-pointer items-center gap-1 border border-zinc-300 bg-white px-2 py-0.5 hover:border-[#0a0a0a]">
-                        <input class="accent-[#0a0a0a]" type="checkbox" name="section_ids" value="{{ sec.pk }}"
-                               @change="checkWindow()"
-                               {% if grid.section and sec.pk == grid.section.pk %}checked{% endif %} />
-                        <span>Sec {{ sec.code }}</span>
-                      </label>
-                    {% endfor %}
-                  </div>
-                {% endfor %}
-              </div>
-            </div>
-
-            <input @change="checkWindow()" class="tabular border-2 border-zinc-300 px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none" type="date" name="date" value="{% now 'Y-m-d' %}" min="{% now 'Y-m-d' %}" required />
-            <input x-show="eventType !== 'REGULAR_CLASS'" class="border-2 border-zinc-300 px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none" name="speaker_name" placeholder="Speaker" />
-            <label class="text-[11px] font-semibold text-zinc-600">Start (IST)
-              <input @change="checkWindow()" class="tabular mt-0.5 block w-full border-2 border-zinc-300 px-2.5 py-1.5 font-normal text-zinc-900 focus:border-[#0a0a0a] focus:outline-none" type="time" name="start_time" value="09:30" required />
-            </label>
-            <label class="text-[11px] font-semibold text-zinc-600">End (IST)
-              <input @change="checkWindow()" class="tabular mt-0.5 block w-full border-2 border-zinc-300 px-2.5 py-1.5 font-normal text-zinc-900 focus:border-[#0a0a0a] focus:outline-none" type="time" name="end_time" value="11:30" required />
-            </label>
-
-            <div x-show="!hasConflict" x-cloak class="sm:col-span-2 border-2 border-emerald-700 bg-emerald-50 px-3 py-2 text-[11px] font-semibold text-emerald-900">
-              This time slot is FREE — no existing class will be displaced. Ready to insert!
-            </div>
-
-            <div x-show="hasConflict" x-cloak class="sm:col-span-2 border-l-4 border-[#facc15] bg-[#fef9c3] px-3 py-2 text-[11px] font-semibold text-[#0a0a0a]">
-              This time slot already has a class scheduled. Choose where to move it below:
-            </div>
-
-            <label x-show="hasConflict" class="sm:col-span-2 text-[11px] font-semibold text-zinc-600">Where should the existing session go?
-              <select x-model="strategy"
-                      class="mt-0.5 block w-full border-2 border-[#0a0a0a] bg-[#fef9c3]/40 px-2.5 py-1.5 font-medium text-[#0a0a0a] focus:outline-none"
-                      name="displacement_strategy">
-                <option value="SHIFT_TO_DATE">Choose a specific date &amp; time</option>
-                <option value="AUTO_FIRST_OPEN">Automatic — move to the first free / open slot in future</option>
-                <option value="CANCEL_EXISTING">Cancel the current session</option>
-              </select>
-            </label>
-
-            <div x-show="hasConflict && strategy === 'SHIFT_TO_DATE'" class="grid gap-2 border-2 border-[#0a0a0a] bg-[#fef9c3]/50 p-3 sm:col-span-2 sm:grid-cols-2">
-              <label class="text-[11px] font-bold text-[#0a0a0a]">Move Existing Session To Date
-                <input class="tabular mt-1 block w-full border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-normal text-[#0a0a0a]"
-                       type="date" name="move_to_date" min="{% now 'Y-m-d' %}" :required="hasConflict && strategy === 'SHIFT_TO_DATE'" />
-              </label>
-              <label class="text-[11px] font-bold text-[#0a0a0a]">Preferred Time (optional, IST)
-                <input class="tabular mt-1 block w-full border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-normal text-[#0a0a0a]"
-                       type="time" name="move_to_start_time" />
-              </label>
-              <p class="sm:col-span-2 text-[10.5px] font-medium text-zinc-700">
-                If another class is already scheduled at that date &amp; time, you'll be asked to mark it <strong>Free</strong> first.
-              </p>
-            </div>
-
-            <div class="sm:col-span-2">
-              <button class="bg-[#facc15] px-4 py-2 text-xs font-bold text-[#0a0a0a] transition hover:bg-[#eab308]" type="submit">
-                <span x-text="hasConflict ? 'Insert Session & Move Existing Class →' : 'Insert Session →'"></span>
-              </button>
-            </div>
-          </form>
-        </div>
-      </section>
-    {% endif %}
   {% endif %}
 {% endblock %}
