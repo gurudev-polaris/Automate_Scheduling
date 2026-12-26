@@ -17,6 +17,41 @@
     <span class="bg-[#0a0a0a] px-2 py-0.5 text-[10px] font-bold uppercase text-[#facc15]">{{ slot.status }}</span>
   </div>
 
+  {% if confirm_move %}
+    <div x-data="{ open: true }" x-show="open"
+         class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+      <div class="w-full max-w-md border-4 border-[#0a0a0a] bg-white shadow-2xl">
+        <div class="flex items-center justify-between bg-[#0a0a0a] px-4 py-2.5 text-sm font-bold text-[#facc15]">
+          <span>Slot Duration Mismatch</span>
+          <button type="button" @click="open = false" class="text-white hover:text-[#facc15]">&times;</button>
+        </div>
+        <div class="space-y-4 p-5 text-xs text-[#0a0a0a]">
+          <p class="leading-relaxed font-medium">{{ confirm_move.message }}</p>
+          <p class="text-[11px] text-zinc-600">Click <strong>Continue</strong> to apply this move anyway, or <strong>Cancel</strong> to keep the current schedule.</p>
+          <div class="flex items-center justify-end gap-2">
+            <button type="button" @click="open = false"
+                    class="border-2 border-[#0a0a0a] bg-white px-3.5 py-1.5 font-bold text-[#0a0a0a] hover:bg-zinc-100">
+              Cancel
+            </button>
+            <form hx-post="{{ confirm_move.post_url }}"
+                  hx-target="#drawer"
+                  hx-swap="innerHTML"
+                  @submit="open = false">
+              {% csrf_token %}
+              {% for k, v in confirm_move.hidden_fields.items %}
+                <input type="hidden" name="{{ k }}" value="{{ v }}" />
+              {% endfor %}
+              <button type="submit"
+                      class="bg-[#facc15] px-4 py-1.5 font-bold text-[#0a0a0a] hover:bg-[#eab308]">
+                Continue &rarr;
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
   {% if error %}
     <div class="border-l-4 border-rose-600 bg-rose-50 px-2.5 py-2 font-medium text-rose-900">{{ error }}</div>
   {% endif %}

@@ -514,16 +514,57 @@ class PullForwardView(RoleRequiredMixin, View):
         )
 
 
+def _mismatch_confirm_response(request, src, *, post_url: str, hidden_fields: dict, src_w, tgt_w):
+    from django.urls import reverse as _rev  # noqa: F401
+    if tgt_w < src_w:
+        diff = src_w - tgt_w
+        msg = (
+            f"This session will be reduced by {diff:.2f} "
+            f"({src_w:.2f} → {tgt_w:.2f}) if you move it here."
+        )
+    else:
+        diff = tgt_w - src_w
+        msg = (
+            f"This session will be increased by {diff:.2f} "
+            f"({src_w:.2f} → {tgt_w:.2f}) if you move it here."
+        )
+    ctx = _slot_context(request, src)
+    ctx["confirm_move"] = {
+        "message": msg,
+        "post_url": post_url,
+        "hidden_fields": hidden_fields,
+    }
+    return render(request, "scheduling/_slot_panel.html", ctx)
+
+
 class MoveSlotView(RoleRequiredMixin, View):
     allowed_roles = OPS_ROLES
 
     def post(self, request, pk):
         src = _load_slot(request, pk)
-        src_weight = src.duration_weight
         target_id = request.POST.get("target_slot_id") or ""
         if not target_id.isdigit():
             return _panel(request, src, error="Invalid drop target slot.")
         tgt = _load_slot(request, int(target_id))
+        if (
+            src.duration_weight != tgt.duration_weight
+            and request.POST.get("confirm_mismatch") != "1"
+        ):
+            return _mismatch_confirm_response(
+                request,
+                src,
+                post_url=request.path,
+                hidden_fields={
+                    "target_slot_id": str(tgt.pk),
+                    "semester": request.POST.get("semester") or "",
+                    "section": request.POST.get("section") or "",
+                    "week": request.POST.get("week") or "",
+                    "view": request.POST.get("view") or "",
+                    "confirm_mismatch": "1",
+                },
+                src_w=src.duration_weight,
+                tgt_w=tgt.duration_weight,
+            )
         try:
             move_or_swap_slot(src, tgt, actor=request.user, require_free_target=True)
         except PermissionDenied:
@@ -532,25 +573,10 @@ class MoveSlotView(RoleRequiredMixin, View):
             return _panel(request, _load_slot(request, pk), error=str(exc))
         except ScheduleOperationError as exc:
             return _panel(request, _load_slot(request, pk), error=str(exc))
-        tgt_after = _load_slot(request, tgt.pk)
-        notice = "Schedule adjusted (drag-and-drop saved)."
-        if src_weight != tgt_after.duration_weight:
-            if tgt_after.duration_weight < src_weight:
-                diff = src_weight - tgt_after.duration_weight
-                notice = (
-                    f"Moved into a shorter slot ({src_weight} → {tgt_after.duration_weight}). "
-                    f"Leftover {diff} balance should be scheduled in another open slot."
-                )
-            else:
-                extra = tgt_after.duration_weight - src_weight
-                notice = (
-                    f"Moved into a larger slot ({src_weight} → {tgt_after.duration_weight}). "
-                    f"+{extra} extra capacity available."
-                )
         return _panel(
             request,
-            tgt_after,
-            notice=notice,
+            _load_slot(request, tgt.pk),
+            notice="Schedule adjusted (drag-and-drop saved).",
             refresh=True,
         )
 
@@ -559,13 +585,36 @@ class MoveSlotToWindowView(RoleRequiredMixin, View):
     allowed_roles = OPS_ROLES
 
     def post(self, request, pk):
+        from academics.models import BellSlot
+
         src = _load_slot(request, pk)
-        src_weight = src.duration_weight
         raw_sec = request.POST.get("target_section_id") or ""
         raw_date = request.POST.get("target_date") or ""
         raw_bell = request.POST.get("bell_slot_id") or ""
         if not raw_sec.isdigit() or not raw_date or not raw_bell.isdigit():
             return _panel(request, src, error="Invalid drop target slot.")
+        bell = get_object_or_404(BellSlot, pk=int(raw_bell))
+        if (
+            src.duration_weight != bell.slot_weight
+            and request.POST.get("confirm_mismatch") != "1"
+        ):
+            return _mismatch_confirm_response(
+                request,
+                src,
+                post_url=request.path,
+                hidden_fields={
+                    "target_section_id": raw_sec,
+                    "target_date": raw_date,
+                    "bell_slot_id": raw_bell,
+                    "semester": request.POST.get("semester") or "",
+                    "section": request.POST.get("section") or "",
+                    "week": request.POST.get("week") or "",
+                    "view": request.POST.get("view") or "",
+                    "confirm_mismatch": "1",
+                },
+                src_w=src.duration_weight,
+                tgt_w=bell.slot_weight,
+            )
         try:
             _src, tgt = move_slot_to_window(
                 src,
@@ -578,22 +627,10 @@ class MoveSlotToWindowView(RoleRequiredMixin, View):
             return HttpResponseForbidden("403 Forbidden: insufficient permissions.")
         except (ScheduleOperationError, ValueError) as exc:
             return _panel(request, _load_slot(request, pk), error=str(exc))
-        tgt_after = _load_slot(request, tgt.pk)
-        notice = f"Moved to {tgt_after.date.strftime('%a %d %b')} ({tgt_after.start_time.strftime('%H:%M')}–{tgt_after.end_time.strftime('%H:%M')})."
-        if src_weight != tgt_after.duration_weight:
-            if tgt_after.duration_weight < src_weight:
-                diff = src_weight - tgt_after.duration_weight
-                notice += (
-                    f" ⚠ Shorter slot ({src_weight} → {tgt_after.duration_weight}): "
-                    f"{diff} balance left over — overflow topics recorded in AuditLog & notes."
-                )
-            else:
-                extra = tgt_after.duration_weight - src_weight
-                notice += f" (+{extra} extra capacity available.)"
         return _panel(
             request,
-            tgt_after,
-            notice=notice,
+            _load_slot(request, tgt.pk),
+            notice=f"Moved to {tgt.date.strftime('%a %d %b')} ({tgt.start_time.strftime('%H:%M')}–{tgt.end_time.strftime('%H:%M')}).",
             refresh=True,
         )
 
