@@ -63,6 +63,8 @@ def week_grid_context(*, user, semester, section, week_start, view_mode: str | N
     by_cell: dict[tuple, list] = defaultdict(list)
     by_matrix_cell: dict[tuple, list] = defaultdict(list)
     for slot in slots:
+        if slot.status == ScheduleSlot.Status.CANCELLED_BY_EVENT:
+            continue
         by_cell[(slot.date, slot.bell_slot_id)].append(slot)
         by_matrix_cell[(slot.date, slot.section_id, slot.bell_slot_id)].append(slot)
 
@@ -186,10 +188,12 @@ def all_weeks_context(*, user, semester, section=None, start_week=None, num_week
     week_active_counts: dict = defaultdict(int)
     legend_map: dict[str, dict] = {}
     for slot in slots:
+        if slot.status == ScheduleSlot.Status.CANCELLED_BY_EVENT:
+            continue
         by_matrix_cell[(slot.date, slot.section_id, slot.bell_slot_id)].append(slot)
         wk = week_start_monday(slot.date)
         week_slot_counts[wk] += 1
-        if slot.status not in (ScheduleSlot.Status.FREE, ScheduleSlot.Status.CANCELLED_BY_EVENT):
+        if slot.status != ScheduleSlot.Status.FREE:
             week_active_counts[wk] += 1
         if slot.assigned_mentor_id and slot.assigned_mentor_id not in legend_map:
             legend_map[slot.assigned_mentor_id] = {
@@ -423,6 +427,8 @@ def ojt_grid_context(*, user, semester, start_week=None, view_mode: str = "3week
     by_cell: dict[tuple, list] = defaultdict(list)
     legend_map: dict[int, dict] = {}
     for slot in slots:
+        if slot.status == ScheduleSlot.Status.CANCELLED_BY_EVENT:
+            continue
         by_cell[(slot.date, slot.section_id, slot.bell_slot_id)].append(slot)
         if slot.assigned_mentor_id and slot.assigned_mentor_id not in legend_map:
             legend_map[slot.assigned_mentor_id] = {
