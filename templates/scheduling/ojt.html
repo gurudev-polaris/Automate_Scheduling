@@ -171,7 +171,7 @@
               </label>
             </div>
 
-            <div class="sm:col-span-2 border-2 border-[#0a0a0a] bg-[#f8f7f3] p-2.5">
+            <div x-show="eventType !== 'REGULAR_CLASS'" class="sm:col-span-2 border-2 border-[#0a0a0a] bg-[#f8f7f3] p-2.5">
               <label class="block text-[11px] font-bold text-[#0a0a0a]">Apply To (OJT Sections)
                 <select x-model="targetScope"
                         @change="checkWindow()"
@@ -201,7 +201,7 @@
             </div>
 
             <input @change="checkWindow()" class="tabular border-2 border-zinc-300 px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none" type="date" name="date" value="{% now 'Y-m-d' %}" min="{% now 'Y-m-d' %}" required />
-            <input class="border-2 border-zinc-300 px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none" name="speaker_name" placeholder="Speaker" />
+            <input x-show="eventType !== 'REGULAR_CLASS'" class="border-2 border-zinc-300 px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none" name="speaker_name" placeholder="Speaker" />
             <label class="text-[11px] font-semibold text-zinc-600">Start (IST)
               <input @change="checkWindow()" class="tabular mt-0.5 block w-full border-2 border-zinc-300 px-2.5 py-1.5 font-normal text-zinc-900 focus:border-[#0a0a0a] focus:outline-none" type="time" name="start_time" value="16:00" required />
             </label>
