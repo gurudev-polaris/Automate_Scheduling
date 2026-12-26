@@ -519,6 +519,7 @@ class MoveSlotView(RoleRequiredMixin, View):
 
     def post(self, request, pk):
         src = _load_slot(request, pk)
+        src_weight = src.duration_weight
         target_id = request.POST.get("target_slot_id") or ""
         if not target_id.isdigit():
             return _panel(request, src, error="Invalid drop target slot.")
@@ -531,10 +532,25 @@ class MoveSlotView(RoleRequiredMixin, View):
             return _panel(request, _load_slot(request, pk), error=str(exc))
         except ScheduleOperationError as exc:
             return _panel(request, _load_slot(request, pk), error=str(exc))
+        tgt_after = _load_slot(request, tgt.pk)
+        notice = "Schedule adjusted (drag-and-drop saved)."
+        if src_weight != tgt_after.duration_weight:
+            if tgt_after.duration_weight < src_weight:
+                diff = src_weight - tgt_after.duration_weight
+                notice = (
+                    f"Moved into a shorter slot ({src_weight} → {tgt_after.duration_weight}). "
+                    f"Leftover {diff} balance should be scheduled in another open slot."
+                )
+            else:
+                extra = tgt_after.duration_weight - src_weight
+                notice = (
+                    f"Moved into a larger slot ({src_weight} → {tgt_after.duration_weight}). "
+                    f"+{extra} extra capacity available."
+                )
         return _panel(
             request,
-            _load_slot(request, tgt.pk),
-            notice="Schedule adjusted (drag-and-drop saved).",
+            tgt_after,
+            notice=notice,
             refresh=True,
         )
 
@@ -544,6 +560,7 @@ class MoveSlotToWindowView(RoleRequiredMixin, View):
 
     def post(self, request, pk):
         src = _load_slot(request, pk)
+        src_weight = src.duration_weight
         raw_sec = request.POST.get("target_section_id") or ""
         raw_date = request.POST.get("target_date") or ""
         raw_bell = request.POST.get("bell_slot_id") or ""
@@ -561,10 +578,22 @@ class MoveSlotToWindowView(RoleRequiredMixin, View):
             return HttpResponseForbidden("403 Forbidden: insufficient permissions.")
         except (ScheduleOperationError, ValueError) as exc:
             return _panel(request, _load_slot(request, pk), error=str(exc))
+        tgt_after = _load_slot(request, tgt.pk)
+        notice = f"Moved to {tgt_after.date.strftime('%a %d %b')} ({tgt_after.start_time.strftime('%H:%M')}–{tgt_after.end_time.strftime('%H:%M')})."
+        if src_weight != tgt_after.duration_weight:
+            if tgt_after.duration_weight < src_weight:
+                diff = src_weight - tgt_after.duration_weight
+                notice += (
+                    f" ⚠ Shorter slot ({src_weight} → {tgt_after.duration_weight}): "
+                    f"{diff} balance left over — overflow topics recorded in AuditLog & notes."
+                )
+            else:
+                extra = tgt_after.duration_weight - src_weight
+                notice += f" (+{extra} extra capacity available.)"
         return _panel(
             request,
-            _load_slot(request, tgt.pk),
-            notice=f"Moved to {tgt.date.strftime('%a %d %b')} ({tgt.start_time.strftime('%H:%M')}–{tgt.end_time.strftime('%H:%M')}).",
+            tgt_after,
+            notice=notice,
             refresh=True,
         )
 

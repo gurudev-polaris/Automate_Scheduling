@@ -424,8 +424,69 @@ def move_slot_to_window(
         if allocs:
             SlotTopicAllocation.objects.filter(pk__in=[a.pk for a in allocs]).update(schedule_slot=tgt)
 
+        from decimal import Decimal
+        from scheduling.services.packing import (
+            SlotCapacity,
+            extract_demands_from_allocations,
+            pack_topics_into_slots,
+        )
+
+        src_weight = Decimal(str(src.duration_weight or "0.00"))
+        tgt_weight = Decimal(str(bell.slot_weight or "0.00"))
+        duration_mismatch: dict | None = None
+        if src_weight != tgt_weight:
+            delta = src_weight - tgt_weight
+            overflow_info: list[dict] = []
+            if tgt_weight < src_weight and allocs:
+                demands = extract_demands_from_allocations(allocs)
+                packed = pack_topics_into_slots(demands, [SlotCapacity(slot_idx=0, duration_weight=tgt_weight)])
+                SlotTopicAllocation.objects.filter(schedule_slot=tgt, is_delivered=False).delete()
+                new_allocs = [
+                    SlotTopicAllocation(
+                        schedule_slot=tgt,
+                        syllabus_node=item.syllabus_node,
+                        allocated_weight=item.allocated_weight,
+                        sequence_in_slot=item.sequence_in_slot,
+                        part_index=item.part_index,
+                        part_total=item.part_total,
+                    )
+                    for item in packed.allocations_by_slot.get(0, [])
+                ]
+                if new_allocs:
+                    SlotTopicAllocation.objects.bulk_create(new_allocs)
+                overflow_info = [
+                    {"code": ov.syllabus_node.code, "remaining_weight": str(ov.remaining_weight)}
+                    for ov in packed.overflow
+                ]
+                note_suffix = f" [⚠ {delta:.2f} shorter — overflow: " + (
+                    ", ".join(f"{o['code']} ({o['remaining_weight']})" for o in overflow_info)
+                    if overflow_info
+                    else f"{delta:.2f} unallocated"
+                ) + "]"
+            elif tgt_weight < src_weight:
+                note_suffix = f" [⚠ {delta:.2f} shorter than original slot ({src_weight:.2f} → {tgt_weight:.2f})]"
+            else:
+                note_suffix = f" [+{(tgt_weight - src_weight):.2f} extra buffer available]"
+            tgt.notes = f"{tgt.notes}{note_suffix}"
+            tgt.save(update_fields=["notes"])
+            duration_mismatch = {
+                "from_weight": str(src_weight),
+                "to_weight": str(tgt_weight),
+                "delta": str(tgt_weight - src_weight),
+                "overflow": overflow_info,
+            }
+
         # Carry any merged guest sections along with their moved host slot!
         moved_guests = _move_merged_guests(host_before=src, host_after=tgt, actor=actor)
+
+        audit_payload = {
+            "target_slot": tgt.pk,
+            "target_date": target_date.isoformat(),
+            "bell_slot": bell.slot_index,
+            "moved_merged_guests": moved_guests,
+        }
+        if duration_mismatch is not None:
+            audit_payload["duration_mismatch"] = duration_mismatch
 
         record_audit_log(
             actor=actor,
@@ -433,12 +494,7 @@ def move_slot_to_window(
             entity_type="ScheduleSlot",
             entity_id=str(tgt.pk),
             old_value=old_summary,
-            new_value={
-                "target_slot": tgt.pk,
-                "target_date": target_date.isoformat(),
-                "bell_slot": bell.slot_index,
-                "moved_merged_guests": moved_guests,
-            },
+            new_value=audit_payload,
             reason="Drag-and-drop move to empty free slot.",
         )
     return src, tgt
