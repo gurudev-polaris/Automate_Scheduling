@@ -198,24 +198,24 @@
                         </tr>
                       {% endif %}
                     {% endfor %}
-                    <tr class="border-t-2 border-indigo-950">
-                      <th class="sticky left-0 z-10 tabular border-b border-r-2 border-indigo-900 border-r-indigo-950 bg-indigo-950 px-2 py-1.5 text-left align-middle shadow-[2px_0_0_#1e1b4b]">
-                        <div class="text-[10.5px] font-bold text-sky-300">4:00 PM</div>
-                        <div class="text-[9px] font-normal text-indigo-300">6:00 PM</div>
+                    <tr class="border-t-2 border-[#0a0a0a] bg-[#0a0a0a]/5">
+                      <th class="sticky left-0 z-10 tabular border-b border-r-2 border-zinc-300 border-r-[#0a0a0a] bg-[#0a0a0a] px-2 py-1.5 text-left align-middle shadow-[2px_0_0_#0a0a0a]">
+                        <div class="text-[10.5px] font-bold text-[#facc15]">4:00 PM</div>
+                        <div class="text-[9px] font-normal text-zinc-400">6:00 PM</div>
                       </th>
                       {% for day in w.days %}
                         {% with hname=w.holiday_map|dict_get:day %}
-                          <td colspan="{{ grid.sections|length }}" class="border-b border-l-2 border-b-indigo-200 border-l-indigo-950 p-0 align-middle">
+                          <td colspan="{{ grid.sections|length }}" class="border-b border-l-2 border-b-zinc-300 border-l-[#0a0a0a] p-0 align-middle">
                             {% if hname %}
                               <div class="flex min-h-[38px] items-center justify-center bg-rose-50 px-2 py-1 text-center text-[10px] font-medium text-rose-700">
                                 Holiday · {{ hname }}
                               </div>
                             {% else %}
                               <a href="{% url 'scheduling:ojt' %}?semester={{ grid.semester.pk }}&week={{ w.week_start|date:'Y-m-d' }}&view=matrix"
-                                 class="group flex min-h-[38px] w-full flex-col items-center justify-center gap-0.5 bg-indigo-50 px-2 py-1 text-center transition hover:bg-indigo-700"
+                                 class="flex min-h-[38px] w-full flex-col items-center justify-center gap-0.5 bg-[#fef9c3]/60 px-2 py-1 text-center transition hover:bg-[#facc15]"
                                  title="Open OJT schedule for {{ day|date:'D, d M Y' }}">
-                                <span class="text-[10.5px] font-bold text-indigo-950 group-hover:text-white">OJT · 4 PM – 6 PM</span>
-                                <span class="text-[9px] font-semibold text-indigo-700 group-hover:text-sky-200">Move to OJT &rarr;</span>
+                                <span class="text-[10.5px] font-bold text-[#0a0a0a]">OJT · 4 PM – 6 PM</span>
+                                <span class="text-[9px] font-semibold text-zinc-700">Move to OJT &rarr;</span>
                               </a>
                             {% endif %}
                           </td>
@@ -367,24 +367,24 @@
               </tr>
             {% endif %}
           {% endfor %}
-          <tr class="border-t-2 border-indigo-950">
-            <th class="sticky left-0 z-10 tabular border-b border-r-2 border-indigo-900 border-r-indigo-950 bg-indigo-950 px-2 py-1.5 text-left align-middle shadow-[2px_0_0_#1e1b4b]">
-              <div class="text-[11px] font-bold text-sky-300">4:00 PM</div>
-              <div class="text-[9.5px] font-normal text-indigo-300">6:00 PM</div>
+          <tr class="border-t-2 border-[#0a0a0a] bg-[#0a0a0a]/5">
+            <th class="sticky left-0 z-10 tabular border-b border-r-2 border-zinc-300 border-r-[#0a0a0a] bg-[#0a0a0a] px-2 py-1.5 text-left align-middle shadow-[2px_0_0_#0a0a0a]">
+              <div class="text-[11px] font-bold text-[#facc15]">4:00 PM</div>
+              <div class="text-[9.5px] font-normal text-zinc-400">6:00 PM</div>
             </th>
             {% for day in grid.days %}
               {% with hname=grid.holiday_map|dict_get:day %}
-                <td colspan="{{ grid.sections|length }}" class="border-b border-l-2 border-b-indigo-200 border-l-indigo-950 p-0 align-middle">
+                <td colspan="{{ grid.sections|length }}" class="border-b border-l-2 border-b-zinc-300 border-l-[#0a0a0a] p-0 align-middle">
                   {% if hname %}
                     <div class="flex min-h-[42px] items-center justify-center bg-rose-50 px-2 py-1.5 text-center text-[10px] font-medium text-rose-700">
                       Holiday · {{ hname }}
                     </div>
                   {% else %}
                     <a href="{% url 'scheduling:ojt' %}?semester={{ grid.semester.pk }}&week={{ grid.week_start|date:'Y-m-d' }}&view=matrix"
-                       class="group flex min-h-[42px] w-full flex-col items-center justify-center gap-0.5 bg-indigo-50 px-2 py-1.5 text-center transition hover:bg-indigo-700"
+                       class="flex min-h-[42px] w-full flex-col items-center justify-center gap-0.5 bg-[#fef9c3]/60 px-2 py-1.5 text-center transition hover:bg-[#facc15]"
                        title="Open OJT schedule for {{ day|date:'D, d M Y' }}">
-                      <span class="text-[11px] font-bold text-indigo-950 group-hover:text-white">OJT · 4 PM – 6 PM</span>
-                      <span class="text-[9.5px] font-semibold text-indigo-700 group-hover:text-sky-200">Move to OJT &rarr;</span>
+                      <span class="text-[11px] font-bold text-[#0a0a0a]">OJT · 4 PM – 6 PM</span>
+                      <span class="text-[9.5px] font-semibold text-zinc-700">Move to OJT &rarr;</span>
                     </a>
                   {% endif %}
                 </td>
@@ -518,24 +518,24 @@
               </tr>
             {% endif %}
           {% endfor %}
-          <tr class="border-t-2 border-indigo-950">
-            <th class="sticky left-0 z-10 tabular border-b border-r-2 border-indigo-900 border-r-indigo-950 bg-indigo-950 px-2.5 py-2 text-left align-middle shadow-[2px_0_0_#1e1b4b]">
-              <div class="text-xs font-bold text-sky-300">4:00 PM</div>
-              <div class="text-[10px] font-normal text-indigo-300">6:00 PM</div>
+          <tr class="border-t-2 border-[#0a0a0a] bg-[#0a0a0a]/5">
+            <th class="sticky left-0 z-10 tabular border-b border-r-2 border-zinc-300 border-r-[#0a0a0a] bg-[#0a0a0a] px-2.5 py-2 text-left align-middle shadow-[2px_0_0_#0a0a0a]">
+              <div class="text-xs font-bold text-[#facc15]">4:00 PM</div>
+              <div class="text-[10px] font-normal text-zinc-400">6:00 PM</div>
             </th>
             {% for day in grid.days %}
               {% with hname=grid.holiday_map|dict_get:day %}
-                <td class="border-b border-r border-b-indigo-200 border-r-indigo-200 p-0 align-middle">
+                <td class="border-b border-r border-b-zinc-300 border-r-zinc-200 p-0 align-middle">
                   {% if hname %}
                     <div class="flex min-h-[48px] items-center justify-center bg-rose-50 px-2 py-1.5 text-center text-[10.5px] font-medium text-rose-700">
                       Holiday · {{ hname }}
                     </div>
                   {% else %}
                     <a href="{% url 'scheduling:ojt' %}?semester={{ grid.semester.pk }}&week={{ grid.week_start|date:'Y-m-d' }}&view=matrix"
-                       class="group flex min-h-[48px] w-full flex-col items-center justify-center gap-0.5 bg-indigo-50 px-2 py-1.5 text-center transition hover:bg-indigo-700"
+                       class="flex min-h-[48px] w-full flex-col items-center justify-center gap-0.5 bg-[#fef9c3]/60 px-2 py-1.5 text-center transition hover:bg-[#facc15]"
                        title="Open OJT schedule for {{ day|date:'D, d M Y' }}">
-                      <span class="text-xs font-bold text-indigo-950 group-hover:text-white">OJT · 4 PM – 6 PM</span>
-                      <span class="text-[10px] font-semibold text-indigo-700 group-hover:text-sky-200">Move to OJT &rarr;</span>
+                      <span class="text-xs font-bold text-[#0a0a0a]">OJT · 4 PM – 6 PM</span>
+                      <span class="text-[10px] font-semibold text-zinc-700">Move to OJT &rarr;</span>
                     </a>
                   {% endif %}
                 </td>
@@ -547,13 +547,13 @@
     {% endif %}
 
     <a href="{% url 'scheduling:ojt' %}"
-       class="flex flex-wrap items-center justify-between gap-2 border-t-2 border-indigo-950 bg-indigo-950 px-4 py-2 text-xs text-white transition hover:bg-indigo-900">
+       class="flex flex-wrap items-center justify-between gap-2 border-t-2 border-[#0a0a0a] bg-[#0a0a0a] px-4 py-2 text-xs text-white transition hover:bg-zinc-900">
       <div class="flex items-center gap-2.5">
-        <span class="bg-sky-400 px-1.5 py-0.5 text-[10px] font-bold uppercase text-indigo-950">4:00 – 6:00 PM</span>
+        <span class="bg-[#facc15] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#0a0a0a]">4:00 – 6:00 PM</span>
         <span class="font-semibold">OJT (On-Job Training) · Sections A1–A5</span>
-        <span class="hidden text-[11px] text-indigo-200 md:inline">Mon DSA · Tue System Design · Wed CF · Thu Project · Fri Comm</span>
+        <span class="hidden text-[11px] text-zinc-400 md:inline">Mon DSA · Tue System Design · Wed CF · Thu Project · Fri Comm</span>
       </div>
-      <span class="font-bold text-sky-300">Open OJT View &rarr;</span>
+      <span class="font-bold text-[#facc15]">Open OJT View &rarr;</span>
     </a>
 
     {% if grid.subject_legend %}
