@@ -276,6 +276,7 @@ def move_or_swap_slot(
         # Carry any merged guest sections along with their moved host slot!
         moved_guests = _move_merged_guests(host_before=src, host_after=tgt, actor=actor)
 
+        src_subj_code = tgt.subject.code if tgt.subject_id else (tgt.notes or "Session")
         record_audit_log(
             actor=actor,
             action="MOVE_OR_SWAP_SLOT",
@@ -285,11 +286,22 @@ def move_or_swap_slot(
             new_value={
                 "source_slot": src.pk,
                 "source_status": src.status,
+                "source_date": src.date.isoformat(),
+                "source_time": f"{src.start_time:%H:%M}–{src.end_time:%H:%M}",
+                "source_section": src.section.code if src.section_id else "",
+                "subject": src_subj_code,
                 "target_slot": tgt.pk,
                 "target_status": tgt.status,
+                "target_date": tgt.date.isoformat(),
+                "target_time": f"{tgt.start_time:%H:%M}–{tgt.end_time:%H:%M}",
+                "target_section": tgt.section.code if tgt.section_id else "",
                 "moved_merged_guests": moved_guests,
             },
-            reason="Drag-and-drop reschedule / pull forward.",
+            reason=(
+                f"Moved {src_subj_code} (Sec {src.section.code if src.section_id else '?'}) "
+                f"from {src.date.strftime('%a %d %b')} {src.start_time:%H:%M}–{src.end_time:%H:%M} "
+                f"to {tgt.date.strftime('%a %d %b')} {tgt.start_time:%H:%M}–{tgt.end_time:%H:%M}."
+            ),
         )
     return src, tgt
 

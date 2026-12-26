@@ -590,7 +590,12 @@ class MoveSlotView(RoleRequiredMixin, View):
                 src_w=src.duration_weight,
                 tgt_w=tgt.duration_weight,
             )
-        _safe_snapshot(src.semester, request.user, f"Drag & drop move from {src.date}")
+        src_label = src.subject.code if src.subject_id else (src.notes or "Session")
+        _safe_snapshot(
+            src.semester,
+            request.user,
+            f"Move {src_label} (Sec {src.section.code}): {src.date.strftime('%d %b')} {src.start_time:%H:%M} → {tgt.date.strftime('%d %b')} {tgt.start_time:%H:%M}",
+        )
         try:
             move_or_swap_slot(src, tgt, actor=request.user, require_free_target=True)
         except PermissionDenied:
@@ -641,7 +646,12 @@ class MoveSlotToWindowView(RoleRequiredMixin, View):
                 src_w=src.duration_weight,
                 tgt_w=bell.slot_weight,
             )
-        _safe_snapshot(src.semester, request.user, f"Move from {src.date} to {raw_date}")
+        src_label = src.subject.code if src.subject_id else (src.notes or "Session")
+        _safe_snapshot(
+            src.semester,
+            request.user,
+            f"Move {src_label} (Sec {src.section.code}): {src.date.strftime('%d %b')} {src.start_time:%H:%M} → {raw_date} {bell.start_time:%H:%M}",
+        )
         try:
             _src, tgt = move_slot_to_window(
                 src,
@@ -1387,7 +1397,13 @@ class EditLogsView(RoleRequiredMixin, View):
                     f"{subj}: {ov.get('source_date', '?')} → {nv.get('target_date', '?')} (P{nv.get('bell_slot', '?')})"
                 )
             elif not movements and log.action == "MOVE_OR_SWAP_SLOT":
-                if nv.get("source_status") or nv.get("target_status"):
+                if nv.get("source_date") and nv.get("target_date"):
+                    movements.append(
+                        f"{nv.get('subject', 'Session')} (Sec {nv.get('source_section', '?')}): "
+                        f"{nv.get('source_date')} {nv.get('source_time', '')} → "
+                        f"{nv.get('target_date')} {nv.get('target_time', '')}"
+                    )
+                elif nv.get("source_status") or nv.get("target_status"):
                     movements.append(
                         f"Source slot #{nv.get('source_slot', '?')} ({nv.get('source_status', '')}) ↔ "
                         f"Target slot #{nv.get('target_slot', '?')} ({nv.get('target_status', '')})"
