@@ -1,15 +1,11 @@
-<details class="group overflow-hidden border-2 border-[#0a0a0a] bg-white transition-shadow open:shadow-[3px_3px_0_#facc15]">
-  <summary class="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-[10.5px] font-bold uppercase tracking-wider text-[#0a0a0a] transition select-none hover:bg-[#fef9c3]/60 group-open:border-b-2 group-open:border-[#0a0a0a] group-open:bg-[#fef9c3]/50 [&::-webkit-details-marker]:hidden">
-    <span class="flex items-center gap-2">
-      <span class="inline-flex h-4 w-4 items-center justify-center bg-[#0a0a0a] text-[10px] font-black leading-none text-[#facc15]">
-        <span class="inline-block transition-transform duration-150 group-open:rotate-90">&#9656;</span>
-      </span>
-      <span>Manual Changes</span>
-    </span>
+<details class="group py-2.5">
+  <summary class="flex cursor-pointer list-none items-center gap-1.5 text-[11px] font-medium text-[#0a0a0a] select-none hover:text-zinc-600 [&::-webkit-details-marker]:hidden">
+    <span class="inline-block text-[10px] text-zinc-400 transition-transform duration-150 group-open:rotate-90">&#9656;</span>
+    <span>Manual Changes</span>
   </summary>
 
   <form x-data="{ eventType: 'GUEST_LECTURE', strategy: 'SHIFT_TO_DATE' }"
-        class="space-y-2 bg-[#f8f7f3] p-2.5"
+        class="mt-2.5 space-y-2 pl-3.5"
         hx-post="{% url 'scheduling:insert-event' %}"
         hx-target="#drawer"
         hx-swap="innerHTML">
@@ -86,7 +82,7 @@
       </label>
     </div>
 
-    <button type="submit" class="w-full border-2 border-[#0a0a0a] bg-[#facc15] px-2.5 py-2 text-[11px] font-bold text-[#0a0a0a] shadow-[2px_2px_0_#0a0a0a] transition hover:bg-[#eab308] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none">
+    <button type="submit" class="w-full rounded bg-[#0a0a0a] px-2.5 py-2 text-[11px] font-medium text-white transition hover:bg-zinc-800">
       Apply Manual Change &rarr;
     </button>
   </form>

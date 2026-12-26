@@ -4,23 +4,18 @@
   </div>
 {% endif %}
 
-<div class="space-y-2.5 text-xs">
-  <div class="overflow-hidden border-2 border-[#0a0a0a] bg-[#0a0a0a] text-white shadow-[3px_3px_0_#facc15]">
-    <div class="flex items-start justify-between gap-2 px-3 py-2.5">
-      <div class="min-w-0">
-        <div class="flex items-center gap-1.5">
-          <span class="inline-block h-1.5 w-1.5 rounded-full bg-[#facc15]"></span>
-          <span class="text-[9.5px] font-bold uppercase tracking-widest text-zinc-400">Sec {{ slot.section.code }}</span>
-        </div>
-        <h2 class="mt-0.5 truncate font-display text-sm font-bold leading-snug text-white">
-          {% if slot.subject %}{{ slot.subject.code }} — {{ slot.subject.name }}{% else %}{{ slot.notes|default:"Event" }}{% endif %}
-        </h2>
-        <p class="tabular mt-1 text-[10.5px] text-zinc-300">
-          {{ slot.date|date:"D d M Y" }} &middot; {{ slot.start_time|time:"H:i" }}–{{ slot.end_time|time:"H:i" }} IST
-        </p>
-      </div>
-      <span class="shrink-0 bg-[#facc15] px-2 py-0.5 text-[9.5px] font-black uppercase tracking-wide text-[#0a0a0a]">{{ slot.status }}</span>
+<div class="space-y-3 text-xs">
+  <div class="flex items-start justify-between gap-2 border-b border-zinc-200 pb-3">
+    <div class="min-w-0">
+      <div class="text-[10px] font-medium uppercase tracking-wider text-zinc-400">Sec {{ slot.section.code }}</div>
+      <h2 class="mt-0.5 truncate font-display text-sm font-semibold text-[#0a0a0a]">
+        {% if slot.subject %}{{ slot.subject.code }} — {{ slot.subject.name }}{% else %}{{ slot.notes|default:"Event" }}{% endif %}
+      </h2>
+      <p class="tabular mt-0.5 text-[11px] text-zinc-500">
+        {{ slot.date|date:"D d M Y" }} &middot; {{ slot.start_time|time:"H:i" }}–{{ slot.end_time|time:"H:i" }} IST
+      </p>
     </div>
+    <span class="shrink-0 rounded bg-[#fef9c3] px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-wide text-[#0a0a0a]">{{ slot.status }}</span>
   </div>
 
   {% if confirm_move %}
@@ -117,19 +112,18 @@
   {% endif %}
 
   <dl class="grid grid-cols-2 gap-2 text-[11px]">
-    <div class="border-2 border-zinc-200 bg-[#f8f7f3] px-2.5 py-2 transition hover:border-[#0a0a0a]">
-      <dt class="text-[9.5px] font-bold uppercase tracking-wider text-zinc-500">Mentor</dt>
-      <dd class="mt-0.5 truncate font-semibold text-[#0a0a0a]">
+    <div class="rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-2">
+      <dt class="text-[9.5px] font-medium uppercase tracking-wider text-zinc-400">Mentor</dt>
+      <dd class="mt-0.5 truncate font-medium text-[#0a0a0a]">
         {% if slot.assigned_mentor %}{{ slot.assigned_mentor.full_name }}{% elif slot.status == "PENDING_SPLIT" %}Pending split{% else %}—{% endif %}
       </dd>
     </div>
-    <div class="border-2 border-zinc-200 bg-[#f8f7f3] px-2.5 py-2 transition hover:border-[#0a0a0a]">
-      <dt class="text-[9.5px] font-bold uppercase tracking-wider text-zinc-500">Room</dt>
-      <dd class="mt-0.5 font-mono font-bold text-[#0a0a0a]">{% if slot.room %}{{ slot.room.code }}{% else %}—{% endif %}</dd>
+    <div class="rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-2">
+      <dt class="text-[9.5px] font-medium uppercase tracking-wider text-zinc-400">Room</dt>
+      <dd class="mt-0.5 font-mono font-medium text-[#0a0a0a]">{% if slot.room %}{{ slot.room.code }}{% else %}—{% endif %}</dd>
     </div>
     {% if slot.merged_into_slot %}
-      <div class="col-span-2 flex items-center gap-2 border-2 border-[#0a0a0a] bg-[#fef9c3] px-2.5 py-1.5 font-semibold text-[#0a0a0a]">
-        <span class="inline-block h-2 w-2 bg-[#0a0a0a]"></span>
+      <div class="col-span-2 rounded-md border border-amber-200 bg-[#fef9c3]/70 px-2.5 py-1.5 font-medium text-[#0a0a0a]">
         Merged into Section {{ slot.merged_into_slot.section.code }}
       </div>
     {% endif %}
@@ -197,26 +191,22 @@
   {% endif %}
 
   {% if can_operate and slot.status in "PLANNED PENDING_SPLIT" %}
-    <div class="space-y-2 pt-0.5">
-      <details class="group overflow-hidden border-2 border-[#0a0a0a] bg-white transition-shadow open:shadow-[3px_3px_0_#facc15]">
-        <summary class="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-[10.5px] font-bold uppercase tracking-wider text-[#0a0a0a] transition select-none hover:bg-[#fef9c3]/60 group-open:border-b-2 group-open:border-[#0a0a0a] group-open:bg-[#fef9c3]/50 [&::-webkit-details-marker]:hidden">
-          <span class="flex items-center gap-2">
-            <span class="inline-flex h-4 w-4 items-center justify-center bg-[#0a0a0a] text-[10px] font-black leading-none text-[#facc15]">
-              <span class="inline-block transition-transform duration-150 group-open:rotate-90">&#9656;</span>
-            </span>
-            <span>{% if is_ojt_slot %}OJT Leave Resolution{% else %}Leave Resolution{% endif %}</span>
-          </span>
+    <div class="divide-y divide-zinc-200 border-t border-zinc-200">
+      <details class="group py-2.5">
+        <summary class="flex cursor-pointer list-none items-center gap-1.5 text-[11px] font-medium text-[#0a0a0a] select-none hover:text-zinc-600 [&::-webkit-details-marker]:hidden">
+          <span class="inline-block text-[10px] text-zinc-400 transition-transform duration-150 group-open:rotate-90">&#9656;</span>
+          <span>{% if is_ojt_slot %}OJT Leave Resolution{% else %}Leave Resolution{% endif %}</span>
         </summary>
-        <div class="space-y-2 bg-[#f8f7f3] p-2.5">
+        <div class="mt-2.5 space-y-2 pl-3.5">
           {% if is_ojt_slot %}
-            <p class="border-l-4 border-[#facc15] bg-[#fef9c3]/80 px-2 py-1.5 text-[10.5px] font-medium text-[#0a0a0a]">
+            <p class="rounded bg-[#fef9c3]/70 px-2.5 py-1.5 text-[10.5px] text-zinc-700">
               Secondary mentor swaps are disabled for OJT. Merge into another A1–A5 OJT section or mark this slot Free.
             </p>
           {% endif %}
           {% if options_error %}
             <p class="text-[11px] text-zinc-500">{{ options_error }}</p>
           {% else %}
-            <form class="space-y-1.5"
+            <form class="space-y-2"
                   hx-post="{% url 'scheduling:resolve-leave' slot.pk %}"
                   hx-target="#drawer"
                   hx-swap="innerHTML">
@@ -225,26 +215,26 @@
               <input type="hidden" name="section" value="{{ selection.section_id }}" />
               <input type="hidden" name="week" value="{{ selection.week }}" />
               <input type="hidden" name="view" value="{{ selection.view }}" />
-              <input class="w-full border-2 border-zinc-300 bg-white px-2.5 py-1.5 text-[11px] transition focus:border-[#0a0a0a] focus:outline-none" name="reason" placeholder="Leave reason" />
+              <input class="w-full rounded border border-zinc-300 bg-white px-2.5 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none" name="reason" placeholder="Leave reason" />
 
               {% if not is_ojt_slot and options.available_secondaries %}
-                <select class="w-full border-2 border-zinc-300 bg-white px-2 py-1.5 text-[11px] transition focus:border-[#0a0a0a] focus:outline-none" name="secondary_mentor_id">
+                <select class="w-full rounded border border-zinc-300 bg-white px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none" name="secondary_mentor_id">
                   {% for sec_m in options.available_secondaries %}
                     <option value="{{ sec_m.mentor_id }}">{{ sec_m.full_name }} (P{{ sec_m.priority_order }})</option>
                   {% endfor %}
                 </select>
-                <button class="w-full border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#0a0a0a] shadow-[2px_2px_0_#0a0a0a] transition hover:bg-[#facc15] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none" type="submit" name="mode" value="SWAP">
+                <button class="w-full rounded border border-zinc-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#0a0a0a] transition hover:border-[#0a0a0a] hover:bg-zinc-50" type="submit" name="mode" value="SWAP">
                   Swap to Secondary
                 </button>
               {% endif %}
 
               {% if options.compatible_merge_hosts %}
-                <select class="w-full border-2 border-zinc-300 bg-white px-2 py-1.5 text-[11px] transition focus:border-[#0a0a0a] focus:outline-none" name="host_slot_id">
+                <select class="w-full rounded border border-zinc-300 bg-white px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none" name="host_slot_id">
                   {% for host in options.compatible_merge_hosts %}
                     <option value="{{ host.host_slot_id }}">Sec {{ host.section_code }} · {{ host.mentor_name }}</option>
                   {% endfor %}
                 </select>
-                <button class="w-full border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#0a0a0a] shadow-[2px_2px_0_#0a0a0a] transition hover:bg-[#facc15] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none" type="submit" name="mode" value="MERGE">
+                <button class="w-full rounded border border-zinc-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#0a0a0a] transition hover:border-[#0a0a0a] hover:bg-zinc-50" type="submit" name="mode" value="MERGE">
                   Merge Section
                 </button>
               {% endif %}
@@ -257,16 +247,12 @@
         </div>
       </details>
 
-      <details class="group overflow-hidden border-2 border-[#0a0a0a] bg-white transition-shadow open:shadow-[3px_3px_0_#facc15]">
-        <summary class="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-[10.5px] font-bold uppercase tracking-wider text-[#0a0a0a] transition select-none hover:bg-[#fef9c3]/60 group-open:border-b-2 group-open:border-[#0a0a0a] group-open:bg-[#fef9c3]/50 [&::-webkit-details-marker]:hidden">
-          <span class="flex items-center gap-2">
-            <span class="inline-flex h-4 w-4 items-center justify-center bg-[#0a0a0a] text-[10px] font-black leading-none text-[#facc15]">
-              <span class="inline-block transition-transform duration-150 group-open:rotate-90">&#9656;</span>
-            </span>
-            <span>Syllabus Complete / Release Slot</span>
-          </span>
+      <details class="group py-2.5">
+        <summary class="flex cursor-pointer list-none items-center gap-1.5 text-[11px] font-medium text-[#0a0a0a] select-none hover:text-zinc-600 [&::-webkit-details-marker]:hidden">
+          <span class="inline-block text-[10px] text-zinc-400 transition-transform duration-150 group-open:rotate-90">&#9656;</span>
+          <span>Syllabus Complete / Release Slot</span>
         </summary>
-        <form class="space-y-2 bg-[#f8f7f3] p-2.5"
+        <form class="mt-2.5 space-y-2 pl-3.5"
               hx-post="{% url 'scheduling:mark-free' slot.pk %}"
               hx-target="#drawer"
               hx-swap="innerHTML">
@@ -275,8 +261,8 @@
           <input type="hidden" name="section" value="{{ selection.section_id }}" />
           <input type="hidden" name="week" value="{{ selection.week }}" />
           <input type="hidden" name="view" value="{{ selection.view }}" />
-          <input class="w-full border-2 border-zinc-300 bg-white px-2.5 py-1.5 text-[11px] transition focus:border-[#0a0a0a] focus:outline-none" name="reason" placeholder="Reason (e.g. Syllabus completed early)" />
-          <button class="w-full border-2 border-dashed border-[#0a0a0a] bg-[#fef9c3] px-2.5 py-2 text-[11px] font-bold text-[#0a0a0a] shadow-[2px_2px_0_#0a0a0a] transition hover:bg-[#facc15] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none" type="submit">
+          <input class="w-full rounded border border-zinc-300 bg-white px-2.5 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none" name="reason" placeholder="Reason (e.g. Syllabus completed early)" />
+          <button class="w-full rounded border border-zinc-300 bg-[#fef9c3] px-2.5 py-1.5 text-[11px] font-medium text-[#0a0a0a] transition hover:bg-[#facc15]" type="submit">
             Mark as Free Slot
           </button>
         </form>
@@ -284,39 +270,35 @@
 
       {% include "scheduling/_manual_change_panel.html" %}
 
-      <details class="group overflow-hidden border-2 border-[#0a0a0a] bg-white transition-shadow open:shadow-[3px_3px_0_#facc15]">
-        <summary class="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-[10.5px] font-bold uppercase tracking-wider text-[#0a0a0a] transition select-none hover:bg-[#fef9c3]/60 group-open:border-b-2 group-open:border-[#0a0a0a] group-open:bg-[#fef9c3]/50 [&::-webkit-details-marker]:hidden">
-          <span class="flex items-center gap-2">
-            <span class="inline-flex h-4 w-4 items-center justify-center bg-[#0a0a0a] text-[10px] font-black leading-none text-[#facc15]">
-              <span class="inline-block transition-transform duration-150 group-open:rotate-90">&#9656;</span>
-            </span>
+      <details class="group py-2.5">
+        <summary class="flex cursor-pointer list-none items-center justify-between text-[11px] font-medium text-[#0a0a0a] select-none hover:text-zinc-600 [&::-webkit-details-marker]:hidden">
+          <span class="flex items-center gap-1.5">
+            <span class="inline-block text-[10px] text-zinc-400 transition-transform duration-150 group-open:rotate-90">&#9656;</span>
             <span>Session Logs</span>
           </span>
           {% if session_logs %}
-            <span class="border border-[#0a0a0a] bg-[#facc15] px-1.5 py-0.5 text-[9px] font-black text-[#0a0a0a]">{{ session_logs|length }}</span>
+            <span class="rounded-full bg-zinc-100 px-1.5 py-0.5 text-[9.5px] font-medium text-zinc-600">{{ session_logs|length }}</span>
           {% endif %}
         </summary>
-        <div class="space-y-2 bg-[#f8f7f3] p-2.5">
+        <div class="mt-2.5 space-y-2 pl-3.5">
           <div class="flex justify-end">
-            <a href="{% url 'scheduling:edit-logs' %}" class="text-[10px] font-bold text-zinc-600 underline hover:text-[#0a0a0a]">All Logs &rarr;</a>
+            <a href="{% url 'scheduling:edit-logs' %}" class="text-[10px] text-zinc-500 underline hover:text-[#0a0a0a]">All Logs &rarr;</a>
           </div>
           {% if session_logs %}
             <ul class="max-h-52 space-y-1.5 overflow-y-auto pr-0.5">
               {% for lg in session_logs %}
-                <li class="border border-zinc-300 bg-white px-2.5 py-1.5 text-[10.5px]">
+                <li class="rounded border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-[10.5px]">
                   <div class="flex items-center justify-between gap-2">
-                    <span class="bg-[#0a0a0a] px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#facc15]">{{ lg.action }}</span>
-                    <span class="tabular font-mono text-[9.5px] text-zinc-500">{{ lg.time }}</span>
+                    <span class="font-semibold uppercase text-[#0a0a0a]">{{ lg.action }}</span>
+                    <span class="tabular font-mono text-[9.5px] text-zinc-400">{{ lg.time }}</span>
                   </div>
-                  <div class="mt-1 font-medium leading-snug text-[#0a0a0a]">{{ lg.summary }}</div>
-                  <div class="mt-0.5 text-[9.5px] text-zinc-500">By <strong class="text-zinc-700">{{ lg.who }}</strong></div>
+                  <div class="mt-0.5 leading-snug text-zinc-700">{{ lg.summary }}</div>
+                  <div class="mt-0.5 text-[9.5px] text-zinc-400">By {{ lg.who }}</div>
                 </li>
               {% endfor %}
             </ul>
           {% else %}
-            <p class="border border-dashed border-zinc-300 bg-white px-2.5 py-2 text-[10.5px] text-zinc-500">
-              No edits recorded for this session yet.
-            </p>
+            <p class="text-[10.5px] text-zinc-400">No edits recorded for this session yet.</p>
           {% endif %}
         </div>
       </details>
@@ -388,17 +370,13 @@
       </form>
     </div>
   {% elif can_operate and slot.status == "EVENT" %}
-    <div class="space-y-2 pt-0.5">
-      <details class="group overflow-hidden border-2 border-[#0a0a0a] bg-white transition-shadow open:shadow-[3px_3px_0_#facc15]">
-        <summary class="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-[10.5px] font-bold uppercase tracking-wider text-[#0a0a0a] transition select-none hover:bg-[#fef9c3]/60 group-open:border-b-2 group-open:border-[#0a0a0a] group-open:bg-[#fef9c3]/50 [&::-webkit-details-marker]:hidden">
-          <span class="flex items-center gap-2">
-            <span class="inline-flex h-4 w-4 items-center justify-center bg-[#0a0a0a] text-[10px] font-black leading-none text-[#facc15]">
-              <span class="inline-block transition-transform duration-150 group-open:rotate-90">&#9656;</span>
-            </span>
-            <span>Release Event Slot</span>
-          </span>
+    <div class="divide-y divide-zinc-200 border-t border-zinc-200">
+      <details class="group py-2.5">
+        <summary class="flex cursor-pointer list-none items-center gap-1.5 text-[11px] font-medium text-[#0a0a0a] select-none hover:text-zinc-600 [&::-webkit-details-marker]:hidden">
+          <span class="inline-block text-[10px] text-zinc-400 transition-transform duration-150 group-open:rotate-90">&#9656;</span>
+          <span>Release Event Slot</span>
         </summary>
-        <form class="space-y-2 bg-[#f8f7f3] p-2.5"
+        <form class="mt-2.5 space-y-2 pl-3.5"
               hx-post="{% url 'scheduling:mark-free' slot.pk %}"
               hx-target="#drawer"
               hx-swap="innerHTML">
@@ -407,9 +385,9 @@
           <input type="hidden" name="section" value="{{ selection.section_id }}" />
           <input type="hidden" name="week" value="{{ selection.week }}" />
           <input type="hidden" name="view" value="{{ selection.view }}" />
-          <input class="w-full border-2 border-zinc-300 bg-white px-2.5 py-1.5 text-[11px] transition focus:border-[#0a0a0a] focus:outline-none"
+          <input class="w-full rounded border border-zinc-300 bg-white px-2.5 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none"
                  name="reason" placeholder="Reason (e.g. Guest lecture cancelled)" />
-          <button class="w-full border-2 border-dashed border-[#0a0a0a] bg-[#fef9c3] px-2.5 py-2 text-[11px] font-bold text-[#0a0a0a] shadow-[2px_2px_0_#0a0a0a] transition hover:bg-[#facc15] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none" type="submit">
+          <button class="w-full rounded border border-zinc-300 bg-[#fef9c3] px-2.5 py-1.5 text-[11px] font-medium text-[#0a0a0a] transition hover:bg-[#facc15]" type="submit">
             Mark as Free Slot
           </button>
         </form>
