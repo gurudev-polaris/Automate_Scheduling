@@ -79,14 +79,14 @@
               <div class="overflow-x-auto">
                 <table class="w-full border-collapse text-[11px] leading-tight">
                   <thead>
-                    <tr class="bg-slate-200 text-slate-900">
-                      <th rowspan="3" class="sticky left-0 z-20 w-20 border-b border-r-2 border-slate-300 bg-slate-100 px-2 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-800 shadow-[2px_0_0_#0a0a0a]">
-                        Time<br /><span class="font-normal text-slate-500">IST</span>
+                    <tr class="bg-[#1c1c1e] text-white">
+                      <th rowspan="3" class="sticky left-0 z-20 w-20 border-b-2 border-r-2 border-[#0a0a0a] bg-[#0a0a0a] px-2 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-[#facc15] shadow-[2px_0_0_#0a0a0a]">
+                        Time<br /><span class="font-normal text-zinc-400">IST</span>
                       </th>
                       {% for day in w.days %}
                         {% with hname=w.holiday_map|dict_get:day %}
                           <th colspan="{{ grid.sections|length }}"
-                              class="border-b border-l-2 border-l-[#0a0a0a] border-b-[#0a0a0a] px-2 py-1 text-center font-display text-[11px] font-bold {% if hname %}bg-rose-600 text-white{% else %}bg-slate-200 text-slate-900{% endif %}">
+                              class="border-b border-l-2 border-l-[#0a0a0a] border-b-zinc-700 px-2 py-1 text-center font-display text-[11px] font-semibold {% if hname %}bg-rose-700 text-white{% else %}bg-[#1c1c1e] text-[#facc15]{% endif %}">
                             {{ day|date:"D, M j" }}{% if hname %} · {{ hname }}{% endif %}
                           </th>
                         {% endwith %}
@@ -114,12 +114,12 @@
                   <tbody>
                     {% for row in w.rows %}
                       {% if row.bell.slot_type == "LUNCH" or row.bell.slot_type == "BREAK" %}
-                        <tr class="bg-slate-100 text-slate-600">
-                          <th class="sticky left-0 z-20 tabular border-b border-r-2 border-slate-200 border-r-[#0a0a0a] bg-slate-100 px-2 py-0.5 text-left text-[10px] font-semibold text-slate-700 shadow-[2px_0_0_#0a0a0a]">
+                        <tr class="bg-[#1c1c1e] text-[#facc15]">
+                          <th class="sticky left-0 z-20 tabular border-b border-r-2 border-zinc-800 border-r-[#0a0a0a] bg-[#0a0a0a] px-2 py-0.5 text-left text-[10px] font-bold shadow-[2px_0_0_#0a0a0a]">
                             {{ row.bell.start_time|time:"g:i A" }}
                           </th>
                           <td colspan="{{ grid.matrix_colspan }}"
-                              class="border-b border-l-2 border-slate-200 border-l-[#0a0a0a] py-0.5 text-center text-[9.5px] font-bold uppercase tracking-[0.2em]">
+                              class="border-b border-l-2 border-zinc-800 border-l-[#0a0a0a] py-0.5 text-center text-[9.5px] font-bold uppercase tracking-[0.2em]">
                             {{ row.bell.label }} · {{ row.bell.start_time|time:"g:i A" }} – {{ row.bell.end_time|time:"g:i A" }}
                           </td>
                         </tr>
@@ -192,10 +192,10 @@
                         </tr>
                       {% endif %}
                     {% endfor %}
-                    <tr class="border-t border-slate-300 bg-slate-50">
-                      <th class="sticky left-0 z-10 tabular border-b border-r-2 border-slate-300 bg-slate-100 px-2 py-1.5 text-left align-middle shadow-[2px_0_0_#0a0a0a]">
-                        <div class="text-[10.5px] font-bold text-slate-900">4:00 PM</div>
-                        <div class="text-[9px] font-normal text-slate-500">6:00 PM</div>
+                    <tr class="border-t-2 border-[#0a0a0a] bg-zinc-50">
+                      <th class="sticky left-0 z-10 tabular border-b border-r-2 border-zinc-300 border-r-[#0a0a0a] bg-[#0a0a0a] px-2 py-1.5 text-left align-middle shadow-[2px_0_0_#0a0a0a]">
+                        <div class="text-[10.5px] font-bold text-[#facc15]">4:00 PM</div>
+                        <div class="text-[9px] font-semibold text-zinc-400">6:00 PM</div>
                       </th>
                       {% for day in w.days %}
                         {% with hname=w.holiday_map|dict_get:day %}
@@ -235,14 +235,14 @@
       <!-- Master Matrix -->
       <table class="w-full border-collapse text-[11px] leading-tight">
         <thead>
-          <tr class="bg-slate-200 text-slate-900">
-            <th rowspan="4" class="sticky left-0 z-20 w-20 border-b border-r-2 border-slate-300 bg-slate-100 px-2 py-2 text-left text-[10px] font-bold uppercase tracking-wider text-slate-800 shadow-[2px_0_0_#0a0a0a]">
-              Time<br /><span class="font-normal text-slate-500">IST</span>
+          <tr class="bg-[#1c1c1e] text-white">
+            <th rowspan="4" class="sticky left-0 z-20 w-20 border-b-2 border-r-2 border-[#0a0a0a] bg-[#0a0a0a] px-2 py-2 text-left text-[10px] font-bold uppercase tracking-wider text-[#facc15] shadow-[2px_0_0_#0a0a0a]">
+              Time<br /><span class="font-normal text-zinc-400">IST</span>
             </th>
             {% for day in grid.days %}
               {% with hname=grid.holiday_map|dict_get:day %}
                 <th colspan="{{ grid.sections|length }}"
-                    class="border-b border-l-2 border-l-[#0a0a0a] border-b-[#0a0a0a] px-2 py-1.5 text-center font-display text-[11px] font-bold {% if hname %}bg-rose-600 text-white{% else %}bg-slate-200 text-slate-900{% endif %}">
+                    class="border-b border-l-2 border-l-[#0a0a0a] border-b-zinc-700 px-2 py-1.5 text-center font-display text-[11px] font-semibold {% if hname %}bg-rose-700 text-white{% else %}bg-[#1c1c1e] text-[#facc15]{% endif %}">
                   {{ day|date:"l, M j" }}{% if hname %} · {{ hname }}{% endif %}
                 </th>
               {% endwith %}
@@ -279,12 +279,12 @@
         <tbody>
           {% for row in grid.rows %}
             {% if row.bell.slot_type == "LUNCH" or row.bell.slot_type == "BREAK" %}
-              <tr class="bg-slate-100 text-slate-600">
-                <th class="sticky left-0 z-20 tabular border-b border-r-2 border-slate-200 border-r-[#0a0a0a] bg-slate-100 px-2 py-1 text-left text-[10px] font-semibold text-slate-700 shadow-[2px_0_0_#0a0a0a]">
+              <tr class="bg-[#1c1c1e] text-[#facc15]">
+                <th class="sticky left-0 z-20 tabular border-b border-r-2 border-zinc-800 border-r-[#0a0a0a] bg-[#0a0a0a] px-2 py-1 text-left text-[10px] font-bold shadow-[2px_0_0_#0a0a0a]">
                   {{ row.bell.start_time|time:"g:i A" }}
                 </th>
                 <td colspan="{{ grid.matrix_colspan }}"
-                    class="border-b border-l-2 border-slate-200 border-l-[#0a0a0a] py-1 text-center text-[10px] font-bold uppercase tracking-[0.22em]">
+                    class="border-b border-l-2 border-zinc-800 border-l-[#0a0a0a] py-1 text-center text-[10px] font-bold uppercase tracking-[0.22em]">
                   {{ row.bell.label }} · {{ row.bell.start_time|time:"g:i A" }} – {{ row.bell.end_time|time:"g:i A" }}
                 </td>
               </tr>
@@ -357,10 +357,10 @@
               </tr>
             {% endif %}
           {% endfor %}
-          <tr class="border-t border-slate-300 bg-slate-50">
-            <th class="sticky left-0 z-10 tabular border-b border-r-2 border-slate-300 bg-slate-100 px-2 py-1.5 text-left align-middle shadow-[2px_0_0_#0a0a0a]">
-              <div class="text-[11px] font-bold text-slate-900">4:00 PM</div>
-              <div class="text-[9.5px] font-normal text-slate-500">6:00 PM</div>
+          <tr class="border-t-2 border-[#0a0a0a] bg-zinc-50">
+            <th class="sticky left-0 z-10 tabular border-b border-r-2 border-zinc-300 border-r-[#0a0a0a] bg-[#0a0a0a] px-2 py-1.5 text-left align-middle shadow-[2px_0_0_#0a0a0a]">
+              <div class="text-[11px] font-bold text-[#facc15]">4:00 PM</div>
+              <div class="text-[9.5px] font-semibold text-zinc-400">6:00 PM</div>
             </th>
             {% for day in grid.days %}
               {% with hname=grid.holiday_map|dict_get:day %}
@@ -401,17 +401,17 @@
         </colgroup>
         <thead>
           <tr>
-            <th class="sticky left-0 z-20 border-b border-r-2 border-slate-300 bg-slate-100 px-2.5 py-2 text-left text-[10px] font-bold uppercase tracking-wider text-slate-800 shadow-[2px_0_0_#0a0a0a]">
-              Time<br /><span class="font-normal text-slate-500">IST</span>
+            <th class="sticky left-0 z-20 border-b-2 border-r-2 border-[#0a0a0a] bg-[#0a0a0a] px-2.5 py-2 text-left text-[10px] font-bold uppercase tracking-wider text-[#facc15] shadow-[2px_0_0_#0a0a0a]">
+              Time<br /><span class="font-normal text-zinc-400">IST</span>
             </th>
             {% for day in grid.days %}
               {% with hname=grid.holiday_map|dict_get:day %}
-                <th class="border-b border-l border-b-[#0a0a0a] border-l-[#0a0a0a] px-3 py-2 text-left font-display text-xs font-bold {% if hname %}bg-rose-600 text-white{% else %}bg-slate-200 text-slate-900{% endif %}">
+                <th class="border-b-2 border-l border-b-[#0a0a0a] border-l-zinc-700 px-3 py-2 text-left font-display text-xs font-semibold {% if hname %}bg-rose-700 text-white{% else %}bg-[#1c1c1e] text-[#facc15]{% endif %}">
                   <div>{{ day|date:"D, d M" }}</div>
                   {% if hname %}
                     <div class="truncate text-[10px] font-normal text-rose-100">{{ hname }}</div>
                   {% elif grid.section %}
-                    <div class="text-[10px] font-normal text-slate-600">Sec {{ grid.section.code }}{% if grid.section.default_room %} · {{ grid.section.default_room.code }}{% endif %}</div>
+                    <div class="text-[10px] font-normal text-zinc-300">Sec {{ grid.section.code }}{% if grid.section.default_room %} · {{ grid.section.default_room.code }}{% endif %}</div>
                   {% endif %}
                 </th>
               {% endwith %}
@@ -421,12 +421,12 @@
         <tbody>
           {% for row in grid.rows %}
             {% if row.bell.slot_type == "LUNCH" or row.bell.slot_type == "BREAK" %}
-              <tr class="bg-slate-100 text-slate-600">
-                <th class="sticky left-0 z-20 tabular border-b border-r-2 border-slate-200 border-r-[#0a0a0a] bg-slate-100 px-2.5 py-1.5 text-left align-middle text-[10px] font-semibold text-slate-700 shadow-[2px_0_0_#0a0a0a]">
+              <tr class="bg-[#1c1c1e] text-[#facc15]">
+                <th class="sticky left-0 z-20 tabular border-b border-r-2 border-zinc-800 border-r-[#0a0a0a] bg-[#0a0a0a] px-2.5 py-1.5 text-left align-middle text-[10px] font-bold shadow-[2px_0_0_#0a0a0a]">
                   {{ row.bell.start_time|time:"g:i A" }}
                 </th>
                 <td colspan="{{ grid.days|length }}"
-                    class="border-b border-slate-200 px-3 py-1.5 text-center align-middle text-[10px] font-bold uppercase tracking-[0.22em]">
+                    class="border-b border-zinc-800 px-3 py-1.5 text-center align-middle text-[10px] font-bold uppercase tracking-[0.22em]">
                   {{ row.bell.label }} · {{ row.bell.start_time|time:"g:i A" }} – {{ row.bell.end_time|time:"g:i A" }}
                 </td>
               </tr>
@@ -507,10 +507,10 @@
               </tr>
             {% endif %}
           {% endfor %}
-          <tr class="border-t border-slate-300 bg-slate-50">
-            <th class="sticky left-0 z-10 tabular border-b border-r-2 border-slate-300 bg-slate-100 px-2.5 py-2 text-left align-middle shadow-[2px_0_0_#0a0a0a]">
-              <div class="text-xs font-bold text-slate-900">4:00 PM</div>
-              <div class="text-[10px] font-normal text-slate-500">6:00 PM</div>
+          <tr class="border-t-2 border-[#0a0a0a] bg-zinc-50">
+            <th class="sticky left-0 z-10 tabular border-b border-r-2 border-zinc-300 border-r-[#0a0a0a] bg-[#0a0a0a] px-2.5 py-2 text-left align-middle shadow-[2px_0_0_#0a0a0a]">
+              <div class="text-xs font-bold text-[#facc15]">4:00 PM</div>
+              <div class="text-[10px] font-semibold text-zinc-400">6:00 PM</div>
             </th>
             {% for day in grid.days %}
               {% with hname=grid.holiday_map|dict_get:day %}
