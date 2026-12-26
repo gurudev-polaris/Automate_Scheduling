@@ -372,10 +372,22 @@ def _slot_context(request, slot, *, error="", notice=""):
     session_logs = []
     if request.user.is_ops_or_admin:
         from zoneinfo import ZoneInfo
+        from django.db.models import Q
         from operations.models import AuditLog
 
         ist = ZoneInfo("Asia/Kolkata")
-        for lg in AuditLog.objects.filter(entity_type="ScheduleSlot", entity_id=str(slot.pk)).select_related("actor").order_by("-timestamp", "-id")[:10]:
+        ev_id = slot.event_override_id or slot.cancelled_by_event_id
+        log_q = Q(entity_type="ScheduleSlot", entity_id=str(slot.pk))
+        if ev_id:
+            log_q |= Q(entity_type="EventOverride", entity_id=str(ev_id))
+            cancelled_ids = list(
+                ScheduleSlot.objects.filter(cancelled_by_event_id=ev_id)
+                .values_list("pk", flat=True)[:30]
+            )
+            if cancelled_ids:
+                log_q |= Q(entity_type="ScheduleSlot", entity_id__in=[str(cid) for cid in cancelled_ids])
+
+        for lg in AuditLog.objects.filter(log_q).select_related("actor").order_by("-timestamp", "-id")[:20]:
             local_dt = lg.timestamp.astimezone(ist)
             session_logs.append(
                 {

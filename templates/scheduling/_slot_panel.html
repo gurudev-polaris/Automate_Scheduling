@@ -391,6 +391,41 @@
       </form>
     </details>
 
+    <details class="group border-t-2 border-[#0a0a0a] pt-2.5">
+      <summary class="flex cursor-pointer list-none items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#0a0a0a] select-none hover:text-zinc-600 [&::-webkit-details-marker]:hidden">
+        <span class="flex items-center gap-1.5">
+          <span class="inline-block text-[11px] leading-none transition-transform duration-150 group-open:rotate-90">&#9656;</span>
+          <span>Session Logs</span>
+        </span>
+        {% if session_logs %}
+          <span class="bg-zinc-200 px-1.5 py-0.5 text-[9px] font-bold text-[#0a0a0a]">{{ session_logs|length }}</span>
+        {% endif %}
+      </summary>
+      <div class="mt-2 space-y-2">
+        <div class="flex justify-end">
+          <a href="{% url 'scheduling:edit-logs' %}" class="text-[10px] font-semibold text-zinc-500 underline hover:text-[#0a0a0a]">All Logs &rarr;</a>
+        </div>
+        {% if session_logs %}
+          <ul class="max-h-52 space-y-1.5 overflow-y-auto pr-0.5">
+            {% for lg in session_logs %}
+              <li class="border border-zinc-200 bg-[#f8f7f3] px-2.5 py-1.5 text-[10.5px]">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="bg-[#0a0a0a] px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#facc15]">{{ lg.action }}</span>
+                  <span class="tabular font-mono text-[9.5px] text-zinc-500">{{ lg.time }}</span>
+                </div>
+                <div class="mt-1 font-medium leading-snug text-[#0a0a0a]">{{ lg.summary }}</div>
+                <div class="mt-0.5 text-[9.5px] text-zinc-500">By <strong class="text-zinc-700">{{ lg.who }}</strong></div>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="border border-dashed border-zinc-300 bg-zinc-50 px-2.5 py-2 text-[10.5px] text-zinc-500">
+            No edits recorded for this event yet.
+          </p>
+        {% endif %}
+      </div>
+    </details>
+
     {% include "scheduling/_manual_change_panel.html" %}
   {% endif %}
 </div>

@@ -180,17 +180,6 @@
                                       </button>
                                     {% endif %}
                                   {% endfor %}
-                                  {% for slot in cell.slots %}
-                                    {% if slot.status == "CANCELLED_BY_EVENT" %}
-                                      <button type="button"
-                                              class="block w-full border-t border-rose-300 bg-rose-50 px-1 py-0.5 text-center text-[8.5px] font-semibold text-rose-800 hover:bg-rose-100"
-                                              hx-get="{% url 'scheduling:slot-panel' slot.pk %}?semester={{ grid.semester.pk }}&section={{ selection.section_id }}&week={{ w.week_start|date:'Y-m-d' }}&view={{ grid.view_mode }}"
-                                              hx-target="#drawer"
-                                              hx-swap="innerHTML">
-                                        Moved: {% if slot.subject %}{{ slot.subject.code }}{% else %}Class{% endif %} &rarr;
-                                      </button>
-                                    {% endif %}
-                                  {% endfor %}
                                 </div>
                               {% endif %}
                             </td>
@@ -349,17 +338,6 @@
                             </button>
                           {% endif %}
                         {% endfor %}
-                        {% for slot in cell.slots %}
-                          {% if slot.status == "CANCELLED_BY_EVENT" %}
-                            <button type="button"
-                                    class="block w-full border-t border-rose-300 bg-rose-50 px-1 py-0.5 text-center text-[9px] font-semibold text-rose-800 hover:bg-rose-100"
-                                    hx-get="{% url 'scheduling:slot-panel' slot.pk %}?semester={{ grid.semester.pk }}&section={{ selection.section_id }}&week={{ grid.week_start|date:'Y-m-d' }}&view={{ grid.view_mode }}"
-                                    hx-target="#drawer"
-                                    hx-swap="innerHTML">
-                              Moved: {% if slot.subject %}{{ slot.subject.code }}{% else %}Class{% endif %} &rarr;
-                            </button>
-                          {% endif %}
-                        {% endfor %}
                       </div>
                     {% endif %}
                   </td>
@@ -462,15 +440,7 @@
                       </button>
                     {% endif %}
                     {% for slot in cell.slots %}
-                      {% if slot.status == "CANCELLED_BY_EVENT" %}
-                        <button type="button"
-                                class="block w-full border-t border-rose-300 bg-rose-50 px-2 py-1 text-left text-[10px] font-semibold text-rose-800 hover:bg-rose-100"
-                                hx-get="{% url 'scheduling:slot-panel' slot.pk %}?semester={{ grid.semester.pk }}&section={{ selection.section_id }}&week={{ grid.week_start|date:'Y-m-d' }}&view={{ grid.view_mode }}"
-                                hx-target="#drawer"
-                                hx-swap="innerHTML">
-                          Displaced: {% if slot.subject %}{{ slot.subject.code }}{% else %}Class{% endif %} &rarr; view new slot
-                        </button>
-                      {% else %}
+                      {% if slot.status != "CANCELLED_BY_EVENT" %}
                         <button type="button"
                                 {% if grid.can_operate and slot.status in "PLANNED PENDING_SPLIT" %}
                                   draggable="true"
