@@ -321,23 +321,27 @@ class BaselineGeneratorService:
         )
         non_sync_subjects = [ss for ss in sem_subjects if not ss.is_synchronized]
 
-        # Precompute non-sync unit template ordered MRV-first.
-        non_sync_units: list[tuple[Section, SemesterSubject, FacultyMapping, list[int]]] = []
+        # Precompute non-sync unit template interleaved ROUND-ROBIN so every subject gets
+        # uniform classes per week (Round 0: 1 slot each, Round 1: 2nd slot each, etc.)
+        # instead of greedily filling all slots of the first subject before moving on.
+        non_sync_units_with_round: list[tuple[int, Section, SemesterSubject, FacultyMapping, list[int]]] = []
         for ss in non_sync_subjects:
             for sec in sections:
                 fm = mapping_by_pair[(sec.pk, ss.subject_id)]
                 mids = mapping_reserved_mentor_ids(fm)
-                for _ in range(ss.weekly_slot_quota):
-                    non_sync_units.append((sec, ss, fm, mids))
-        non_sync_units.sort(
+                for r_idx in range(ss.weekly_slot_quota):
+                    non_sync_units_with_round.append((r_idx, sec, ss, fm, mids))
+        non_sync_units_with_round.sort(
             key=lambda item: (
-                -len(item[3]),  # CO_PRIMARY (2 mentors) first
-                -max((mentor_weekly_demand[m] / max(1, max_daily_by_mentor[m])) for m in item[3]),
-                -item[1].weekly_slot_quota,
-                item[0].code,
-                item[1].subject.code,
+                item[0],  # Round-robin across ALL subjects first!
+                -len(item[4]),  # CO_PRIMARY (2 mentors) first within each round
+                -max((mentor_weekly_demand[m] / max(1, max_daily_by_mentor[m])) for m in item[4]),
+                -item[2].weekly_slot_quota,
+                item[1].code,
+                item[2].subject.code,
             )
         )
+        non_sync_units = [(sec, ss, fm, mids) for _r, sec, ss, fm, mids in non_sync_units_with_round]
 
         def section_slot_free(sec: Section, d: date, bell: BellSlot) -> bool:
             if restrict_to_future and (d < today or (d == today and bell.start_minute <= now_minute)):
