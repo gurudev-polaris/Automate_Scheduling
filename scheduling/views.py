@@ -404,6 +404,39 @@ class SlotPanelView(RoleRequiredMixin, View):
         return _panel(request, _load_slot(request, pk))
 
 
+class EmptySlotPanelView(RoleRequiredMixin, View):
+    allowed_roles = ALL_ROLES
+
+    def get(self, request):
+        from academics.models import BellSlot
+
+        raw_sec = request.GET.get("section_id") or ""
+        raw_date = request.GET.get("date") or ""
+        raw_bell = request.GET.get("bell_id") or ""
+        if not raw_sec.isdigit() or not raw_date or not raw_bell.isdigit():
+            return HttpResponseForbidden("Invalid free slot parameters.")
+        sec = get_object_or_404(Section.objects.select_related("semester"), pk=int(raw_sec))
+        bell = get_object_or_404(BellSlot, pk=int(raw_bell))
+        target_date = date.fromisoformat(raw_date)
+        return render(
+            request,
+            "scheduling/_empty_slot_panel.html",
+            {
+                "section": sec,
+                "bell": bell,
+                "target_date": target_date,
+                "is_ojt_slot": sec.section_type == Section.SectionType.OJT,
+                "can_operate": request.user.is_ops_or_admin,
+                "selection": {
+                    "semester_id": request.GET.get("semester") or str(sec.semester_id),
+                    "section_id": request.GET.get("section") or "",
+                    "week": request.GET.get("week") or target_date.isoformat(),
+                    "view": request.GET.get("view") or "matrix",
+                },
+            },
+        )
+
+
 def _safe_snapshot(semester, actor, label: str) -> None:
     if semester is None:
         return

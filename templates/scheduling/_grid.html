@@ -137,7 +137,9 @@
                                           ondragleave="tgDragLeave(event)"
                                           ondrop="tgDropToWindow(event, {{ cell.section.pk }}, '{{ cell.day|date:'Y-m-d' }}', {{ row.bell.pk }}, '{{ grid.semester.pk }}', '{{ selection.section_id }}', '{{ selection.week }}', '{{ grid.view_mode }}')"
                                         {% endif %}
-                                        onclick="tgPrefillEvent('{{ cell.day|date:'Y-m-d' }}', '{{ row.bell.start_time|time:'H:i' }}', '{{ row.bell.end_time|time:'H:i' }}')"
+                                        hx-get="{% url 'scheduling:empty-slot-panel' %}?section_id={{ cell.section.pk }}&date={{ cell.day|date:'Y-m-d' }}&bell_id={{ row.bell.pk }}&semester={{ grid.semester.pk }}&section={{ selection.section_id }}&week={{ selection.week }}&view={{ grid.view_mode }}"
+                                        hx-target="#drawer"
+                                        hx-swap="innerHTML"
                                         class="flex min-h-[52px] w-full items-center justify-center border border-dashed border-amber-300 bg-[#fefce8]/50 px-1 text-[9px] font-semibold uppercase tracking-wide text-amber-700 transition hover:bg-[#fef08a] hover:text-[#0a0a0a]"
                                         title="Free slot — drop a class here or click to schedule a guest session">
                                   Free
@@ -277,7 +279,9 @@
                                 ondragleave="tgDragLeave(event)"
                                 ondrop="tgDropToWindow(event, {{ cell.section.pk }}, '{{ cell.day|date:'Y-m-d' }}', {{ row.bell.pk }}, '{{ grid.semester.pk }}', '{{ selection.section_id }}', '{{ grid.week_start|date:'Y-m-d' }}', '{{ grid.view_mode }}')"
                               {% endif %}
-                              onclick="tgPrefillEvent('{{ cell.day|date:'Y-m-d' }}', '{{ row.bell.start_time|time:'H:i' }}', '{{ row.bell.end_time|time:'H:i' }}')"
+                              hx-get="{% url 'scheduling:empty-slot-panel' %}?section_id={{ cell.section.pk }}&date={{ cell.day|date:'Y-m-d' }}&bell_id={{ row.bell.pk }}&semester={{ grid.semester.pk }}&section={{ selection.section_id }}&week={{ grid.week_start|date:'Y-m-d' }}&view={{ grid.view_mode }}"
+                              hx-target="#drawer"
+                              hx-swap="innerHTML"
                               class="flex min-h-[58px] w-full items-center justify-center border border-dashed border-amber-300 bg-[#fefce8]/50 px-1 text-[9.5px] font-semibold uppercase tracking-wide text-amber-700 transition hover:bg-[#fef08a] hover:text-[#0a0a0a]"
                               title="Free slot — drop a class here or click to schedule a guest session">
                         Free
@@ -394,7 +398,9 @@
                                 ondragleave="tgDragLeave(event)"
                                 ondrop="tgDropToWindow(event, {{ grid.section.pk }}, '{{ cell.day|date:'Y-m-d' }}', {{ row.bell.pk }}, '{{ grid.semester.pk }}', '{{ selection.section_id }}', '{{ grid.week_start|date:'Y-m-d' }}', '{{ grid.view_mode }}')"
                               {% endif %}
-                              onclick="tgPrefillEvent('{{ cell.day|date:'Y-m-d' }}', '{{ row.bell.start_time|time:'H:i' }}', '{{ row.bell.end_time|time:'H:i' }}')"
+                              hx-get="{% url 'scheduling:empty-slot-panel' %}?section_id={{ grid.section.pk }}&date={{ cell.day|date:'Y-m-d' }}&bell_id={{ row.bell.pk }}&semester={{ grid.semester.pk }}&section={{ selection.section_id }}&week={{ grid.week_start|date:'Y-m-d' }}&view={{ grid.view_mode }}"
+                              hx-target="#drawer"
+                              hx-swap="innerHTML"
                               class="flex min-h-[82px] w-full flex-col items-center justify-center border border-dashed border-amber-300 bg-[#fefce8]/50 px-2 text-[10.5px] font-semibold uppercase tracking-wide text-amber-700 transition hover:bg-[#fef08a] hover:text-[#0a0a0a]"
                               title="Free slot — drop a class here or click to schedule a guest session">
                         <span>Free</span>
