@@ -1,20 +1,28 @@
 <div class="space-y-3 text-xs">
-  <div class="flex items-start justify-between gap-2 border-b-2 border-[#0a0a0a] pb-2.5">
-    <div>
-      <h2 class="font-display text-sm font-bold text-[#0a0a0a]">Free Slot</h2>
-      <p class="tabular mt-0.5 text-[11px] text-zinc-500">
-        {{ target_date|date:"D d M Y" }} · {{ bell.start_time|time:"H:i" }}–{{ bell.end_time|time:"H:i" }} IST · Sec {{ section.code }}
-      </p>
+  <div class="overflow-hidden border-2 border-[#0a0a0a] bg-[#0a0a0a] text-white shadow-[3px_3px_0_#facc15]">
+    <div class="flex items-start justify-between gap-2 px-3 py-2.5">
+      <div>
+        <div class="flex items-center gap-1.5">
+          <span class="inline-block h-1.5 w-1.5 rounded-full bg-[#facc15]"></span>
+          <span class="text-[9.5px] font-bold uppercase tracking-widest text-zinc-400">Sec {{ section.code }}</span>
+        </div>
+        <h2 class="mt-0.5 font-display text-sm font-bold text-white">Free Slot</h2>
+        <p class="tabular mt-1 text-[10.5px] text-zinc-300">
+          {{ target_date|date:"D d M Y" }} &middot; {{ bell.start_time|time:"H:i" }}–{{ bell.end_time|time:"H:i" }} IST
+        </p>
+      </div>
+      <span class="bg-[#facc15] px-2 py-0.5 text-[9.5px] font-black uppercase tracking-wide text-[#0a0a0a]">FREE</span>
     </div>
-    <span class="bg-[#0a0a0a] px-2 py-0.5 text-[10px] font-bold uppercase text-[#facc15]">FREE</span>
   </div>
 
   {% if can_operate %}
-    <div class="space-y-2.5 border-t-2 border-[#0a0a0a] pt-3">
-      <div class="text-[10px] font-bold uppercase tracking-wider text-[#0a0a0a]">Free Slot Actions</div>
+    <div class="overflow-hidden border-2 border-[#0a0a0a] bg-white shadow-[3px_3px_0_#facc15]">
+      <div class="border-b-2 border-[#0a0a0a] bg-[#fef9c3]/60 px-3 py-2 text-[10.5px] font-bold uppercase tracking-wider text-[#0a0a0a]">
+        Schedule Session / Event Here
+      </div>
 
       <form x-data="{ eventType: 'GUEST_LECTURE' }"
-            class="space-y-1.5"
+            class="space-y-2 bg-[#f8f7f3] p-2.5"
             hx-post="{% url 'scheduling:insert-event' %}"
             hx-target="#drawer"
             hx-swap="innerHTML">
@@ -30,14 +38,11 @@
         <input type="hidden" name="recurrence_count" value="1" />
         <input type="hidden" name="displacement_strategy" value="AUTO_FIRST_OPEN" />
 
-        <div class="text-[10px] font-bold uppercase tracking-wider text-[#0a0a0a]">
-          Schedule Session / Event Here
-        </div>
-        <p class="text-[10.5px] text-zinc-500">
-          {{ target_date|date:"D d M" }} · {{ bell.start_time|time:"H:i" }}–{{ bell.end_time|time:"H:i" }} IST
+        <p class="tabular text-[10.5px] font-medium text-zinc-600">
+          {{ target_date|date:"D d M" }} &middot; {{ bell.start_time|time:"H:i" }}–{{ bell.end_time|time:"H:i" }} IST
         </p>
         <select x-model="eventType"
-                class="w-full border-2 border-zinc-300 bg-white px-2 py-1.5 text-[11px] font-semibold focus:border-[#0a0a0a] focus:outline-none"
+                class="w-full border-2 border-zinc-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold transition focus:border-[#0a0a0a] focus:outline-none"
                 name="event_type">
           <option value="GUEST_LECTURE">Guest lecture</option>
           <option value="COLLEGE_EVENT">College event</option>
@@ -45,7 +50,7 @@
         </select>
 
         <!-- Regular class pickers: Subject (from section) + Mentor (from all mentors) -->
-        <div x-show="eventType === 'REGULAR_CLASS'" x-cloak class="space-y-1.5 border border-[#0a0a0a] bg-[#fef9c3]/40 p-2">
+        <div x-show="eventType === 'REGULAR_CLASS'" x-cloak class="space-y-1.5 border-2 border-[#0a0a0a] bg-[#fef9c3]/40 p-2">
           <label class="block text-[10px] font-bold uppercase tracking-wide text-[#0a0a0a]">Subject (Sec {{ section.code }})
             <select name="subject_id" :required="eventType === 'REGULAR_CLASS'"
                     class="mt-0.5 block w-full border-2 border-[#0a0a0a] bg-white px-2 py-1.5 text-[11px] font-medium">
@@ -67,14 +72,14 @@
         </div>
 
         <input x-show="eventType !== 'REGULAR_CLASS'"
-               class="w-full border-2 border-zinc-300 px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none"
+               class="w-full border-2 border-zinc-300 bg-white px-2.5 py-1.5 text-[11px] transition focus:border-[#0a0a0a] focus:outline-none"
                name="title" placeholder="Session / Guest lecture title" :required="eventType !== 'REGULAR_CLASS'" />
         <input x-show="eventType !== 'REGULAR_CLASS'"
-               class="w-full border-2 border-zinc-300 px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none"
+               class="w-full border-2 border-zinc-300 bg-white px-2.5 py-1.5 text-[11px] transition focus:border-[#0a0a0a] focus:outline-none"
                name="speaker_name" placeholder="Speaker / Mentor (optional)" />
         <input type="hidden" name="target_scope" value="SELECTED" />
         <input type="hidden" name="section_ids" value="{{ section.pk }}" />
-        <button class="w-full bg-[#facc15] px-2.5 py-2 text-[11px] font-bold text-[#0a0a0a] transition hover:bg-[#eab308]" type="submit">
+        <button class="w-full border-2 border-[#0a0a0a] bg-[#facc15] px-2.5 py-2 text-[11px] font-bold text-[#0a0a0a] shadow-[2px_2px_0_#0a0a0a] transition hover:bg-[#eab308] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none" type="submit">
           <span x-text="eventType === 'REGULAR_CLASS' ? 'Schedule Regular Class →' : 'Schedule Session Here →'"></span>
         </button>
       </form>
