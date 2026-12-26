@@ -515,15 +515,18 @@ class PullForwardView(RoleRequiredMixin, View):
 
 
 def _mismatch_confirm_response(request, src, *, post_url: str, hidden_fields: dict, src_w, tgt_w):
-    from django.urls import reverse as _rev  # noqa: F401
     if tgt_w < src_w:
         diff = src_w - tgt_w
+        is_shorter = True
+        delta_label = f"−{diff:.2f} Shorter"
         msg = (
             f"This session will be reduced by {diff:.2f} "
             f"({src_w:.2f} → {tgt_w:.2f}) if you move it here."
         )
     else:
         diff = tgt_w - src_w
+        is_shorter = False
+        delta_label = f"+{diff:.2f} Longer"
         msg = (
             f"This session will be increased by {diff:.2f} "
             f"({src_w:.2f} → {tgt_w:.2f}) if you move it here."
@@ -531,6 +534,10 @@ def _mismatch_confirm_response(request, src, *, post_url: str, hidden_fields: di
     ctx = _slot_context(request, src)
     ctx["confirm_move"] = {
         "message": msg,
+        "src_w": f"{src_w:.2f}",
+        "tgt_w": f"{tgt_w:.2f}",
+        "delta_label": delta_label,
+        "is_shorter": is_shorter,
         "post_url": post_url,
         "hidden_fields": hidden_fields,
     }
