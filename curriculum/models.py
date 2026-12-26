@@ -140,6 +140,7 @@ class SyllabusImportBatch(models.Model):
     status = models.CharField(max_length=15, choices=Status.choices)
     row_count = models.PositiveIntegerField(default=0)
     error_report = models.JSONField(default=list, blank=True)
+    raw_content = models.TextField(blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

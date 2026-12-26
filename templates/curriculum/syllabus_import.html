@@ -41,8 +41,18 @@
       {% if result %}
         {% if result.ok and result.batch.status == "VALIDATED" %}
           <div class="mt-4 border-2 border-[#0a0a0a] bg-[#fef9c3] p-3 text-xs text-[#0a0a0a]">
-            <div class="font-bold uppercase">DRY RUN ONLY — NOT SAVED</div>
-            <p class="mt-1">Validated {{ result.modules|length }} module(s) with zero errors, but <strong>0 rows were written to the database</strong>. Uncheck <strong>"Validate only (dry run)"</strong> and click <strong>Upload &amp; Save to Setup</strong> to save them into Setup &rarr; Syllabi.</p>
+            <div class="font-bold uppercase">DRY RUN ONLY — NOT SAVED YET</div>
+            <p class="mt-1">Validated {{ result.modules|length }} module(s) with zero errors, but <strong>0 rows were saved to Setup yet</strong>.</p>
+            <form method="post" action="{% url 'curriculum:syllabus-commit' result.batch.pk %}" class="mt-2.5 flex flex-wrap items-center gap-2">
+              {% csrf_token %}
+              <label class="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium">
+                <input type="checkbox" name="replace_existing" class="accent-[#0a0a0a]" />
+                Replace existing
+              </label>
+              <button type="submit" class="bg-[#0a0a0a] px-3 py-1.5 text-[11px] font-bold text-[#facc15] hover:bg-zinc-800">
+                Upload to Setup &rarr;
+              </button>
+            </form>
           </div>
         {% elif result.ok %}
           <div class="mt-4 border-l-4 border-[#facc15] bg-[#0a0a0a] p-3 text-xs text-white">
@@ -73,6 +83,7 @@
             <th class="!bg-[#0a0a0a] text-left text-[10px] font-bold uppercase tracking-wider !text-[#facc15]">Status</th>
             <th class="!bg-[#0a0a0a] text-right text-[10px] font-bold uppercase tracking-wider !text-[#facc15]">Rows</th>
             <th class="!bg-[#0a0a0a] text-left text-[10px] font-bold uppercase tracking-wider !text-[#facc15]">By</th>
+            <th class="!bg-[#0a0a0a] text-right text-[10px] font-bold uppercase tracking-wider !text-[#facc15]">Action</th>
           </tr>
         </thead>
         <tbody>
@@ -84,9 +95,25 @@
               <td class="px-3 py-2"><span class="bg-[#0a0a0a] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#facc15]">{{ batch.status }}</span></td>
               <td class="tabular px-3 py-2 text-right">{{ batch.row_count }}</td>
               <td class="px-3 py-2 text-zinc-500">{{ batch.uploaded_by|default:"system" }}</td>
+              <td class="px-3 py-2 text-right whitespace-nowrap">
+                {% if batch.status == "VALIDATED" and batch.raw_content %}
+                  <form method="post" action="{% url 'curriculum:syllabus-commit' batch.pk %}" class="inline">
+                    {% csrf_token %}
+                    <button type="submit" class="bg-[#facc15] px-2.5 py-1 text-[10.5px] font-bold text-[#0a0a0a] hover:bg-[#eab308]">
+                      Upload to Setup &rarr;
+                    </button>
+                  </form>
+                {% elif batch.status == "VALIDATED" %}
+                  <span class="text-[10.5px] text-zinc-400">Re-upload file</span>
+                {% elif batch.status == "COMMITTED" %}
+                  <a href="{% url 'scheduling:setup' %}?tab=syllabi" class="text-[10.5px] font-semibold text-emerald-700 underline">In Setup &rarr;</a>
+                {% else %}
+                  <span class="text-[10.5px] text-zinc-400">—</span>
+                {% endif %}
+              </td>
             </tr>
           {% empty %}
-            <tr><td class="p-4 text-zinc-500" colspan="6">No syllabus imports yet.</td></tr>
+            <tr><td class="p-4 text-zinc-500" colspan="7">No syllabus imports yet.</td></tr>
           {% endfor %}
         </tbody>
       </table>
