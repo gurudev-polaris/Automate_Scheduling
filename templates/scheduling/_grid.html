@@ -149,9 +149,12 @@
                                   {% for slot in cell.slots %}
                                     {% if slot.status != "CANCELLED_BY_EVENT" %}
                                       <button type="button"
-                                              {% if grid.can_operate and slot.status in "PLANNED PENDING_SPLIT" %}
+                                              {% if grid.can_operate and slot.status in "PLANNED PENDING_SPLIT EVENT" %}
                                                 draggable="true"
                                                 ondragstart="tgDragStart(event, {{ slot.pk }})"
+                                                ondragover="tgDragOver(event)"
+                                                ondragleave="tgDragLeave(event)"
+                                                ondrop="tgDrop(event, {{ slot.pk }}, '{{ grid.semester.pk }}', '{{ selection.section_id }}', '{{ selection.week }}', '{{ grid.view_mode }}')"
                                               {% elif grid.can_operate and slot.status == "FREE" %}
                                                 ondragover="tgDragOver(event)"
                                                 ondragleave="tgDragLeave(event)"
@@ -291,9 +294,12 @@
                         {% for slot in cell.slots %}
                           {% if slot.status != "CANCELLED_BY_EVENT" %}
                             <button type="button"
-                                    {% if grid.can_operate and slot.status in "PLANNED PENDING_SPLIT" %}
+                                    {% if grid.can_operate and slot.status in "PLANNED PENDING_SPLIT EVENT" %}
                                       draggable="true"
                                       ondragstart="tgDragStart(event, {{ slot.pk }})"
+                                      ondragover="tgDragOver(event)"
+                                      ondragleave="tgDragLeave(event)"
+                                      ondrop="tgDrop(event, {{ slot.pk }}, '{{ grid.semester.pk }}', '{{ selection.section_id }}', '{{ grid.week_start|date:'Y-m-d' }}', '{{ grid.view_mode }}')"
                                     {% elif grid.can_operate and slot.status == "FREE" %}
                                       ondragover="tgDragOver(event)"
                                       ondragleave="tgDragLeave(event)"

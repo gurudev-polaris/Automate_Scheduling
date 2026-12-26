@@ -171,8 +171,10 @@ def move_or_swap_slot(
         src = locked[source_slot.pk]
         tgt = locked[target_slot.pk]
 
-        if src.status not in {ScheduleSlot.Status.PLANNED, ScheduleSlot.Status.PENDING_SPLIT}:
-            raise ScheduleOperationError(f"Only PLANNED or PENDING_SPLIT slots can be dragged (got {src.status}).")
+        if src.status not in {ScheduleSlot.Status.PLANNED, ScheduleSlot.Status.PENDING_SPLIT, ScheduleSlot.Status.EVENT}:
+            raise ScheduleOperationError(
+                f"Only PLANNED, PENDING_SPLIT, or EVENT slots can be dragged (got {src.status})."
+            )
         if require_free_target and tgt.status != ScheduleSlot.Status.FREE:
             label = tgt.subject.code if tgt.subject_id else (tgt.notes or tgt.status)
             raise ConflictError(
@@ -193,6 +195,7 @@ def move_or_swap_slot(
 
         src_payload = {
             "subject_id": src.subject_id,
+            "event_override_id": src.event_override_id,
             "faculty_mapping_id": src.faculty_mapping_id,
             "assigned_mentor_id": src.assigned_mentor_id,
             "mentor_assignment_role": src.mentor_assignment_role,
@@ -202,6 +205,7 @@ def move_or_swap_slot(
         }
         tgt_payload = {
             "subject_id": tgt.subject_id,
+            "event_override_id": tgt.event_override_id,
             "faculty_mapping_id": tgt.faculty_mapping_id,
             "assigned_mentor_id": tgt.assigned_mentor_id,
             "mentor_assignment_role": tgt.mentor_assignment_role,
@@ -389,8 +393,10 @@ def move_slot_to_window(
         src = lock_rows(
             ScheduleSlot.objects.filter(pk=source_slot.pk).select_related("section", "subject", "assigned_mentor", "room")
         ).get()
-        if src.status not in {ScheduleSlot.Status.PLANNED, ScheduleSlot.Status.PENDING_SPLIT}:
-            raise ScheduleOperationError(f"Only PLANNED or PENDING_SPLIT slots can be dragged (got {src.status}).")
+        if src.status not in {ScheduleSlot.Status.PLANNED, ScheduleSlot.Status.PENDING_SPLIT, ScheduleSlot.Status.EVENT}:
+            raise ScheduleOperationError(
+                f"Only PLANNED, PENDING_SPLIT, or EVENT slots can be dragged (got {src.status})."
+            )
         assert_slot_mutable(src, now=now)
 
         allocs = list(src.allocations.filter(is_delivered=False))

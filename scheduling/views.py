@@ -710,7 +710,7 @@ class MoveSlotView(RoleRequiredMixin, View):
             f"Move {src_label} (Sec {src.section.code}): {src.date.strftime('%d %b')} {src.start_time:%H:%M} → {tgt.date.strftime('%d %b')} {tgt.start_time:%H:%M}",
         )
         try:
-            move_or_swap_slot(src, tgt, actor=request.user, require_free_target=True)
+            move_or_swap_slot(src, tgt, actor=request.user, require_free_target=False)
         except PermissionDenied:
             return HttpResponseForbidden("403 Forbidden: insufficient permissions.")
         except ConflictError as exc:
