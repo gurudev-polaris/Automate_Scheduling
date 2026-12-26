@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from django.db import transaction
 
 from academics.models import AcademicCalendar, Holiday, Semester
-from operations.models import AuditLog
+from operations.models import AuditLog, EventOverride
 from operations.services.guards import ScheduleOperationError
 from operations.services.rollback import capture_undo_snapshot
 from scheduling.models import ScheduleSlot
@@ -69,11 +69,19 @@ def shift_days_forward(
         Holiday.objects.filter(calendar=calendar).values_list("date", flat=True)
     )
 
-    # Collect working non-holiday dates inside [start_date, end_date].
+    # Collect working non-holiday dates inside [start_date, end_date], plus any date in the
+    # range that actually has movable slots (e.g. an EVENT scheduled on a holiday/weekend).
+    range_slot_dates = set(
+        ScheduleSlot.objects.filter(
+            semester=semester,
+            date__range=(start_date, end_date),
+            status__in=MOVABLE_STATUSES,
+        ).values_list("date", flat=True)
+    )
     blocked_working: list[date] = []
     cur = start_date
     while cur <= end_date:
-        if cur.weekday() in working and cur not in existing_holidays:
+        if (cur.weekday() in working and cur not in existing_holidays) or cur in range_slot_dates:
             blocked_working.append(cur)
         cur += timedelta(days=1)
 
@@ -151,6 +159,15 @@ def shift_days_forward(
                     start_minute=s_min,
                     status=ScheduleSlot.Status.FREE,
                 ).delete()
+            # Track any EventOverride records on old_d so their dates move in sync.
+            moved_event_ids = list(
+                ScheduleSlot.objects.filter(
+                    semester=semester,
+                    date=old_d,
+                    status=ScheduleSlot.Status.EVENT,
+                    event_override__isnull=False,
+                ).values_list("event_override_id", flat=True).distinct()
+            )
             updated = (
                 ScheduleSlot.objects.filter(
                     semester=semester,
@@ -158,6 +175,11 @@ def shift_days_forward(
                     status__in=MOVABLE_STATUSES,
                 ).update(date=new_d)
             )
+            if moved_event_ids:
+                EventOverride.objects.filter(pk__in=moved_event_ids, date=old_d).update(
+                    date=new_d,
+                    end_date=new_d,
+                )
             moved_count += updated
 
         # Extend calendar end_date automatically if shifted classes pass the old end_date.
