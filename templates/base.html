@@ -164,10 +164,38 @@
       targetEl.classList.remove("drag-over");
       const srcId = ev.dataTransfer.getData("text/plain") || window.tgDraggedSlotId;
       if (!srcId || srcId === String(targetSlotId)) return;
-      targetEl.style.opacity = "0.55";
+
+      // Instant 0ms optimistic swap on the UI before the server round-trip finishes
+      const srcEl = document.querySelector(`[ondragstart*="(${"event"}, ${srcId})"], [ondragstart*=",${srcId})"]`);
+      const origSrcHtml = srcEl ? srcEl.innerHTML : null;
+      const origTgtHtml = targetEl.innerHTML;
+      const origSrcCls = srcEl ? srcEl.className : null;
+      const origTgtCls = targetEl.className;
+      if (srcEl && srcEl !== targetEl) {
+        srcEl.innerHTML = origTgtHtml;
+        targetEl.innerHTML = origSrcHtml;
+        srcEl.className = origTgtCls;
+        targetEl.className = origSrcCls;
+        srcEl.style.transition = "transform 120ms ease, opacity 120ms ease";
+        targetEl.style.transition = "transform 120ms ease, opacity 120ms ease";
+        srcEl.style.opacity = "0.85";
+        targetEl.style.opacity = "0.85";
+      }
+
+      const revertUi = () => {
+        if (srcEl && origSrcHtml !== null) {
+          srcEl.innerHTML = origSrcHtml;
+          srcEl.className = origSrcCls;
+          srcEl.style.opacity = "";
+        }
+        targetEl.innerHTML = origTgtHtml;
+        targetEl.className = origTgtCls;
+        targetEl.style.opacity = "";
+      };
+
       const drawer = document.getElementById("drawer");
       if (drawer) {
-        drawer.innerHTML = '<div class="border-l-4 border-[#facc15] bg-[#0a0a0a] px-3 py-2 text-xs font-bold text-[#facc15]">Swapping sessions…</div>';
+        drawer.innerHTML = '<div class="border-l-4 border-[#facc15] bg-[#0a0a0a] px-3 py-2 text-xs font-bold text-[#facc15]">Saving swap…</div>';
       }
       const body = new URLSearchParams({
         target_slot_id: String(targetSlotId),
@@ -185,7 +213,6 @@
         },
         body: body.toString(),
       }).then(async (resp) => {
-        targetEl.style.opacity = "";
         const html = await resp.text();
         if (drawer) {
           drawer.innerHTML = html;
@@ -199,9 +226,12 @@
             if (window.htmx) window.htmx.process(document.getElementById("week-grid"));
           }
           oob.remove();
+        } else {
+          // Confirmation modal or error returned — revert optimistic preview until confirmed
+          revertUi();
         }
       }).catch(() => {
-        targetEl.style.opacity = "";
+        revertUi();
       });
     }
     function tgDropToWindow(ev, targetSectionId, targetDate, bellSlotId, semesterId, viewSectionId, weekVal, viewMode) {
