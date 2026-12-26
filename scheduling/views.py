@@ -967,6 +967,72 @@ class InsertEventView(RoleRequiredMixin, View):
             if not has_overlap:
                 displacement_strategy = "AUTO_FIRST_OPEN"
 
+        # Option: CANCEL_EXISTING — confirm via frosted-blur modal, then cancel overlapping slot(s) and schedule the new session
+        if displacement_strategy == "CANCEL_EXISTING":
+            sec_ids_cancel = [s.pk for _sem, secs in by_sem.values() for s in secs]
+            overlapping_cancel = list(
+                ScheduleSlot.objects.filter(
+                    section_id__in=sec_ids_cancel,
+                    date=target,
+                    start_minute__lt=end_minute,
+                    end_minute__gt=start_minute,
+                )
+                .exclude(status__in=[ScheduleSlot.Status.CANCELLED_BY_EVENT, ScheduleSlot.Status.FREE])
+                .select_related("subject", "section")
+            )
+            if overlapping_cancel and request.POST.get("confirm_mismatch") != "1":
+                labels = ", ".join(
+                    f"{s.subject.code if s.subject_id else (s.notes or 'Event')} (Sec {s.section.code})"
+                    for s in overlapping_cancel[:4]
+                )
+                if len(overlapping_cancel) > 4:
+                    labels += f" +{len(overlapping_cancel) - 4} more"
+                hidden_pairs = [
+                    (k, v)
+                    for k in request.POST.keys()
+                    if k not in {"csrfmiddlewaretoken", "confirm_mismatch"}
+                    for v in request.POST.getlist(k)
+                ]
+                hidden_pairs.append(("confirm_mismatch", "1"))
+                return render(
+                    request,
+                    "scheduling/_event_result.html",
+                    {
+                        "confirm_move": {
+                            "message": (
+                                f"Cancel the current session(s): {labels} on {target.strftime('%a %d %b')} "
+                                f"and replace with your new session?"
+                            ),
+                            "src_w": f"{len(overlapping_cancel)}",
+                            "tgt_w": "CANCEL",
+                            "delta_label": "Replace",
+                            "is_shorter": True,
+                            "post_url": request.path,
+                            "hidden_pairs": hidden_pairs,
+                        },
+                        "selection": _hidden(request, semester, section, week),
+                    },
+                )
+            if overlapping_cancel:
+                from operations.audit import record_audit_log
+                from operations.services.slot_ops import mark_slot_free
+
+                for _sem_id, (sem_obj, _sem_secs) in by_sem.items():
+                    _safe_snapshot(sem_obj, request.user, f"Cancel & replace session on {target}")
+                for s_cancel in overlapping_cancel:
+                    mark_slot_free(s_cancel, actor=request.user, reason=f"Cancelled for replacement on {target}")
+                record_audit_log(
+                    actor=request.user,
+                    action="EVENT_OVERRIDE_CANCEL_EXISTING",
+                    entity_type="Semester",
+                    entity_id=str(semester.pk),
+                    old_value={"cancelled_slot_ids": [s.pk for s in overlapping_cancel]},
+                    new_value={"replaced_on": target.isoformat()},
+                    reason=f"Cancelled {len(overlapping_cancel)} existing session(s) on {target} and replaced with new session.",
+                )
+            # Slots are now FREE — proceed cleanly!
+            displacement_strategy = "AUTO_FIRST_OPEN"
+
         # Warn with confirmation modal if SHIFT_TO_DATE moves a displaced session into a different duration slot
         if (
             displacement_strategy == "SHIFT_TO_DATE"
