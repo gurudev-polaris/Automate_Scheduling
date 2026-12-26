@@ -295,6 +295,23 @@ class BaselineGeneratorService:
                 }:
                     scheduled_weight[(slot.section_id, slot.subject_id)] += Decimal(slot.duration_weight or "0.00")
 
+        # Track each (section, subject)'s home bell slot so the same subject stays at the same time every day.
+        preferred_bell_by_sec_subj: dict[tuple[int, int], int] = {}
+        if immutable_slot_ids:
+            for slot in sorted(existing_slots, key=lambda s: (s.date, s.start_minute)):
+                if slot.pk in immutable_slot_ids and slot.subject_id and slot.bell_slot_id:
+                    preferred_bell_by_sec_subj.setdefault((slot.section_id, slot.subject_id), slot.bell_slot_id)
+
+        def _time_pref_rank(sec_id: int, subj_id: int, bell_pk: int) -> int:
+            pref = preferred_bell_by_sec_subj.get((sec_id, subj_id))
+            if pref is not None:
+                return 0 if bell_pk == pref else 1
+            # First time placing this subject in this section: prefer a bell slot not yet claimed by another subject
+            claimed = {
+                b_pk for (s_id, _sub_id), b_pk in preferred_bell_by_sec_subj.items() if s_id == sec_id
+            }
+            return 0 if bell_pk not in claimed else 1
+
         def subject_cap_reached(sec_id: int, subj_id: int) -> bool:
             cap = syllabus_cap_by_subject.get(subj_id)
             if cap is None:
@@ -390,6 +407,9 @@ class BaselineGeneratorService:
             draft_by_key[key] = draft
             subj_day_count[(draft.section.pk, draft.sem_subject.subject_id, draft.date)] += 1
             scheduled_weight[(draft.section.pk, draft.sem_subject.subject_id)] += Decimal(draft.bell_slot.slot_weight or "0.00")
+            preferred_bell_by_sec_subj.setdefault(
+                (draft.section.pk, draft.sem_subject.subject_id), draft.bell_slot.pk
+            )
             for mid in draft.mentor_ids:
                 mentor_index.book(mid, draft.date, draft.bell_slot.start_minute, draft.bell_slot.end_minute, tag=draft.tag)
             room_index.book(
@@ -439,9 +459,10 @@ class BaselineGeneratorService:
                             continue
 
                         max_same_day = max(subj_day_count[(sec.pk, ss.subject_id, d)] for sec in sections)
+                        max_time_mismatch = max(_time_pref_rank(sec.pk, ss.subject_id, bell.pk) for sec in sections)
                         size_diff = abs(Decimal(bell.slot_weight or "0.00") - Decimal(ss.preferred_block_size or "0.00"))
                         exact_mismatch = 0 if size_diff == Decimal("0.00") else 1
-                        score = (exact_mismatch, size_diff, max_same_day, day_load_global[d], d, bell.start_minute)
+                        score = (exact_mismatch, size_diff, max_same_day, max_time_mismatch, day_load_global[d], d, bell.start_minute)
                         if best_score is None or score < best_score:
                             best_score = score
                             best = (d, bell)
@@ -480,10 +501,11 @@ class BaselineGeneratorService:
                     if not room_index.can_book(sec.default_room_id, d, bell.start_minute, bell.end_minute):
                         continue
                     same_day = subj_day_count[(sec.pk, ss.subject_id, d)]
+                    time_mismatch = _time_pref_rank(sec.pk, ss.subject_id, bell.pk)
                     mentor_day = max(mentor_index.daily_count(m, d) for m in mids)
                     size_diff = abs(Decimal(bell.slot_weight or "0.00") - Decimal(ss.preferred_block_size or "0.00"))
                     exact_mismatch = 0 if size_diff == Decimal("0.00") else 1
-                    score = (exact_mismatch, size_diff, same_day, day_load_sec[(sec.pk, d)], mentor_day, d, bell.start_minute)
+                    score = (exact_mismatch, size_diff, same_day, time_mismatch, day_load_sec[(sec.pk, d)], mentor_day, d, bell.start_minute)
                     if best_score is None or score < best_score:
                         best_score = score
                         best = (d, bell)
