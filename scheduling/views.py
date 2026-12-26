@@ -137,6 +137,11 @@ class WeekCalendarView(RoleRequiredMixin, View):
     template_name = "scheduling/calendar.html"
 
     def get(self, request):
+        if not request.GET and request.session.get("tg_main_query"):
+            from django.shortcuts import redirect as _redirect
+            return _redirect(f"{request.path}?{request.session['tg_main_query']}")
+        if request.GET:
+            request.session["tg_main_query"] = request.GET.urlencode()
         semester, section, week = _selection(request)
         sems = list(accessible_semesters(request.user))
         sem_groups = [
@@ -193,6 +198,12 @@ class OJTView(RoleRequiredMixin, View):
     def get(self, request):
         from academics.models import Semester
 
+        if not request.GET and request.session.get("tg_ojt_query"):
+            from django.shortcuts import redirect as _redirect
+            return _redirect(f"{request.path}?{request.session['tg_ojt_query']}")
+        if request.GET:
+            request.session["tg_ojt_query"] = request.GET.urlencode()
+
         ojt_sems = list(
             Semester.objects.filter(is_active=True).select_related("batch").order_by("number", "label")
         )
@@ -246,6 +257,12 @@ class OJTGridPartialView(RoleRequiredMixin, View):
     def get(self, request):
         from academics.models import Semester
 
+        if not request.GET and request.session.get("tg_ojt_query"):
+            from django.shortcuts import redirect as _redirect
+            return _redirect(f"{request.path}?{request.session['tg_ojt_query']}")
+        if request.GET:
+            request.session["tg_ojt_query"] = request.GET.urlencode()
+
         ojt_sems = list(
             Semester.objects.filter(is_active=True).select_related("batch").order_by("number", "label")
         )
@@ -277,6 +294,11 @@ class WeekGridPartialView(RoleRequiredMixin, View):
     allowed_roles = ALL_ROLES
 
     def get(self, request):
+        if not request.GET and request.session.get("tg_main_query"):
+            from django.shortcuts import redirect as _redirect
+            return _redirect(f"{request.path}?{request.session['tg_main_query']}")
+        if request.GET:
+            request.session["tg_main_query"] = request.GET.urlencode()
         semester, section, week = _selection(request)
         return render(
             request,
@@ -1432,8 +1454,7 @@ class RollbackView(RoleRequiredMixin, View):
             )
             messages.success(
                 request,
-                f"Rolled back {semester.label} to state before: {info['label']} "
-                f"({info['restored_slots']} slots restored).",
+                f"↩ Undid: {info['label']} ({semester.label}) — {info['restored_slots']} slots restored.",
             )
         except ScheduleOperationError as exc:
             messages.warning(request, str(exc))
@@ -1462,8 +1483,7 @@ class RedoView(RoleRequiredMixin, View):
             )
             messages.success(
                 request,
-                f"Redid change on {semester.label}: {info['label']} "
-                f"({info['restored_slots']} slots restored).",
+                f"↪ Redid: {info['label']} ({semester.label}) — {info['restored_slots']} slots restored.",
             )
         except ScheduleOperationError as exc:
             messages.warning(request, str(exc))
