@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Rollback History · TimeGrid{% endblock %}
+{% block content %}
+  <div class="mb-5 flex flex-wrap items-end justify-between gap-4 border-b-2 border-[#0a0a0a] pb-4">
+    <div>
+      <div class="inline-block bg-[#facc15] px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#0a0a0a]">
+        Time Machine · Undo Snapshots
+      </div>
+      <h1 class="mt-1.5 font-display text-3xl font-bold tracking-tight text-[#0a0a0a]">Rollback History</h1>
+      <p class="mt-0.5 text-xs text-zinc-500">
+        Every timetable change automatically saves a snapshot (last 15 per semester). Click <strong>Restore</strong> to revert to that exact previous state.
+      </p>
+    </div>
+
+    <form method="get" class="flex items-center gap-2 text-xs">
+      <select name="semester" onchange="this.form.submit()" class="border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 font-medium">
+        {% for sem in semesters %}
+          <option value="{{ sem.pk }}" {% if semester and sem.pk == semester.pk %}selected{% endif %}>{{ sem.label }} ({{ sem.batch.code }})</option>
+        {% endfor %}
+      </select>
+      <a href="{% url 'scheduling:calendar' %}{% if semester %}?semester={{ semester.pk }}{% endif %}"
+         class="border-2 border-[#0a0a0a] bg-white px-3 py-1.5 font-bold text-[#0a0a0a] hover:bg-zinc-100">
+        &larr; Timetable
+      </a>
+    </form>
+  </div>
+
+  <div class="overflow-x-auto border-2 border-[#0a0a0a] bg-white">
+    <table class="w-full border-collapse text-left text-xs">
+      <thead>
+        <tr class="border-b-2 border-[#0a0a0a] bg-[#0a0a0a] text-[10px] font-bold uppercase tracking-wider text-[#facc15]">
+          <th class="px-4 py-2.5">Saved At (IST)</th>
+          <th class="px-4 py-2.5">State Before Action</th>
+          <th class="px-4 py-2.5">Saved By</th>
+          <th class="px-4 py-2.5 text-right">Slots</th>
+          <th class="px-4 py-2.5 text-right">Action</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-zinc-200">
+        {% for snap in snapshots %}
+          <tr class="hover:bg-[#fefce8]">
+            <td class="tabular px-4 py-2.5 font-medium text-zinc-700">{{ snap.created_at|date:"d M Y, H:i:s" }}</td>
+            <td class="px-4 py-2.5 font-semibold text-[#0a0a0a]">
+              {{ snap.payload.label|default:snap.snapshot_type }}
+              {% if forloop.first %}
+                <span class="ml-1.5 bg-[#facc15] px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#0a0a0a]">Latest</span>
+              {% endif %}
+            </td>
+            <td class="px-4 py-2.5 text-zinc-600">{{ snap.created_by|default:"system" }}</td>
+            <td class="tabular px-4 py-2.5 text-right font-mono">{{ snap.payload.slots|length }}</td>
+            <td class="px-4 py-2.5 text-right whitespace-nowrap">
+              <form method="post" action="{% url 'scheduling:rollback' %}" class="inline" onsubmit="return confirm('Restore timetable back to this state?');">
+                {% csrf_token %}
+                <input type="hidden" name="semester" value="{{ semester.pk }}" />
+                <input type="hidden" name="snapshot_id" value="{{ snap.pk }}" />
+                <input type="hidden" name="next" value="{% url 'scheduling:history' %}?semester={{ semester.pk }}" />
+                <button type="submit" class="bg-[#0a0a0a] px-3 py-1 text-[11px] font-bold text-[#facc15] transition hover:bg-[#facc15] hover:text-[#0a0a0a]">
+                  &#8617; Restore
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="5" class="px-4 py-8 text-center text-zinc-500">
+              No undo snapshots saved for this semester yet. As soon as you edit, move, free, or add a session, a restore point is saved automatically.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

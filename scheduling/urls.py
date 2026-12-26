@@ -24,7 +24,9 @@ from .views import (
     PreviewReprojectionView,
     PullForwardView,
     ResolveLeaveView,
+    RollbackView,
     SlotPanelView,
+    SnapshotHistoryView,
     UpdateEventView,
     WeekCalendarView,
     WeekGridPartialView,
@@ -58,5 +60,7 @@ urlpatterns = [
     path("setup/generate/", SetupGenerateBaselineView.as_view(), name="setup-generate"),
     path("setup/<slug:tab_key>/save/", SetupSaveView.as_view(), name="setup-save"),
     path("setup/<slug:tab_key>/<int:pk>/delete/", SetupDeleteView.as_view(), name="setup-delete"),
+    path("rollback/", RollbackView.as_view(), name="rollback"),
+    path("history/", SnapshotHistoryView.as_view(), name="history"),
     path("export/<slug:kind>.<slug:fmt>", ExportView.as_view(), name="export"),
 ]

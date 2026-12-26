@@ -32,6 +32,10 @@ from operations.services import (
     resolve_slot_leave,
     update_event_override,
 )
+from operations.services.rollback import (
+    capture_undo_snapshot,
+    rollback_semester_to_snapshot,
+)
 from scheduling.models import FacultyMapping, ScheduleSlot
 from scheduling.services.exports import build_csv_response, build_pdf_response, progress_rows, timetable_rows
 
@@ -399,6 +403,15 @@ class SlotPanelView(RoleRequiredMixin, View):
         return _panel(request, _load_slot(request, pk))
 
 
+def _safe_snapshot(semester, actor, label: str) -> None:
+    if semester is None:
+        return
+    try:
+        capture_undo_snapshot(semester, actor=actor, label=label)
+    except Exception:
+        pass
+
+
 class ResolveLeaveView(RoleRequiredMixin, View):
     allowed_roles = OPS_ROLES
 
@@ -411,6 +424,7 @@ class ResolveLeaveView(RoleRequiredMixin, View):
             secondary = get_object_or_404(Mentor, pk=request.POST["secondary_mentor_id"])
         if request.POST.get("host_slot_id"):
             host = get_object_or_404(ScheduleSlot, pk=request.POST["host_slot_id"])
+        _safe_snapshot(slot.semester, request.user, f"Leave resolution ({mode}) on {slot.date}")
         try:
             result = resolve_slot_leave(
                 slot,
@@ -441,6 +455,7 @@ class EditSlotView(RoleRequiredMixin, View):
             mentor = get_object_or_404(Mentor, pk=request.POST["assigned_mentor_id"])
         if request.POST.get("room_id"):
             room = get_object_or_404(Room, pk=request.POST["room_id"])
+        _safe_snapshot(slot.semester, request.user, f"Manual edit on {slot.date}")
         try:
             edit_slot_manually(
                 slot,
@@ -478,6 +493,7 @@ class MarkSlotFreeView(RoleRequiredMixin, View):
 
     def post(self, request, pk):
         slot = _load_slot(request, pk)
+        _safe_snapshot(slot.semester, request.user, f"Mark free on {slot.date}")
         try:
             mark_slot_free(slot, actor=request.user, reason=request.POST.get("reason", ""))
         except PermissionDenied:
@@ -499,6 +515,7 @@ class PullForwardView(RoleRequiredMixin, View):
         slot = _load_slot(request, pk)
         raw_subj = request.POST.get("subject_id") or ""
         subject_id = int(raw_subj) if raw_subj.isdigit() else None
+        _safe_snapshot(slot.semester, request.user, f"Pull lecture forward into {slot.date}")
         try:
             _src, tgt = pull_next_lecture_into_free_slot(slot, actor=request.user, subject_id=subject_id)
         except PermissionDenied:
@@ -572,6 +589,7 @@ class MoveSlotView(RoleRequiredMixin, View):
                 src_w=src.duration_weight,
                 tgt_w=tgt.duration_weight,
             )
+        _safe_snapshot(src.semester, request.user, f"Drag & drop move from {src.date}")
         try:
             move_or_swap_slot(src, tgt, actor=request.user, require_free_target=True)
         except PermissionDenied:
@@ -622,6 +640,7 @@ class MoveSlotToWindowView(RoleRequiredMixin, View):
                 src_w=src.duration_weight,
                 tgt_w=bell.slot_weight,
             )
+        _safe_snapshot(src.semester, request.user, f"Move from {src.date} to {raw_date}")
         try:
             _src, tgt = move_slot_to_window(
                 src,
@@ -885,7 +904,9 @@ class InsertEventView(RoleRequiredMixin, View):
         try:
             result = None
             alerts: list[str] = []
+            ev_title = request.POST.get("title", "").strip()
             for _sem_id, (sem_obj, sem_secs) in by_sem.items():
+                _safe_snapshot(sem_obj, request.user, f"Insert event '{ev_title}' on {target}")
                 res = insert_recurring_event_override(
                     semester=sem_obj,
                     title=request.POST.get("title", "").strip(),
@@ -981,6 +1002,7 @@ class UpdateEventView(RoleRequiredMixin, View):
             if slot_pk and slot_pk.isdigit() and ScheduleSlot.objects.filter(pk=int(slot_pk)).exists():
                 return _panel(request, _load_slot(request, int(slot_pk)), error=f"Invalid date/time: {exc}")
             return HttpResponseForbidden(f"Invalid date/time: {exc}")
+        _safe_snapshot(event.semester, request.user, f"Update event '{event.title}'")
         try:
             update_event_override(
                 event,
@@ -1069,6 +1091,7 @@ class ConfirmReprojectionView(RoleRequiredMixin, View):
         if resolve_semester(request.user, pending.semester_id) is None:
             return HttpResponseForbidden("403 Forbidden: insufficient permissions.")
         semester, section, week = _selection(request)
+        _safe_snapshot(pending.semester, request.user, f"Bulk holiday shift ({pending.trigger_type})")
         try:
             pending = confirm_bulk_reprojection(pending, actor=request.user)
         except PermissionDenied:
@@ -1186,6 +1209,68 @@ class ConfirmCoPrimaryView(RoleRequiredMixin, View):
             return redirect(f"{reverse('scheduling:coprimary', args=[mapping.pk])}?week={week.isoformat()}")
         messages.success(request, "Weekly co-primary split confirmed.")
         return redirect(f"{reverse('scheduling:coprimary', args=[mapping.pk])}?week={week.isoformat()}")
+
+
+class RollbackView(RoleRequiredMixin, View):
+    allowed_roles = OPS_ROLES
+
+    def post(self, request):
+        from django.shortcuts import redirect as _redirect
+        from django.urls import reverse as _reverse
+
+        raw_sem = request.POST.get("semester") or ""
+        semester = resolve_semester(request.user, raw_sem) if raw_sem else None
+        if semester is None:
+            messages.error(request, "No semester selected to rollback.")
+            return _redirect(request.POST.get("next") or _reverse("scheduling:calendar"))
+        raw_snap = request.POST.get("snapshot_id") or ""
+        snap_id = int(raw_snap) if raw_snap.isdigit() else None
+        try:
+            info = rollback_semester_to_snapshot(
+                semester=semester,
+                actor=request.user,
+                snapshot_id=snap_id,
+            )
+            messages.success(
+                request,
+                f"Rolled back {semester.label} to state before: {info['label']} "
+                f"({info['restored_slots']} slots restored).",
+            )
+        except ScheduleOperationError as exc:
+            messages.warning(request, str(exc))
+        except Exception as exc:
+            messages.error(request, f"Rollback failed: {exc}")
+        next_url = request.POST.get("next") or request.META.get("HTTP_REFERER") or _reverse("scheduling:calendar")
+        return _redirect(next_url)
+
+
+class SnapshotHistoryView(RoleRequiredMixin, View):
+    allowed_roles = OPS_ROLES
+    template_name = "scheduling/history.html"
+
+    def get(self, request):
+        from scheduling.models import ScheduleSnapshot
+
+        semesters = list(Semester.objects.filter(is_active=True).select_related("batch").order_by("number", "label"))
+        semester = resolve_semester(request.user, _query_value(request, "semester")) or (semesters[0] if semesters else None)
+        snapshots = (
+            list(
+                ScheduleSnapshot.objects.filter(semester=semester, payload__kind="UNDO_FULL")
+                .select_related("created_by")
+                .order_by("-created_at", "-id")[:15]
+            )
+            if semester is not None
+            else []
+        )
+        return render(
+            request,
+            self.template_name,
+            {
+                "semesters": semesters,
+                "semester": semester,
+                "snapshots": snapshots,
+            },
+        )
 
 
 class ExportView(RoleRequiredMixin, View):

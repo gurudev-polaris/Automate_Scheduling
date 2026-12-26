@@ -411,6 +411,12 @@ class SetupGenerateBaselineView(RoleRequiredMixin, View):
 
         semester = get_object_or_404(Semester, pk=sem_id)
         try:
+            from operations.services.rollback import capture_undo_snapshot
+            if replace_existing:
+                capture_undo_snapshot(semester, actor=request.user, label="Before Generate Baseline (replace future)")
+        except Exception:
+            pass
+        try:
             res = generate_baseline_schedule(
                 semester,
                 actor=request.user,
