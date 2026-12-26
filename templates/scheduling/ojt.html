@@ -51,6 +51,14 @@
               &#8617; Undo
             </button>
           </form>
+          <form method="post" action="{% url 'scheduling:redo' %}" class="inline">
+            {% csrf_token %}
+            <input type="hidden" name="semester" value="{{ grid.semester.pk }}" />
+            <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+            <button type="submit" class="border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-bold text-[#0a0a0a] transition hover:bg-[#facc15]" title="Re-apply the last undone change">
+              &#8618; Redo
+            </button>
+          </form>
           <a href="{% url 'scheduling:history' %}?semester={{ grid.semester.pk }}"
              class="border-2 border-[#0a0a0a] bg-[#0a0a0a] px-2.5 py-1.5 text-xs font-bold text-[#facc15] transition hover:bg-zinc-800" title="View rollback snapshots">
             History

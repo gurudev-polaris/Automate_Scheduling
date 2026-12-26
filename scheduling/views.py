@@ -34,6 +34,7 @@ from operations.services import (
 )
 from operations.services.rollback import (
     capture_undo_snapshot,
+    redo_semester_snapshot,
     rollback_semester_to_snapshot,
 )
 from scheduling.models import FacultyMapping, ScheduleSlot
@@ -1241,6 +1242,36 @@ class RollbackView(RoleRequiredMixin, View):
             messages.warning(request, str(exc))
         except Exception as exc:
             messages.error(request, f"Rollback failed: {exc}")
+        next_url = request.POST.get("next") or request.META.get("HTTP_REFERER") or _reverse("scheduling:calendar")
+        return _redirect(next_url)
+
+
+class RedoView(RoleRequiredMixin, View):
+    allowed_roles = OPS_ROLES
+
+    def post(self, request):
+        from django.shortcuts import redirect as _redirect
+        from django.urls import reverse as _reverse
+
+        raw_sem = request.POST.get("semester") or ""
+        semester = resolve_semester(request.user, raw_sem) if raw_sem else None
+        if semester is None:
+            messages.error(request, "No semester selected to redo.")
+            return _redirect(request.POST.get("next") or _reverse("scheduling:calendar"))
+        try:
+            info = redo_semester_snapshot(
+                semester=semester,
+                actor=request.user,
+            )
+            messages.success(
+                request,
+                f"Redid change on {semester.label}: {info['label']} "
+                f"({info['restored_slots']} slots restored).",
+            )
+        except ScheduleOperationError as exc:
+            messages.warning(request, str(exc))
+        except Exception as exc:
+            messages.error(request, f"Redo failed: {exc}")
         next_url = request.POST.get("next") or request.META.get("HTTP_REFERER") or _reverse("scheduling:calendar")
         return _redirect(next_url)
 
