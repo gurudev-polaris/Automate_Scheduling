@@ -1249,6 +1249,7 @@ class SnapshotHistoryView(RoleRequiredMixin, View):
     template_name = "scheduling/history.html"
 
     def get(self, request):
+        from academics.models import Semester
         from scheduling.models import ScheduleSnapshot
 
         semesters = list(Semester.objects.filter(is_active=True).select_related("batch").order_by("number", "label"))
