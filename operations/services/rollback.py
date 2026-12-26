@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from django.db import transaction
 
-from academics.models import AcademicCalendar, Semester
+from academics.models import AcademicCalendar, Holiday, Semester
 from accounts.models import User
 from accounts.permissions import require_service_role
 from operations.services.guards import ScheduleOperationError
@@ -124,11 +124,24 @@ def capture_undo_snapshot(
             "is_delivered",
         )
     )
-    cal = AcademicCalendar.objects.filter(semester=semester).only("end_date").first()
+    cal = AcademicCalendar.objects.filter(semester=semester).only("id", "end_date").first()
+    holidays_payload = (
+        [
+            {
+                "date": h["date"].isoformat(),
+                "name": h["name"],
+                "holiday_type": h["holiday_type"],
+            }
+            for h in Holiday.objects.filter(calendar=cal).values("date", "name", "holiday_type")
+        ]
+        if cal
+        else None
+    )
     payload = {
         "kind": kind,
         "label": label,
         "calendar_end_date": cal.end_date.isoformat() if cal else None,
+        "holidays": holidays_payload,
         "slots": slots_payload,
         "allocations": [
             {
@@ -245,13 +258,26 @@ def _apply_snapshot_payload(semester: Semester, data: dict) -> tuple[int, int]:
     if alloc_objs:
         SlotTopicAllocation.objects.bulk_create(alloc_objs, batch_size=500)
 
-    # Restore calendar end_date if previously extended
-    saved_end = data.get("calendar_end_date")
-    if saved_end:
-        cal = AcademicCalendar.objects.filter(semester=semester).first()
-        if cal and cal.end_date.isoformat() != saved_end:
+    # Restore calendar end_date and holidays if saved in this snapshot
+    cal = AcademicCalendar.objects.filter(semester=semester).first()
+    if cal:
+        saved_end = data.get("calendar_end_date")
+        if saved_end and cal.end_date.isoformat() != saved_end:
             cal.end_date = date.fromisoformat(saved_end)
             cal.save(update_fields=["end_date"])
+        if data.get("holidays") is not None:
+            Holiday.objects.filter(calendar=cal).delete()
+            Holiday.objects.bulk_create(
+                [
+                    Holiday(
+                        calendar=cal,
+                        date=date.fromisoformat(h["date"]),
+                        name=h["name"],
+                        holiday_type=h["holiday_type"],
+                    )
+                    for h in data["holidays"]
+                ]
+            )
 
     return len(old_to_new), len(alloc_objs)
 
