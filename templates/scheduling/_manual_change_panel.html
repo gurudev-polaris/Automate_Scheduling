@@ -1,11 +1,11 @@
-<details class="group py-2.5">
-  <summary class="flex cursor-pointer list-none items-center gap-1.5 text-[11px] font-medium text-[#0a0a0a] select-none hover:text-zinc-600 [&::-webkit-details-marker]:hidden">
-    <span class="inline-block text-[10px] text-zinc-400 transition-transform duration-150 group-open:rotate-90">&#9656;</span>
+<details class="group border-t-2 border-[#0a0a0a] pt-2.5">
+  <summary class="flex cursor-pointer list-none items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#0a0a0a] select-none hover:text-zinc-600 [&::-webkit-details-marker]:hidden">
+    <span class="inline-block text-[11px] leading-none transition-transform duration-150 group-open:rotate-90">&#9656;</span>
     <span>Manual Changes</span>
   </summary>
 
   <form x-data="{ eventType: 'GUEST_LECTURE', strategy: 'SHIFT_TO_DATE' }"
-        class="mt-2.5 space-y-2 pl-3.5"
+        class="mt-2.5 space-y-1.5"
         hx-post="{% url 'scheduling:insert-event' %}"
         hx-target="#drawer"
         hx-swap="innerHTML">
@@ -82,7 +82,7 @@
       </label>
     </div>
 
-    <button type="submit" class="w-full rounded bg-[#0a0a0a] px-2.5 py-2 text-[11px] font-medium text-white transition hover:bg-zinc-800">
+    <button type="submit" class="w-full bg-[#facc15] px-2.5 py-2 text-[11px] font-bold text-[#0a0a0a] transition hover:bg-[#eab308]">
       Apply Manual Change &rarr;
     </button>
   </form>
