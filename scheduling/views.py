@@ -797,6 +797,94 @@ class InsertEventView(RoleRequiredMixin, View):
             ).exclude(status__in=[ScheduleSlot.Status.CANCELLED_BY_EVENT, ScheduleSlot.Status.FREE]).exists()
             if not has_overlap:
                 displacement_strategy = "AUTO_FIRST_OPEN"
+
+        # Warn with confirmation modal if SHIFT_TO_DATE moves a displaced session into a different duration slot
+        if (
+            displacement_strategy == "SHIFT_TO_DATE"
+            and move_to_date is not None
+            and request.POST.get("confirm_mismatch") != "1"
+        ):
+            from academics.models import AcademicCalendar, BellSlot
+
+            for _sem_id, (sem_obj, sem_secs) in by_sem.items():
+                cal = AcademicCalendar.objects.filter(semester=sem_obj).first()
+                if cal is None:
+                    continue
+                class_bells = list(
+                    BellSlot.objects.filter(calendar=cal, slot_type=BellSlot.SlotType.CLASS).order_by(
+                        "start_minute", "slot_index"
+                    )
+                )
+                if not class_bells:
+                    continue
+                tgt_bell = None
+                if move_to_start_minute is not None:
+                    tgt_bell = next(
+                        (b for b in class_bells if b.start_minute <= move_to_start_minute < b.end_minute),
+                        None,
+                    )
+                displaced = list(
+                    ScheduleSlot.objects.filter(
+                        section__in=sem_secs,
+                        date=target,
+                        start_minute__lt=end_minute,
+                        end_minute__gt=start_minute,
+                        subject__isnull=False,
+                    )
+                    .exclude(status__in=[ScheduleSlot.Status.CANCELLED_BY_EVENT, ScheduleSlot.Status.FREE])
+                    .order_by("start_minute", "section__code")
+                )
+                for ds in displaced:
+                    dest_b = tgt_bell or next(
+                        (b for b in class_bells if b.start_minute == ds.start_minute),
+                        class_bells[0],
+                    )
+                    if ds.duration_weight != dest_b.slot_weight:
+                        src_w, tgt_w = ds.duration_weight, dest_b.slot_weight
+                        if tgt_w < src_w:
+                            diff = src_w - tgt_w
+                            is_shorter = True
+                            delta_label = f"−{diff:.2f} Shorter"
+                            msg = (
+                                f"Displaced session {ds.subject.code if ds.subject_id else 'class'} "
+                                f"will be reduced by {diff:.2f} ({src_w:.2f} → {tgt_w:.2f}) "
+                                f"when moved to {move_to_date.strftime('%a %d %b')} "
+                                f"({dest_b.start_time.strftime('%H:%M')}–{dest_b.end_time.strftime('%H:%M')})."
+                            )
+                        else:
+                            diff = tgt_w - src_w
+                            is_shorter = False
+                            delta_label = f"+{diff:.2f} Longer"
+                            msg = (
+                                f"Displaced session {ds.subject.code if ds.subject_id else 'class'} "
+                                f"will be increased by {diff:.2f} ({src_w:.2f} → {tgt_w:.2f}) "
+                                f"when moved to {move_to_date.strftime('%a %d %b')} "
+                                f"({dest_b.start_time.strftime('%H:%M')}–{dest_b.end_time.strftime('%H:%M')})."
+                            )
+                        hidden_pairs = [
+                            (k, v)
+                            for k in request.POST.keys()
+                            if k not in {"csrfmiddlewaretoken", "confirm_mismatch"}
+                            for v in request.POST.getlist(k)
+                        ]
+                        hidden_pairs.append(("confirm_mismatch", "1"))
+                        return render(
+                            request,
+                            "scheduling/_event_result.html",
+                            {
+                                "confirm_move": {
+                                    "message": msg,
+                                    "src_w": f"{src_w:.2f}",
+                                    "tgt_w": f"{tgt_w:.2f}",
+                                    "delta_label": delta_label,
+                                    "is_shorter": is_shorter,
+                                    "post_url": request.path,
+                                    "hidden_pairs": hidden_pairs,
+                                },
+                                "selection": _hidden(request, semester, section, week),
+                            },
+                        )
+
         try:
             result = None
             alerts: list[str] = []
