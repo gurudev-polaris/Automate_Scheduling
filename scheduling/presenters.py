@@ -377,7 +377,7 @@ def ojt_grid_context(*, user, semester, start_week=None, view_mode: str = "3week
         else:
             center = week_start_monday(start_week or calendar.start_date)
             first_monday = center - timedelta(days=7)
-            last_monday = center + timedelta(days=7)
+            last_monday = center + timedelta(days=14)
         holiday_map = {
             row.date: row.name
             for row in Holiday.objects.filter(
