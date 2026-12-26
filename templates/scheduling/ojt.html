@@ -33,14 +33,16 @@
           <button class="bg-[#0a0a0a] px-3.5 py-1.5 text-xs font-bold text-[#facc15] hover:bg-zinc-800" type="submit">Go</button>
         </form>
 
-        <div class="inline-flex border-2 border-[#0a0a0a] bg-white text-xs font-semibold">
-          <a class="px-3 py-1.5 transition {% if grid.view_mode == 'all' %}bg-[#facc15] text-[#0a0a0a]{% else %}text-zinc-700 hover:bg-zinc-100{% endif %}"
-             href="?semester={{ grid.semester.pk }}&week={{ selection.week }}&view=all">All Weeks</a>
-          <a class="border-l-2 border-[#0a0a0a] px-3 py-1.5 transition {% if grid.view_mode == '3weeks' %}bg-[#facc15] text-[#0a0a0a]{% else %}text-zinc-700 hover:bg-zinc-100{% endif %}"
-             href="?semester={{ grid.semester.pk }}&week={{ selection.week }}&view=3weeks">3 Weeks</a>
-          <a class="border-l-2 border-[#0a0a0a] px-3 py-1.5 transition {% if grid.view_mode == 'matrix' %}bg-[#facc15] text-[#0a0a0a]{% else %}text-zinc-700 hover:bg-zinc-100{% endif %}"
-             href="?semester={{ grid.semester.pk }}&week={{ selection.week }}&view=matrix">Single Week</a>
-        </div>
+        <select aria-label="View Mode"
+                class="border-2 border-[#0a0a0a] bg-[#facc15] px-2.5 py-1.5 text-xs font-bold text-[#0a0a0a] focus:outline-none"
+                onchange="window.location.href = this.value">
+          <option value="?semester={{ grid.semester.pk }}&week={{ selection.week }}&view=all"
+                  {% if grid.view_mode == 'all' %}selected{% endif %}>All Weeks</option>
+          <option value="?semester={{ grid.semester.pk }}&week={{ selection.week }}&view=3weeks"
+                  {% if grid.view_mode == '3weeks' %}selected{% endif %}>3 Weeks</option>
+          <option value="?semester={{ grid.semester.pk }}&week={{ selection.week }}&view=matrix"
+                  {% if grid.view_mode == 'matrix' %}selected{% endif %}>Single Week</option>
+        </select>
 
         {% if can_operate %}
           <form method="post" action="{% url 'scheduling:rollback' %}" class="inline" onsubmit="return confirm('Rollback {{ grid.semester.label }} to the previous saved state?');">
