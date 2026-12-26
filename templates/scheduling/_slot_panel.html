@@ -271,7 +271,7 @@
           Pull Next Lecture Forward
         </button>
       </form>
-      <form x-data="{ eventType: 'INDUSTRY_SESSION' }"
+      <form x-data="{ eventType: 'GUEST_LECTURE' }"
             class="space-y-1.5 border-t-2 border-[#0a0a0a] pt-3"
             hx-post="{% url 'scheduling:insert-event' %}"
             hx-target="#drawer"
@@ -294,7 +294,6 @@
         <select x-model="eventType"
                 class="w-full border-2 border-zinc-300 bg-white px-2 py-1.5 text-[11px] font-semibold focus:border-[#0a0a0a] focus:outline-none"
                 name="event_type">
-          <option value="INDUSTRY_SESSION">Industry session</option>
           <option value="GUEST_LECTURE">Guest lecture</option>
           <option value="COLLEGE_EVENT">College event</option>
           <option value="REGULAR_CLASS">Regular class</option>
@@ -361,7 +360,6 @@
       <input class="w-full border-2 border-zinc-300 px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none"
              name="title" value="{{ slot.event_override.title }}" placeholder="Event title" required />
       <select class="w-full border-2 border-zinc-300 bg-white px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none" name="event_type">
-        <option value="INDUSTRY_SESSION" {% if slot.event_override.event_type == "INDUSTRY_SESSION" %}selected{% endif %}>Industry session</option>
         <option value="GUEST_LECTURE" {% if slot.event_override.event_type == "GUEST_LECTURE" %}selected{% endif %}>Guest lecture</option>
         <option value="COLLEGE_EVENT" {% if slot.event_override.event_type == "COLLEGE_EVENT" %}selected{% endif %}>College event</option>
         <option value="REGULAR_CLASS" {% if slot.event_override.event_type == "REGULAR_CLASS" %}selected{% endif %}>Regular class</option>
