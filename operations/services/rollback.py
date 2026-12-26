@@ -60,7 +60,59 @@ def capture_undo_snapshot(
     if kind == "UNDO_FULL" and clear_redo:
         ScheduleSnapshot.objects.filter(semester=semester, payload__kind="REDO_FULL").delete()
 
-    slots = list(ScheduleSlot.objects.filter(semester=semester).order_by("id"))
+    slots_qs = (
+        ScheduleSlot.objects.filter(semester=semester)
+        .order_by("id")
+        .values(
+            "id",
+            "date",
+            "bell_slot_id",
+            "slot_index",
+            "start_time",
+            "end_time",
+            "start_minute",
+            "end_minute",
+            "duration_weight",
+            "section_id",
+            "subject_id",
+            "faculty_mapping_id",
+            "assigned_mentor_id",
+            "mentor_assignment_role",
+            "room_id",
+            "status",
+            "event_override_id",
+            "cancelled_by_event_id",
+            "merged_into_slot_id",
+            "sync_batch_id",
+            "notes",
+        )
+    )
+    slots_payload = [
+        {
+            "old_id": s["id"],
+            "date": s["date"].isoformat(),
+            "bell_slot_id": s["bell_slot_id"],
+            "slot_index": s["slot_index"],
+            "start_time": s["start_time"].strftime("%H:%M:%S"),
+            "end_time": s["end_time"].strftime("%H:%M:%S"),
+            "start_minute": s["start_minute"],
+            "end_minute": s["end_minute"],
+            "duration_weight": str(s["duration_weight"]),
+            "section_id": s["section_id"],
+            "subject_id": s["subject_id"],
+            "faculty_mapping_id": s["faculty_mapping_id"],
+            "assigned_mentor_id": s["assigned_mentor_id"],
+            "mentor_assignment_role": s["mentor_assignment_role"],
+            "room_id": s["room_id"],
+            "status": s["status"],
+            "event_override_id": s["event_override_id"],
+            "cancelled_by_event_id": s["cancelled_by_event_id"],
+            "merged_into_old_id": s["merged_into_slot_id"],
+            "sync_batch_id": str(s["sync_batch_id"]) if s["sync_batch_id"] else None,
+            "notes": s["notes"] or "",
+        }
+        for s in slots_qs
+    ]
     allocs = list(
         SlotTopicAllocation.objects.filter(schedule_slot__semester=semester).values(
             "schedule_slot_id",
@@ -72,12 +124,12 @@ def capture_undo_snapshot(
             "is_delivered",
         )
     )
-    cal = AcademicCalendar.objects.filter(semester=semester).first()
+    cal = AcademicCalendar.objects.filter(semester=semester).only("end_date").first()
     payload = {
         "kind": kind,
         "label": label,
         "calendar_end_date": cal.end_date.isoformat() if cal else None,
-        "slots": [_slot_to_dict(s) for s in slots],
+        "slots": slots_payload,
         "allocations": [
             {
                 "old_slot_id": a["schedule_slot_id"],

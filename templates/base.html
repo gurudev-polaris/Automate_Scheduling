@@ -160,9 +160,15 @@
     }
     function tgDrop(ev, targetSlotId, semesterId, sectionId, weekVal, viewMode) {
       ev.preventDefault();
-      ev.currentTarget.classList.remove("drag-over");
+      const targetEl = ev.currentTarget;
+      targetEl.classList.remove("drag-over");
       const srcId = ev.dataTransfer.getData("text/plain") || window.tgDraggedSlotId;
       if (!srcId || srcId === String(targetSlotId)) return;
+      targetEl.style.opacity = "0.55";
+      const drawer = document.getElementById("drawer");
+      if (drawer) {
+        drawer.innerHTML = '<div class="border-l-4 border-[#facc15] bg-[#0a0a0a] px-3 py-2 text-xs font-bold text-[#facc15]">Swapping sessions…</div>';
+      }
       const body = new URLSearchParams({
         target_slot_id: String(targetSlotId),
         semester: semesterId || "",
@@ -179,8 +185,8 @@
         },
         body: body.toString(),
       }).then(async (resp) => {
+        targetEl.style.opacity = "";
         const html = await resp.text();
-        const drawer = document.getElementById("drawer");
         if (drawer) {
           drawer.innerHTML = html;
           if (window.htmx) window.htmx.process(drawer);
@@ -194,6 +200,8 @@
           }
           oob.remove();
         }
+      }).catch(() => {
+        targetEl.style.opacity = "";
       });
     }
     function tgDropToWindow(ev, targetSectionId, targetDate, bellSlotId, semesterId, viewSectionId, weekVal, viewMode) {

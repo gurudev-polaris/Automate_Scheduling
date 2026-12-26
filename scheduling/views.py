@@ -710,17 +710,17 @@ class MoveSlotView(RoleRequiredMixin, View):
             f"Move {src_label} (Sec {src.section.code}): {src.date.strftime('%d %b')} {src.start_time:%H:%M} → {tgt.date.strftime('%d %b')} {tgt.start_time:%H:%M}",
         )
         try:
-            move_or_swap_slot(src, tgt, actor=request.user, require_free_target=False)
+            _src_after, tgt_after = move_or_swap_slot(src, tgt, actor=request.user, require_free_target=False)
         except PermissionDenied:
             return HttpResponseForbidden("403 Forbidden: insufficient permissions.")
         except ConflictError as exc:
-            return _panel(request, _load_slot(request, pk), error=str(exc))
+            return _panel(request, src, error=str(exc))
         except ScheduleOperationError as exc:
-            return _panel(request, _load_slot(request, pk), error=str(exc))
+            return _panel(request, src, error=str(exc))
         return _panel(
             request,
-            _load_slot(request, tgt.pk),
-            notice="Schedule adjusted (drag-and-drop saved).",
+            tgt_after,
+            notice="Sessions swapped." if tgt.status != ScheduleSlot.Status.FREE else "Schedule adjusted.",
             refresh=True,
         )
 
