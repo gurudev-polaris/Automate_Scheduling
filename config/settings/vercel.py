@@ -27,6 +27,16 @@ for _env_key in ("VERCEL_URL", "VERCEL_PROJECT_PRODUCTION_URL", "VERCEL_BRANCH_U
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 
+# Serve Django Admin / DRF static assets directly via WhiteNoise on @vercel/python
+# (without requiring a separate collectstatic build step).
+STATIC_URL = "/static/"
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    *[m for m in MIDDLEWARE if m != "django.middleware.security.SecurityMiddleware"],  # noqa: F405
+]
+WHITENOISE_USE_FINDERS = True
+
 _DATABASE_URL = os.environ.get("DATABASE_URL", "").strip().strip('"').strip("'")
 if _DATABASE_URL:
     from urllib.parse import parse_qsl, unquote, urlparse

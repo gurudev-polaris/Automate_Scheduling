@@ -5,3 +5,4 @@ django-htmx>=1.21
 reportlab>=4.0
 psycopg[binary]>=3.2
 dj-database-url>=2.2
+whitenoise>=6.8
