@@ -204,6 +204,13 @@
                               <div class="flex min-h-[38px] items-center justify-center bg-rose-50 px-2 py-1 text-center text-[10px] font-medium text-rose-700">
                                 Holiday · {{ hname }}
                               </div>
+                            {% elif day in w.free_days %}
+                              <a href="{% url 'scheduling:ojt' %}?semester={{ grid.semester.pk }}&week={{ w.week_start|date:'Y-m-d' }}&view=matrix"
+                                 class="flex min-h-[38px] w-full flex-col items-center justify-center gap-0.5 border border-dashed border-emerald-400 bg-emerald-50/70 px-2 py-1 text-center transition hover:bg-emerald-100"
+                                 title="OJT 4 PM – 6 PM is free on {{ day|date:'D, d M Y' }}">
+                                <span class="text-[10.5px] font-bold text-emerald-800">FREE</span>
+                                <span class="text-[9px] font-medium text-emerald-700">4 PM – 6 PM (Open)</span>
+                              </a>
                             {% else %}
                               <a href="{% url 'scheduling:ojt' %}?semester={{ grid.semester.pk }}&week={{ w.week_start|date:'Y-m-d' }}&view=matrix"
                                  class="flex min-h-[38px] w-full flex-col items-center justify-center gap-0.5 bg-[#fef9c3]/60 px-2 py-1 text-center transition hover:bg-[#facc15]"
@@ -362,6 +369,13 @@
                     <div class="flex min-h-[42px] items-center justify-center bg-rose-50 px-2 py-1.5 text-center text-[10px] font-medium text-rose-700">
                       Holiday · {{ hname }}
                     </div>
+                  {% elif day in grid.free_days %}
+                    <a href="{% url 'scheduling:ojt' %}?semester={{ grid.semester.pk }}&week={{ grid.week_start|date:'Y-m-d' }}&view=matrix"
+                       class="flex min-h-[42px] w-full flex-col items-center justify-center gap-0.5 border border-dashed border-emerald-400 bg-emerald-50/70 px-2 py-1.5 text-center transition hover:bg-emerald-100"
+                       title="OJT 4 PM – 6 PM is free on {{ day|date:'D, d M Y' }}">
+                      <span class="text-[11px] font-bold text-emerald-800">FREE</span>
+                      <span class="text-[9.5px] font-medium text-emerald-700">4 PM – 6 PM (Open)</span>
+                    </a>
                   {% else %}
                     <a href="{% url 'scheduling:ojt' %}?semester={{ grid.semester.pk }}&week={{ grid.week_start|date:'Y-m-d' }}&view=matrix"
                        class="flex min-h-[42px] w-full flex-col items-center justify-center gap-0.5 bg-[#fef9c3]/60 px-2 py-1.5 text-center transition hover:bg-[#facc15]"
@@ -505,6 +519,13 @@
                     <div class="flex min-h-[48px] items-center justify-center bg-rose-50 px-2 py-1.5 text-center text-[10.5px] font-medium text-rose-700">
                       Holiday · {{ hname }}
                     </div>
+                  {% elif day in grid.free_days %}
+                    <a href="{% url 'scheduling:ojt' %}?semester={{ grid.semester.pk }}&week={{ grid.week_start|date:'Y-m-d' }}&view=matrix"
+                       class="flex min-h-[48px] w-full flex-col items-center justify-center gap-0.5 border border-dashed border-emerald-400 bg-emerald-50/70 px-2 py-1.5 text-center transition hover:bg-emerald-100"
+                       title="OJT 4 PM – 6 PM is free on {{ day|date:'D, d M Y' }}">
+                      <span class="text-xs font-bold text-emerald-800">FREE</span>
+                      <span class="text-[10px] font-medium text-emerald-700">4 PM – 6 PM (Open)</span>
+                    </a>
                   {% else %}
                     <a href="{% url 'scheduling:ojt' %}?semester={{ grid.semester.pk }}&week={{ grid.week_start|date:'Y-m-d' }}&view=matrix"
                        class="flex min-h-[48px] w-full flex-col items-center justify-center gap-0.5 bg-[#fef9c3]/60 px-2 py-1.5 text-center transition hover:bg-[#facc15]"

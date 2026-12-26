@@ -62,11 +62,14 @@ def week_grid_context(*, user, semester, section, week_start, view_mode: str | N
 
     by_cell: dict[tuple, list] = defaultdict(list)
     by_matrix_cell: dict[tuple, list] = defaultdict(list)
+    active_days: set = set()
     for slot in slots:
         if slot.status == ScheduleSlot.Status.CANCELLED_BY_EVENT:
             continue
         by_cell[(slot.date, slot.bell_slot_id)].append(slot)
         by_matrix_cell[(slot.date, slot.section_id, slot.bell_slot_id)].append(slot)
+        if slot.status != ScheduleSlot.Status.FREE:
+            active_days.add(slot.date)
 
     rows = []
     for bell in bells:
@@ -118,6 +121,10 @@ def week_grid_context(*, user, semester, section, week_start, view_mode: str | N
         "next_week": days[0].fromordinal(days[0].toordinal() + 7),
         "days": days,
         "holiday_map": holiday_map,
+        "free_days": {
+            d for d in days
+            if d.weekday() in working and d not in holiday_map and d not in active_days
+        },
         "rows": rows,
         "matrix_colspan": max(1, len(days) * max(1, len(sections))),
         "subject_legend": sorted(legend_map.values(), key=lambda x: x["code"]),
@@ -186,6 +193,7 @@ def all_weeks_context(*, user, semester, section=None, start_week=None, num_week
     by_matrix_cell: dict[tuple, list] = defaultdict(list)
     week_slot_counts: dict = defaultdict(int)
     week_active_counts: dict = defaultdict(int)
+    week_active_days: dict = defaultdict(set)
     legend_map: dict[str, dict] = {}
     for slot in slots:
         if slot.status == ScheduleSlot.Status.CANCELLED_BY_EVENT:
@@ -195,6 +203,7 @@ def all_weeks_context(*, user, semester, section=None, start_week=None, num_week
         week_slot_counts[wk] += 1
         if slot.status != ScheduleSlot.Status.FREE:
             week_active_counts[wk] += 1
+            week_active_days[wk].add(slot.date)
         if slot.assigned_mentor_id and slot.assigned_mentor_id not in legend_map:
             legend_map[slot.assigned_mentor_id] = {
                 "code": slot.assigned_mentor.full_name,
@@ -252,6 +261,10 @@ def all_weeks_context(*, user, semester, section=None, start_week=None, num_week
                     "week_end": week_end,
                     "days": days,
                     "holiday_map": w_holidays,
+                    "free_days": {
+                        d for d in days
+                        if d.weekday() in working and d not in w_holidays and d not in week_active_days[cur]
+                    },
                     "rows": rows,
                     "slot_count": w_count,
                     "active_count": w_active,
