@@ -1,19 +1,19 @@
 {% load scheduling_extras %}
-<div id="week-grid" class="overflow-x-auto border-2 border-[#0a0a0a] bg-white">
-  <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#0a0a0a] bg-[#0a0a0a] px-4 py-2.5 text-xs text-white">
+<div id="week-grid" class="overflow-x-auto border-2 border-indigo-950 bg-white">
+  <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-indigo-950 bg-indigo-950 px-4 py-2.5 text-xs text-white">
     <div class="flex flex-wrap items-center gap-2.5">
-      <span class="font-display text-sm font-bold tracking-tight text-[#facc15]">{{ grid.semester.label }} ({{ grid.semester.batch.code }}) · OJT (A1–A5)</span>
-      <span class="text-zinc-600">|</span>
-      <span class="tabular text-zinc-200">{{ grid.week_start|date:"d M" }} – {{ grid.week_end|date:"d M Y" }}</span>
-      <span class="bg-[#facc15] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#0a0a0a]">{{ grid.weeks|length }} week(s) · {{ grid.slot_count }} slots</span>
+      <span class="font-display text-sm font-bold tracking-tight text-sky-300">{{ grid.semester.label }} ({{ grid.semester.batch.code }}) · OJT (A1–A5)</span>
+      <span class="text-indigo-400">|</span>
+      <span class="tabular text-indigo-100">{{ grid.week_start|date:"d M" }} – {{ grid.week_end|date:"d M Y" }}</span>
+      <span class="bg-sky-400 px-1.5 py-0.5 text-[10px] font-bold uppercase text-indigo-950">{{ grid.weeks|length }} week(s) · {{ grid.slot_count }} slots</span>
     </div>
 
     <div class="flex items-center gap-1.5">
       {% if grid.view_mode != "all" %}
-        <a class="cursor-pointer border border-zinc-700 px-2.5 py-1 font-medium text-zinc-200 transition hover:border-[#facc15] hover:text-[#facc15]"
+        <a class="cursor-pointer border border-indigo-700 px-2.5 py-1 font-medium text-indigo-100 transition hover:border-sky-300 hover:text-sky-300"
            hx-get="{% url 'scheduling:ojt-grid' %}?semester={{ grid.semester.pk }}&week={{ grid.prev_week|date:'Y-m-d' }}&view={{ grid.view_mode }}"
            hx-target="#week-grid" hx-swap="outerHTML" hx-push-url="true">&larr; Prev</a>
-        <a class="cursor-pointer border border-zinc-700 px-2.5 py-1 font-medium text-zinc-200 transition hover:border-[#facc15] hover:text-[#facc15]"
+        <a class="cursor-pointer border border-indigo-700 px-2.5 py-1 font-medium text-indigo-100 transition hover:border-sky-300 hover:text-sky-300"
            hx-get="{% url 'scheduling:ojt-grid' %}?semester={{ grid.semester.pk }}&week={{ grid.next_week|date:'Y-m-d' }}&view={{ grid.view_mode }}"
            hx-target="#week-grid" hx-swap="outerHTML" hx-push-url="true">Next &rarr;</a>
       {% endif %}
@@ -21,38 +21,38 @@
   </div>
 
   {% if not grid.sections %}
-    <div class="p-8 text-center text-xs text-zinc-600">
-      <p class="font-display text-sm font-bold text-[#0a0a0a]">No OJT sections configured for {{ grid.semester.label }} yet.</p>
+    <div class="p-8 text-center text-xs text-indigo-900/80">
+      <p class="font-display text-sm font-bold text-indigo-950">No OJT sections configured for {{ grid.semester.label }} yet.</p>
       <p class="mt-1">Add OJT sections (<code>A1–A5</code>, type <code>OJT</code>) in Setup to display the 4:00–6:00 PM schedule for this semester.</p>
       {% if grid.can_operate %}
         <a href="{% url 'scheduling:setup' %}?tab=sections"
-           class="mt-3 inline-block bg-[#0a0a0a] px-3.5 py-1.5 text-xs font-bold text-[#facc15] hover:bg-zinc-800">
+           class="mt-3 inline-block bg-indigo-950 px-3.5 py-1.5 text-xs font-bold text-sky-300 hover:bg-indigo-900">
           + Add OJT Sections in Setup &rarr;
         </a>
       {% endif %}
     </div>
   {% else %}
-  <div class="divide-y-4 divide-[#0a0a0a]">
+  <div class="divide-y-4 divide-indigo-950">
     {% for w in grid.weeks %}
       <section id="ojt-week-{{ w.week_number }}" class="scroll-mt-14">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 bg-[#1c1c1e] px-3 py-1.5 text-[11px] text-white">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-800 bg-indigo-900 px-3 py-1.5 text-[11px] text-white">
           <div class="flex items-center gap-2">
-            <span class="bg-[#facc15] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#0a0a0a]">Week {{ w.week_number }}</span>
+            <span class="bg-sky-400 px-1.5 py-0.5 text-[10px] font-bold uppercase text-indigo-950">Week {{ w.week_number }}</span>
             <span class="tabular font-semibold">{{ w.week_start|date:"d M" }} – {{ w.week_end|date:"d M Y" }}</span>
           </div>
-          <span class="text-[10px] text-zinc-300">{{ w.slot_count }} OJT slot(s)</span>
+          <span class="text-[10px] text-indigo-200">{{ w.slot_count }} OJT slot(s)</span>
         </div>
 
         <div class="overflow-x-auto">
           <table class="w-full border-collapse text-[11px] leading-tight">
             <thead>
-              <tr class="bg-[#1c1c1e] text-white">
-                <th rowspan="3" class="sticky left-0 z-20 w-24 border-b-2 border-r-2 border-[#0a0a0a] bg-[#0a0a0a] px-2 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-[#facc15] shadow-[2px_0_0_#0a0a0a]">
-                  Time<br /><span class="font-normal text-zinc-400">IST</span>
+              <tr class="bg-indigo-900 text-white">
+                <th rowspan="3" class="sticky left-0 z-20 w-24 border-b-2 border-r-2 border-indigo-950 bg-indigo-950 px-2 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-sky-300 shadow-[2px_0_0_#1e1b4b]">
+                  Time<br /><span class="font-normal text-indigo-300">IST</span>
                 </th>
                 {% for dh in w.day_headers %}
                   <th colspan="{{ grid.sections|length }}"
-                      class="border-b border-l-2 border-l-[#0a0a0a] border-b-zinc-700 px-2 py-1.5 text-center font-display text-[11px] font-semibold {% if dh.holiday_name %}bg-rose-700 text-white{% else %}bg-[#1c1c1e] text-[#facc15]{% endif %}">
+                      class="border-b border-l-2 border-l-indigo-950 border-b-indigo-800 px-2 py-1.5 text-center font-display text-[11px] font-semibold {% if dh.holiday_name %}bg-rose-700 text-white{% else %}bg-indigo-900 text-sky-200{% endif %}">
                     <div>{{ dh.day|date:"D, M j" }}{% if dh.holiday_name %} · {{ dh.holiday_name }}{% endif %}</div>
                     {% if not dh.holiday_name %}
                       <div class="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-white">{{ dh.track }}</div>
@@ -60,19 +60,19 @@
                   </th>
                 {% endfor %}
               </tr>
-              <tr class="bg-[#fef9c3] text-[10px] font-bold text-[#0a0a0a]">
+              <tr class="bg-sky-100 text-[10px] font-bold text-indigo-950">
                 {% for dh in w.day_headers %}
                   {% for sec in grid.sections %}
-                    <th class="min-w-[6.75rem] border-b border-r border-amber-200 px-1 py-0.5 text-center {% if forloop.first %}border-l-2 border-l-[#0a0a0a]{% endif %}">
-                      {{ sec.code }} <span class="font-normal text-zinc-600">({{ sec.strength }})</span>
+                    <th class="min-w-[6.75rem] border-b border-r border-sky-200 px-1 py-0.5 text-center {% if forloop.first %}border-l-2 border-l-indigo-950{% endif %}">
+                      {{ sec.code }} <span class="font-normal text-indigo-700">({{ sec.strength }})</span>
                     </th>
                   {% endfor %}
                 {% endfor %}
               </tr>
-              <tr class="bg-white text-[10px] font-medium text-zinc-500">
+              <tr class="bg-white text-[10px] font-medium text-indigo-700/70">
                 {% for dh in w.day_headers %}
                   {% for sec in grid.sections %}
-                    <th class="border-b-2 border-r border-zinc-200 border-b-[#0a0a0a] px-1 py-0.5 text-center font-mono {% if forloop.first %}border-l-2 border-l-[#0a0a0a]{% endif %}">
+                    <th class="border-b-2 border-r border-indigo-100 border-b-indigo-950 px-1 py-0.5 text-center font-mono {% if forloop.first %}border-l-2 border-l-indigo-950{% endif %}">
                       {% if sec.default_room %}{{ sec.default_room.code }}{% else %}—{% endif %}
                     </th>
                   {% endfor %}
@@ -82,12 +82,12 @@
             <tbody>
               {% for row in w.rows %}
                 <tr>
-                  <th class="sticky left-0 z-10 tabular border-b border-r-2 border-zinc-200 border-r-[#0a0a0a] bg-zinc-50 px-2 py-2 text-left align-middle shadow-[2px_0_0_#0a0a0a]">
-                    <div class="text-[11px] font-semibold text-zinc-900">{{ row.bell.start_time|time:"g:i A" }}</div>
-                    <div class="text-[9.5px] font-normal text-zinc-400">{{ row.bell.end_time|time:"g:i A" }}</div>
+                  <th class="sticky left-0 z-10 tabular border-b border-r-2 border-indigo-200 border-r-indigo-950 bg-indigo-50 px-2 py-2 text-left align-middle shadow-[2px_0_0_#1e1b4b]">
+                    <div class="text-[11px] font-semibold text-indigo-950">{{ row.bell.start_time|time:"g:i A" }}</div>
+                    <div class="text-[9.5px] font-normal text-indigo-500">{{ row.bell.end_time|time:"g:i A" }}</div>
                   </th>
                   {% for cell in row.matrix_cells %}
-                    <td class="border-b border-r border-zinc-200 p-0 align-top {% if cell.day_start %}border-l-2 border-l-[#0a0a0a]{% endif %} {% if cell.closed %}bg-zinc-100{% else %}bg-white{% endif %}">
+                    <td class="border-b border-r border-indigo-100 p-0 align-top {% if cell.day_start %}border-l-2 border-l-indigo-950{% endif %} {% if cell.closed %}bg-zinc-100{% else %}bg-white{% endif %}">
                       {% if cell.closed and cell.holiday_name %}
                         <div class="flex min-h-[64px] flex-col items-center justify-center bg-rose-50 px-1 text-center text-[9.5px] font-bold text-rose-700">
                           <span>HOLIDAY</span>
@@ -108,7 +108,7 @@
                         <div class="flex min-h-[64px] w-full flex-col">
                           {% for slot in cell.slots %}
                             <button type="button"
-                                    class="flex flex-1 min-h-[64px] w-full flex-col items-center justify-center px-1.5 py-1.5 text-center transition focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#0a0a0a] {% if slot.status == 'EVENT' %}border-l-4 border-[#facc15] bg-[#0a0a0a] text-[#facc15]{% else %}{{ slot|subject_block_class }}{% endif %}"
+                                    class="flex flex-1 min-h-[64px] w-full flex-col items-center justify-center px-1.5 py-1.5 text-center transition focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-950 {% if slot.status == 'EVENT' %}border-l-4 border-sky-400 bg-indigo-950 text-sky-200{% elif slot.status == 'FREE' %}{{ slot|subject_block_class }}{% elif slot.status == 'MERGED' %}bg-purple-100 text-purple-950 border-l-4 border-purple-700{% else %}bg-indigo-50 text-indigo-950 border-l-4 border-indigo-600 hover:bg-indigo-100{% endif %}"
                                     hx-get="{% url 'scheduling:slot-panel' slot.pk %}?semester={{ grid.semester.pk }}&week={{ selection.week }}&view={{ grid.view_mode }}"
                                     hx-target="#drawer"
                                     hx-swap="innerHTML">
@@ -138,12 +138,12 @@
   {% endif %}
 
   {% if grid.subject_legend %}
-    <div class="flex flex-wrap items-center gap-3 border-t-2 border-[#0a0a0a] bg-zinc-50 px-4 py-2 text-[11px] text-zinc-700">
-      <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Primary Mentors:</span>
+    <div class="flex flex-wrap items-center gap-3 border-t-2 border-indigo-950 bg-indigo-50/60 px-4 py-2 text-[11px] text-indigo-900">
+      <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-700">Primary Mentors:</span>
       {% for item in grid.subject_legend %}
         <span class="inline-flex items-center gap-1.5">
-          <span class="h-3 w-3.5 border border-black/20 {{ item.sample|subject_block_class }}"></span>
-          <strong class="font-semibold text-[#0a0a0a]">{{ item.code }}</strong>
+          <span class="h-3 w-3.5 border border-indigo-600 bg-indigo-50"></span>
+          <strong class="font-semibold text-indigo-950">{{ item.code }}</strong>
         </span>
       {% endfor %}
     </div>
