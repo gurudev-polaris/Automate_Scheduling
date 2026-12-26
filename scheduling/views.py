@@ -175,12 +175,26 @@ class WeekCalendarView(RoleRequiredMixin, View):
                         "reason": entry.reason or "Session moved beyond semester end date.",
                     }
                 )
+        from scheduling.models import SemesterSubject
+
+        semester_subjects = (
+            list(
+                SemesterSubject.objects.filter(semester=semester)
+                .select_related("subject")
+                .order_by("subject__code")
+            )
+            if semester is not None
+            else []
+        )
+        mentors = list(Mentor.objects.filter(is_active=True).order_by("full_name"))
         return render(
             request,
             self.template_name,
             {
                 "semesters": sems,
                 "sem_groups": sem_groups,
+                "semester_subjects": semester_subjects,
+                "mentors": mentors,
                 "week_options": semester_week_options(semester) if semester else [],
                 "extension_alerts": extension_alerts,
                 "grid": _grid(request, semester, section, week),
@@ -232,12 +246,26 @@ class OJTView(RoleRequiredMixin, View):
             for sem in ojt_sems
         ]
         ojt_groups = [g for g in ojt_groups if g["sections"]]
+        from scheduling.models import SemesterSubject
+
+        semester_subjects = (
+            list(
+                SemesterSubject.objects.filter(semester=semester)
+                .select_related("subject")
+                .order_by("subject__code")
+            )
+            if semester is not None
+            else []
+        )
+        mentors = list(Mentor.objects.filter(is_active=True).order_by("full_name"))
         return render(
             request,
             self.template_name,
             {
                 "ojt_semesters": ojt_sems,
                 "ojt_groups": ojt_groups,
+                "semester_subjects": semester_subjects,
+                "mentors": mentors,
                 "grid": grid,
                 "week_options": semester_week_options(semester) if semester else [],
                 "selection": {
@@ -1025,111 +1053,117 @@ class InsertEventView(RoleRequiredMixin, View):
                             },
                         )
 
-        # Fast-path: scheduling a Regular Class with a specific subject (+ mentor) onto a free slot
+        # Fast-path: scheduling a Regular Class with a specific subject (+ mentor) onto a free slot.
+        # If the target slot is already occupied, fall through to the normal displacement flow below.
         raw_subj_id = (request.POST.get("subject_id") or "").strip()
+        regular_subj_title = ""
         if (request.POST.get("event_type") or "") == "REGULAR_CLASS" and raw_subj_id.isdigit():
             from academics.models import BellSlot
             from curriculum.models import Subject
             from operations.audit import record_audit_log
 
             subj_obj = get_object_or_404(Subject, pk=int(raw_subj_id))
-            target_sec = next(iter(by_sem.values()))[1][0]
-            cal = target_sec.semester.calendar
-            bell = BellSlot.objects.filter(
-                calendar=cal,
-                slot_type=BellSlot.SlotType.CLASS,
+            regular_subj_title = subj_obj.code
+            sec_ids_check = [s.pk for _sem, secs in by_sem.values() for s in secs]
+            is_occupied_now = ScheduleSlot.objects.filter(
+                section_id__in=sec_ids_check,
+                date=target,
                 start_minute__lt=end_minute,
                 end_minute__gt=start_minute,
-            ).order_by("start_minute").first()
-            if bell is None:
-                return _event_error(request, semester, section, week, "No matching CLASS bell slot for that window.")
+            ).exclude(status__in=[ScheduleSlot.Status.CANCELLED_BY_EVENT, ScheduleSlot.Status.FREE]).exists()
+            if not is_occupied_now and len(sec_ids_check) == 1:
+                target_sec = next(iter(by_sem.values()))[1][0]
+                cal = target_sec.semester.calendar
+                bell = BellSlot.objects.filter(
+                    calendar=cal,
+                    slot_type=BellSlot.SlotType.CLASS,
+                    start_minute__lt=end_minute,
+                    end_minute__gt=start_minute,
+                ).order_by("start_minute").first()
+                if bell is None:
+                    return _event_error(request, semester, section, week, "No matching CLASS bell slot for that window.")
 
-            fm = FacultyMapping.objects.filter(section=target_sec, subject=subj_obj).select_related("primary_mentor").first()
-            chosen_mentor = speaker or (fm.primary_mentor if fm and fm.primary_mentor_id else None)
-            _safe_snapshot(target_sec.semester, request.user, f"Schedule {subj_obj.code} (Sec {target_sec.code}) on {target}")
-            try:
-                existing_slot = ScheduleSlot.objects.filter(
-                    section=target_sec, date=target, bell_slot=bell
-                ).first()
-                if existing_slot is not None and existing_slot.status != ScheduleSlot.Status.FREE:
-                    return _event_error(
-                        request, semester, section, week,
-                        f"Slot on {target} ({bell.start_time:%H:%M}–{bell.end_time:%H:%M}) is already occupied. Mark it Free first.",
-                    )
-                if existing_slot is not None:
-                    slot_obj = existing_slot
-                    slot_obj.subject = subj_obj
-                    slot_obj.faculty_mapping = fm
-                    slot_obj.assigned_mentor = chosen_mentor
-                    slot_obj.mentor_assignment_role = (
-                        ScheduleSlot.AssignmentRole.PRIMARY if chosen_mentor else ScheduleSlot.AssignmentRole.NONE
-                    )
-                    slot_obj.room = room or target_sec.default_room
-                    slot_obj.event_override = None
-                    slot_obj.status = ScheduleSlot.Status.PLANNED
-                    slot_obj.notes = request.POST.get("title", "").strip() or f"Regular class: {subj_obj.code}"
-                    slot_obj.version += 1
-                    slot_obj.save()
-                else:
-                    slot_obj = ScheduleSlot.objects.create(
-                        semester=target_sec.semester,
-                        section=target_sec,
-                        date=target,
-                        bell_slot=bell,
-                        slot_index=bell.slot_index,
-                        start_time=bell.start_time,
-                        end_time=bell.end_time,
-                        start_minute=bell.start_minute,
-                        end_minute=bell.end_minute,
-                        duration_weight=bell.slot_weight,
-                        subject=subj_obj,
-                        faculty_mapping=fm,
-                        assigned_mentor=chosen_mentor,
-                        mentor_assignment_role=(
+                fm = FacultyMapping.objects.filter(section=target_sec, subject=subj_obj).select_related("primary_mentor").first()
+                chosen_mentor = speaker or (fm.primary_mentor if fm and fm.primary_mentor_id else None)
+                _safe_snapshot(target_sec.semester, request.user, f"Schedule {subj_obj.code} (Sec {target_sec.code}) on {target}")
+                try:
+                    existing_slot = ScheduleSlot.objects.filter(
+                        section=target_sec, date=target, bell_slot=bell
+                    ).first()
+                    if existing_slot is not None:
+                        slot_obj = existing_slot
+                        slot_obj.subject = subj_obj
+                        slot_obj.faculty_mapping = fm
+                        slot_obj.assigned_mentor = chosen_mentor
+                        slot_obj.mentor_assignment_role = (
                             ScheduleSlot.AssignmentRole.PRIMARY if chosen_mentor else ScheduleSlot.AssignmentRole.NONE
+                        )
+                        slot_obj.room = room or target_sec.default_room
+                        slot_obj.event_override = None
+                        slot_obj.status = ScheduleSlot.Status.PLANNED
+                        slot_obj.notes = request.POST.get("title", "").strip() or f"Regular class: {subj_obj.code}"
+                        slot_obj.version += 1
+                        slot_obj.save()
+                    else:
+                        slot_obj = ScheduleSlot.objects.create(
+                            semester=target_sec.semester,
+                            section=target_sec,
+                            date=target,
+                            bell_slot=bell,
+                            slot_index=bell.slot_index,
+                            start_time=bell.start_time,
+                            end_time=bell.end_time,
+                            start_minute=bell.start_minute,
+                            end_minute=bell.end_minute,
+                            duration_weight=bell.slot_weight,
+                            subject=subj_obj,
+                            faculty_mapping=fm,
+                            assigned_mentor=chosen_mentor,
+                            mentor_assignment_role=(
+                                ScheduleSlot.AssignmentRole.PRIMARY if chosen_mentor else ScheduleSlot.AssignmentRole.NONE
+                            ),
+                            room=room or target_sec.default_room,
+                            status=ScheduleSlot.Status.PLANNED,
+                            notes=request.POST.get("title", "").strip() or f"Regular class: {subj_obj.code}",
+                        )
+                    record_audit_log(
+                        actor=request.user,
+                        action="SCHEDULE_REGULAR_CLASS",
+                        entity_type="ScheduleSlot",
+                        entity_id=str(slot_obj.pk),
+                        old_value={"status": "FREE"},
+                        new_value={
+                            "subject": subj_obj.code,
+                            "section": target_sec.code,
+                            "mentor": chosen_mentor.full_name if chosen_mentor else None,
+                            "date": target.isoformat(),
+                            "time": f"{bell.start_time:%H:%M}–{bell.end_time:%H:%M}",
+                        },
+                        reason=(
+                            f"Scheduled regular class {subj_obj.code} (Sec {target_sec.code}) "
+                            f"with {chosen_mentor.full_name if chosen_mentor else 'TBD'} "
+                            f"on {target.strftime('%a %d %b')} {bell.start_time:%H:%M}–{bell.end_time:%H:%M}."
                         ),
-                        room=room or target_sec.default_room,
-                        status=ScheduleSlot.Status.PLANNED,
-                        notes=request.POST.get("title", "").strip() or f"Regular class: {subj_obj.code}",
                     )
-                record_audit_log(
-                    actor=request.user,
-                    action="SCHEDULE_REGULAR_CLASS",
-                    entity_type="ScheduleSlot",
-                    entity_id=str(slot_obj.pk),
-                    old_value={"status": "FREE"},
-                    new_value={
-                        "subject": subj_obj.code,
-                        "section": target_sec.code,
-                        "mentor": chosen_mentor.full_name if chosen_mentor else None,
-                        "date": target.isoformat(),
-                        "time": f"{bell.start_time:%H:%M}–{bell.end_time:%H:%M}",
-                    },
-                    reason=(
-                        f"Scheduled regular class {subj_obj.code} (Sec {target_sec.code}) "
-                        f"with {chosen_mentor.full_name if chosen_mentor else 'TBD'} "
-                        f"on {target.strftime('%a %d %b')} {bell.start_time:%H:%M}–{bell.end_time:%H:%M}."
-                    ),
-                )
-            except Exception as exc:
-                return _event_error(request, semester, section, week, f"Could not schedule regular class: {exc}")
+                except Exception as exc:
+                    return _event_error(request, semester, section, week, f"Could not schedule regular class: {exc}")
 
-            return _panel(
-                request,
-                _load_slot(request, slot_obj.pk),
-                notice=f"Scheduled {subj_obj.code} ({chosen_mentor.full_name if chosen_mentor else 'no mentor'}) on {target.strftime('%a %d %b')}.",
-                refresh=True,
-            )
+                return _panel(
+                    request,
+                    _load_slot(request, slot_obj.pk),
+                    notice=f"Scheduled {subj_obj.code} ({chosen_mentor.full_name if chosen_mentor else 'no mentor'}) on {target.strftime('%a %d %b')}.",
+                    refresh=True,
+                )
 
         try:
             result = None
             alerts: list[str] = []
-            ev_title = request.POST.get("title", "").strip()
+            ev_title = request.POST.get("title", "").strip() or regular_subj_title
             for _sem_id, (sem_obj, sem_secs) in by_sem.items():
                 _safe_snapshot(sem_obj, request.user, f"Insert event '{ev_title}' on {target}")
                 res = insert_recurring_event_override(
                     semester=sem_obj,
-                    title=request.POST.get("title", "").strip(),
+                    title=ev_title,
                     event_type=request.POST.get("event_type") or EventOverride.EventType.INDUSTRY_SESSION,
                     target_date=target,
                     start_minute=start_minute,

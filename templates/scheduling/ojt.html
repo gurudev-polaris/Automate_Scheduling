@@ -98,6 +98,7 @@
           <p class="mb-3 text-xs text-zinc-500">One-day session in the OJT window (4:00 PM – 6:00 PM IST) — choose where the existing OJT session goes, or let TimeGrid move it to the first open future slot.</p>
           <form id="ojt-event-override-form"
                 x-data="{
+                  eventType: 'GUEST_LECTURE',
                   strategy: 'SHIFT_TO_DATE',
                   targetScope: 'ALL_OJT',
                   hasConflict: false,
@@ -138,12 +139,37 @@
             <input type="hidden" name="view" value="{{ grid.view_mode }}" />
             <input type="hidden" name="recurrence_mode" value="NONE" />
             <input type="hidden" name="recurrence_count" value="1" />
-            <input class="border-2 border-zinc-300 px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none" name="title" placeholder="Session / Guest lecture title" required />
-            <select class="border-2 border-zinc-300 bg-white px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none" name="event_type">
+            <input x-show="eventType !== 'REGULAR_CLASS'"
+                   class="border-2 border-zinc-300 px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none"
+                   name="title" placeholder="Session / Guest lecture title" :required="eventType !== 'REGULAR_CLASS'" />
+            <select x-model="eventType"
+                    class="border-2 border-zinc-300 bg-white px-2.5 py-1.5 font-semibold focus:border-[#0a0a0a] focus:outline-none"
+                    name="event_type">
               <option value="GUEST_LECTURE">Guest lecture</option>
               <option value="COLLEGE_EVENT">College event</option>
               <option value="REGULAR_CLASS">Regular class</option>
             </select>
+
+            <div x-show="eventType === 'REGULAR_CLASS'" x-cloak class="grid gap-2 border-2 border-[#0a0a0a] bg-[#fef9c3]/40 p-2.5 sm:col-span-2 sm:grid-cols-2">
+              <label class="text-[11px] font-bold text-[#0a0a0a]">Subject ({{ grid.semester.label }})
+                <select name="subject_id" :required="eventType === 'REGULAR_CLASS'"
+                        class="mt-1 block w-full border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-medium text-[#0a0a0a]">
+                  <option value="">Select subject…</option>
+                  {% for ss in semester_subjects %}
+                    <option value="{{ ss.subject_id }}">{{ ss.subject.code }} — {{ ss.subject.name|truncatechars:28 }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+              <label class="text-[11px] font-bold text-[#0a0a0a]">Mentor (All Mentors)
+                <select name="speaker_mentor_id"
+                        class="mt-1 block w-full border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-medium text-[#0a0a0a]">
+                  <option value="">Use default mapped mentor</option>
+                  {% for m in mentors %}
+                    <option value="{{ m.pk }}">{{ m.full_name }} [{{ m.mentor_type }}]</option>
+                  {% endfor %}
+                </select>
+              </label>
+            </div>
 
             <div class="sm:col-span-2 border-2 border-[#0a0a0a] bg-[#f8f7f3] p-2.5">
               <label class="block text-[11px] font-bold text-[#0a0a0a]">Apply To (OJT Sections)
