@@ -52,17 +52,17 @@
       <div class="divide-y-4 divide-[#0a0a0a]">
         {% for w in grid.weeks %}
           <section id="week-{{ w.week_number }}" class="scroll-mt-14 {% if w.is_all_free_week %}ring-2 ring-inset ring-emerald-500{% endif %}">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-1.5 text-[11px] {% if w.is_all_free_week %}border-emerald-300 bg-emerald-100 text-emerald-950{% else %}border-slate-300 bg-slate-100 text-slate-900{% endif %}">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-1.5 text-[11px] {% if w.is_all_free_week %}border-emerald-700 bg-emerald-900 text-white{% else %}border-[#0a0a0a] bg-[#0a0a0a] text-white{% endif %}">
               <div class="flex items-center gap-2">
-                <span class="px-1.5 py-0.5 text-[10px] font-bold uppercase {% if w.is_all_free_week %}bg-emerald-600 text-white{% else %}bg-[#facc15] text-[#0a0a0a]{% endif %}">Week {{ w.week_number }}</span>
-                <span class="tabular font-semibold">{{ w.week_start|date:"d M" }} – {{ w.week_end|date:"d M Y" }}</span>
+                <span class="px-1.5 py-0.5 text-[10px] font-bold uppercase {% if w.is_all_free_week %}bg-emerald-400 text-emerald-950{% else %}bg-[#facc15] text-[#0a0a0a]{% endif %}">Week {{ w.week_number }}</span>
+                <span class="tabular font-semibold {% if not w.is_all_free_week %}text-[#facc15]{% endif %}">{{ w.week_start|date:"d M" }} – {{ w.week_end|date:"d M Y" }}</span>
                 {% if w.is_all_free_week %}
-                  <span class="bg-emerald-600/15 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wider text-emerald-800">All Free</span>
+                  <span class="bg-white/15 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wider text-emerald-200">All Free</span>
                 {% endif %}
               </div>
-              <span class="text-[10px] {% if w.is_all_free_week %}font-semibold text-emerald-800{% else %}text-slate-500{% endif %}">
+              <span class="text-[10px] {% if w.is_all_free_week %}font-semibold text-emerald-200{% else %}text-zinc-300{% endif %}">
                 {% if w.is_holiday_week %}
-                  <span class="font-semibold text-rose-700">{{ w.holiday_summary }}</span>
+                  <span class="font-semibold text-rose-300">{{ w.holiday_summary }}</span>
                 {% elif w.is_all_free_week %}
                   All slots free
                 {% else %}
