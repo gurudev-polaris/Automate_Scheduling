@@ -8,12 +8,18 @@
     .import-form select:focus, .import-form input:focus { border-color: #0a0a0a; outline: none; }
     .import-form input[type="checkbox"] { accent-color: #0a0a0a; }
   </style>
-  <div class="mb-5 border-b-2 border-[#0a0a0a] pb-4">
-    <div class="inline-block bg-[#facc15] px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#0a0a0a]">
-      Curriculum
+  <div class="mb-5 flex flex-wrap items-end justify-between gap-4 border-b-2 border-[#0a0a0a] pb-4">
+    <div>
+      <div class="inline-block bg-[#facc15] px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#0a0a0a]">
+        Curriculum
+      </div>
+      <h1 class="mt-1.5 font-display text-3xl font-bold tracking-tight text-[#0a0a0a]">Syllabus Import</h1>
+      <p class="mt-0.5 text-xs text-zinc-500">Upload hierarchical CSV or JSON files with fractional/integer slot weights (0.5, 1, 2). Saved imports appear immediately in <strong>Setup &rarr; Syllabi</strong>.</p>
     </div>
-    <h1 class="mt-1.5 font-display text-3xl font-bold tracking-tight text-[#0a0a0a]">Syllabus Import</h1>
-    <p class="mt-0.5 text-xs text-zinc-500">Upload hierarchical CSV or JSON files with fractional/integer slot weights (0.5, 1, 2).</p>
+    <a href="{% url 'scheduling:setup' %}?tab=syllabi"
+       class="bg-[#0a0a0a] px-3.5 py-2 text-xs font-bold text-[#facc15] hover:bg-zinc-800">
+      View in Setup &rarr; Syllabi
+    </a>
   </div>
 
   <div class="grid gap-4 lg:grid-cols-[26rem_minmax(0,1fr)]">
@@ -28,21 +34,32 @@
           </div>
         {% endfor %}
         <button class="w-full bg-[#facc15] px-4 py-2.5 text-xs font-bold text-[#0a0a0a] transition hover:bg-[#eab308]" type="submit">
-          Upload &amp; Validate &rarr;
+          Upload &amp; Save to Setup &rarr;
         </button>
       </form>
 
       {% if result %}
-        <div class="mt-4 border-l-4 p-3 text-xs {% if result.ok %}border-[#facc15] bg-[#0a0a0a] text-white{% else %}border-rose-600 bg-rose-50 text-rose-900{% endif %}">
-          <div class="font-bold uppercase {% if result.ok %}text-[#facc15]{% endif %}">{{ result.batch.status }}</div>
-          {% if result.ok %}
-            <p class="mt-1 text-zinc-200">Validated {{ result.modules|length }} module(s). Created {{ result.created_modules }} module(s), {{ result.created_sub_modules }} sub-module(s).</p>
-          {% else %}
+        {% if result.ok and result.batch.status == "VALIDATED" %}
+          <div class="mt-4 border-2 border-[#0a0a0a] bg-[#fef9c3] p-3 text-xs text-[#0a0a0a]">
+            <div class="font-bold uppercase">DRY RUN ONLY — NOT SAVED</div>
+            <p class="mt-1">Validated {{ result.modules|length }} module(s) with zero errors, but <strong>0 rows were written to the database</strong>. Uncheck <strong>"Validate only (dry run)"</strong> and click <strong>Upload &amp; Save to Setup</strong> to save them into Setup &rarr; Syllabi.</p>
+          </div>
+        {% elif result.ok %}
+          <div class="mt-4 border-l-4 border-[#facc15] bg-[#0a0a0a] p-3 text-xs text-white">
+            <div class="font-bold uppercase text-[#facc15]">SAVED ({{ result.batch.status }})</div>
+            <p class="mt-1 text-zinc-200">Saved {{ result.created_modules }} module(s) and {{ result.created_sub_modules }} sub-module(s) to the database.</p>
+            <a href="{% url 'scheduling:setup' %}?tab=syllabi" class="mt-2 inline-block font-bold text-[#facc15] underline">
+              Open Setup &rarr; Syllabi &rarr;
+            </a>
+          </div>
+        {% else %}
+          <div class="mt-4 border-l-4 border-rose-600 bg-rose-50 p-3 text-xs text-rose-900">
+            <div class="font-bold uppercase">{{ result.batch.status }}</div>
             <ul class="mt-1 list-disc pl-4">
               {% for err in result.errors %}<li>{{ err }}</li>{% endfor %}
             </ul>
-          {% endif %}
-        </div>
+          </div>
+        {% endif %}
       {% endif %}
     </section>
 
