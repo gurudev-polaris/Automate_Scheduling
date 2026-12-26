@@ -1386,13 +1386,19 @@ def _insert_event_auto_first_open(
         moved_ids: set[int] = set()
 
         def _find_first_open_slot(src: ScheduleSlot) -> tuple[date, BellSlot, ScheduleSlot | None]:
+            # Only consider bell slots matching the exact duration/weight of the displaced session
+            # so a 1.50 session never gets shrunk into a 1.00 slot; if none exist before end_date,
+            # scanning continues past end_date and auto-extends the semester with an ALERT warning.
+            matching_bells = [
+                b for b in all_class_bells if b.slot_weight == src.duration_weight
+            ] or all_class_bells
             # Scan future slots starting from target_date (strictly after src window) up to 120 working days ahead
             cur_d = target_date
             checked_days = 0
             while checked_days < 120:
                 if cur_d.weekday() in working and cur_d not in holiday_dates:
                     checked_days += 1
-                    for bell in all_class_bells:
+                    for bell in matching_bells:
                         if cur_d == target_date and bell.start_minute < end_minute:
                             continue
                         if (src.section_id, cur_d, bell.pk) in reserved_keys:
