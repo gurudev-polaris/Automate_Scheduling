@@ -128,6 +128,35 @@
     {% endif %}
   </dl>
 
+  {% if slot.status == "EVENT" and slot.event_override %}
+    <dl class="grid grid-cols-2 gap-1.5 border-2 border-[#0a0a0a] bg-[#f8f7f3] p-2.5 text-[11px]">
+      <div>
+        <dt class="text-[9.5px] font-bold uppercase tracking-wide text-zinc-500">Type</dt>
+        <dd class="font-semibold text-[#0a0a0a]">{{ slot.event_override.get_event_type_display }}</dd>
+      </div>
+      <div>
+        <dt class="text-[9.5px] font-bold uppercase tracking-wide text-zinc-500">Date</dt>
+        <dd class="tabular font-semibold text-[#0a0a0a]">{{ slot.date|date:"D d M Y" }}</dd>
+      </div>
+      <div class="col-span-2">
+        <dt class="text-[9.5px] font-bold uppercase tracking-wide text-zinc-500">Title</dt>
+        <dd class="font-semibold text-[#0a0a0a]">{{ slot.event_override.title }}</dd>
+      </div>
+      {% if slot.event_override.speaker_name %}
+        <div class="col-span-2">
+          <dt class="text-[9.5px] font-bold uppercase tracking-wide text-zinc-500">Speaker</dt>
+          <dd class="font-semibold text-[#0a0a0a]">{{ slot.event_override.speaker_name }}</dd>
+        </div>
+      {% endif %}
+      <div class="col-span-2">
+        <dt class="text-[9.5px] font-bold uppercase tracking-wide text-zinc-500">Sections</dt>
+        <dd class="font-semibold text-[#0a0a0a]">
+          {% for sec in slot.event_override.affected_sections.all %}Sec {{ sec.code }}{% if not forloop.last %}, {% endif %}{% empty %}Sec {{ slot.section.code }}{% endfor %}
+        </dd>
+      </div>
+    </dl>
+  {% endif %}
+
   {% if slot.status == "CANCELLED_BY_EVENT" or slot.status == "EVENT" %}
     {% with ev=slot.cancelled_by_event|default:slot.event_override %}
       {% if ev and ev.impact_summary.shifted_topics %}
