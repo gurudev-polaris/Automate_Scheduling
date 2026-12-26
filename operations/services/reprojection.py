@@ -1156,12 +1156,14 @@ def _insert_event_moving_to_date(
             src.version += 1
             src.save()
 
+            orig_notes = src.notes or ""
+            orig_mentor = src.assigned_mentor.full_name if src.assigned_mentor_id else ""
             if existing_free is not None:
                 dest_slot = existing_free
                 for fname, val in src_payload.items():
                     setattr(dest_slot, fname, val)
                 dest_slot.status = ScheduleSlot.Status.PLANNED
-                dest_slot.notes = f"Moved from {from_date_str} ({from_time_str})"
+                dest_slot.notes = orig_notes
                 dest_slot.version += 1
                 dest_slot.save()
             else:
@@ -1177,13 +1179,14 @@ def _insert_event_moving_to_date(
                     semester=semester,
                     section_id=src.section_id,
                     status=ScheduleSlot.Status.PLANNED,
-                    **{**src_payload, "notes": f"Moved from {from_date_str} ({from_time_str})"},
+                    **{**src_payload, "notes": orig_notes},
                 )
 
             if allocs:
                 SlotTopicAllocation.objects.filter(pk__in=[a.pk for a in allocs]).update(schedule_slot=dest_slot)
 
-            to_label = f"{move_to_date.strftime('%a %d %b %Y')} (P{tgt_bell.slot_index}, {tgt_bell.start_time.strftime('%H:%M')}–{tgt_bell.end_time.strftime('%H:%M')})"
+            to_time_str = f"{tgt_bell.start_time.strftime('%H:%M')}–{tgt_bell.end_time.strftime('%H:%M')}"
+            to_label = f"{move_to_date.strftime('%a %d %b %Y')} (P{tgt_bell.slot_index}, {to_time_str})"
             movements.append(
                 {
                     "section": sec_code,
@@ -1197,10 +1200,15 @@ def _insert_event_moving_to_date(
             shifted_topics.append(
                 {
                     "slot_id": dest_slot.pk,
+                    "from_date": from_date_str,
+                    "from_time": from_time_str,
                     "date": move_to_date.isoformat(),
+                    "to_date_label": move_to_date.strftime("%a %d %b"),
+                    "to_time": to_time_str,
                     "slot_index": tgt_bell.slot_index,
                     "section": sec_code,
                     "subject": subj_code,
+                    "mentor": orig_mentor,
                     "old_topics": [],
                     "new_topics": [],
                 }
@@ -1481,12 +1489,18 @@ def _insert_event_auto_first_open(
             moved_ids.add(src.pk)
 
             dest_status = ScheduleSlot.Status.EVENT if orig_status == ScheduleSlot.Status.EVENT else ScheduleSlot.Status.PLANNED
+            preserved_notes = (
+                (src.event_override.title if src.event_override_id else (src.notes or ""))
+                if orig_status == ScheduleSlot.Status.EVENT
+                else (src.notes or "")
+            )
+            orig_mentor = src.assigned_mentor.full_name if src.assigned_mentor_id else ""
             if existing_free is not None:
                 dest_slot = existing_free
                 for fname, val in src_payload.items():
                     setattr(dest_slot, fname, val)
                 dest_slot.status = dest_status
-                dest_slot.notes = f"Auto-moved from {from_date_str} ({from_time_str})"
+                dest_slot.notes = preserved_notes
                 dest_slot.version += 1
                 dest_slot.save()
             else:
@@ -1502,17 +1516,15 @@ def _insert_event_auto_first_open(
                     semester=semester,
                     section_id=src.section_id,
                     status=dest_status,
-                    notes=f"Auto-moved from {from_date_str} ({from_time_str})",
+                    notes=preserved_notes,
                     **src_payload,
                 )
 
             if allocs:
                 SlotTopicAllocation.objects.filter(pk__in=[a.pk for a in allocs]).update(schedule_slot=dest_slot)
 
-            to_label = (
-                f"{dest_date.strftime('%a %d %b %Y')} "
-                f"(P{dest_bell.slot_index}, {dest_bell.start_time.strftime('%H:%M')}–{dest_bell.end_time.strftime('%H:%M')})"
-            )
+            to_time_str = f"{dest_bell.start_time.strftime('%H:%M')}–{dest_bell.end_time.strftime('%H:%M')}"
+            to_label = f"{dest_date.strftime('%a %d %b %Y')} (P{dest_bell.slot_index}, {to_time_str})"
             movements.append(
                 {
                     "section": sec_code,
@@ -1526,10 +1538,15 @@ def _insert_event_auto_first_open(
             shifted_topics.append(
                 {
                     "slot_id": dest_slot.pk,
+                    "from_date": from_date_str,
+                    "from_time": from_time_str,
                     "date": dest_date.isoformat(),
+                    "to_date_label": dest_date.strftime("%a %d %b"),
+                    "to_time": to_time_str,
                     "slot_index": dest_bell.slot_index,
                     "section": sec_code,
                     "subject": subj_code,
+                    "mentor": orig_mentor,
                     "old_topics": [],
                     "new_topics": [],
                 }

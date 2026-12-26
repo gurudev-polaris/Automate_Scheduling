@@ -137,9 +137,17 @@
           </div>
           <ul class="divide-y divide-zinc-200 text-[11px]">
             {% for st in ev.impact_summary.shifted_topics|slice:":6" %}
-              <li class="px-2.5 py-1.5">
+              <li class="space-y-0.5 px-2.5 py-2">
                 <div class="font-bold text-[#0a0a0a]">
-                  {{ st.subject }} (Sec {{ st.section }}) &rarr; {{ st.date }} (P{{ st.slot_index }})
+                  {{ st.subject }} (Sec {{ st.section }}){% if st.mentor %} · <span class="font-medium text-zinc-600">{{ st.mentor }}</span>{% endif %}
+                </div>
+                {% if st.from_date %}
+                  <div class="tabular text-[10px] text-zinc-600">
+                    <span class="font-bold text-rose-700">From:</span> {{ st.from_date }}{% if st.from_time %} ({{ st.from_time }}){% endif %}
+                  </div>
+                {% endif %}
+                <div class="tabular text-[10px] text-zinc-800">
+                  <span class="font-bold text-emerald-700">To:</span> {% if st.to_date_label %}{{ st.to_date_label }}{% else %}{{ st.date }}{% endif %}{% if st.to_time %} ({{ st.to_time }}){% else %} (P{{ st.slot_index }}){% endif %}
                 </div>
                 {% if st.new_topics %}
                   <div class="truncate font-mono text-[10px] text-zinc-500">{{ st.new_topics|join:", " }}</div>
