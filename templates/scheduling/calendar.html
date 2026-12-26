@@ -82,6 +82,77 @@
              class="border-2 border-[#0a0a0a] bg-[#0a0a0a] px-2.5 py-1.5 text-xs font-bold text-[#facc15] transition hover:bg-zinc-800" title="View rollback snapshots">
             History
           </a>
+          <div x-data="{ open: false, startDate: '{% now 'Y-m-d' %}', endDate: '{% now 'Y-m-d' %}', markHoliday: false }" class="inline">
+            <button type="button" @click="open = true"
+                    class="border-2 border-[#0a0a0a] bg-[#facc15] px-2.5 py-1.5 text-xs font-bold text-[#0a0a0a] transition hover:bg-[#eab308]"
+                    title="Free 1 or more days and ripple-shift all future classes forward">
+              Shift Days / Exams
+            </button>
+            <template x-teleport="body">
+              <div x-show="open"
+                   x-transition.opacity.duration.150ms
+                   @keydown.escape.window="open = false"
+                   @click.self="open = false"
+                   class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4 backdrop-blur-[2px]">
+                <div x-show="open"
+                     x-transition:enter="transition ease-out duration-200"
+                     x-transition:enter-start="opacity-0 scale-95 translate-y-2"
+                     x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                     class="w-full max-w-md overflow-hidden border-4 border-[#0a0a0a] bg-white shadow-[8px_8px_0_#facc15]">
+                  <div class="flex items-center justify-between border-b-4 border-[#0a0a0a] bg-[#facc15] px-4 py-3 text-[#0a0a0a]">
+                    <div>
+                      <div class="text-[10px] font-black uppercase tracking-widest text-[#0a0a0a]/75">Ripple Day Shift</div>
+                      <div class="font-display text-sm font-bold">Free Days &amp; Shift Schedule Forward</div>
+                    </div>
+                    <button type="button" @click="open = false"
+                            class="flex h-7 w-7 items-center justify-center border-2 border-[#0a0a0a] bg-white text-base font-bold leading-none text-[#0a0a0a] hover:bg-[#0a0a0a] hover:text-[#facc15]">&times;</button>
+                  </div>
+                  <form method="post" action="{% url 'scheduling:shift-days' %}" class="space-y-3 p-5 text-xs text-[#0a0a0a]">
+                    {% csrf_token %}
+                    <input type="hidden" name="semester" value="{{ grid.semester.pk }}" />
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                    <p class="border-l-4 border-[#facc15] bg-[#fef9c3]/70 px-3 py-2 text-[11px] leading-relaxed">
+                      Every working day in the selected range (inclusive) becomes <strong>Free</strong>, and all classes from the start date onward ripple forward by that many working days (Main &amp; OJT together).
+                    </p>
+                    <div class="grid grid-cols-2 gap-2.5">
+                      <label class="block text-[10px] font-bold uppercase tracking-wide">From Date
+                        <input type="date" name="start_date" x-model="startDate" @change="if (endDate < startDate) endDate = startDate" required
+                               class="tabular mt-1 block w-full border-2 border-[#0a0a0a] bg-white px-2 py-1.5 text-xs font-medium" />
+                      </label>
+                      <label class="block text-[10px] font-bold uppercase tracking-wide">To Date (inclusive)
+                        <input type="date" name="end_date" x-model="endDate" :min="startDate" required
+                               class="tabular mt-1 block w-full border-2 border-[#0a0a0a] bg-white px-2 py-1.5 text-xs font-medium" />
+                      </label>
+                    </div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wide">Label / Reason (optional)
+                      <input type="text" name="label" placeholder="e.g. Mid-Sem Exams, Annual Fest"
+                             class="mt-1 block w-full border-2 border-zinc-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#0a0a0a] focus:outline-none" />
+                    </label>
+                    <div class="space-y-2 border border-zinc-200 bg-[#f8f7f3] p-2.5">
+                      <label class="flex cursor-pointer items-center gap-2 text-[11px] font-semibold">
+                        <input type="checkbox" name="mark_as_holiday" x-model="markHoliday" class="accent-[#0a0a0a]" />
+                        Also mark these dates as Holiday / Exam on calendar
+                      </label>
+                      <select x-show="markHoliday" x-cloak name="holiday_type"
+                              class="block w-full border-2 border-[#0a0a0a] bg-white px-2 py-1 text-[11px] font-medium">
+                        <option value="EXAM">Exam Day</option>
+                        <option value="COLLEGE">College Holiday</option>
+                        <option value="GAZETTED">Gazetted Holiday</option>
+                      </select>
+                    </div>
+                    <div class="flex items-center justify-end gap-2 border-t border-zinc-200 pt-3">
+                      <button type="button" @click="open = false"
+                              class="border-2 border-[#0a0a0a] bg-white px-4 py-1.5 font-bold hover:bg-zinc-100">Cancel</button>
+                      <button type="submit"
+                              class="border-2 border-[#0a0a0a] bg-[#0a0a0a] px-4 py-1.5 font-bold text-[#facc15] hover:bg-[#facc15] hover:text-[#0a0a0a]">
+                        Shift Schedule Forward &rarr;
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </template>
+          </div>
         {% endif %}
       </div>
     {% endif %}

@@ -1832,6 +1832,67 @@ def _parse_minute(value: str) -> int:
     return int(text)
 
 
+class ShiftDaysView(RoleRequiredMixin, View):
+    allowed_roles = OPS_ROLES
+
+    def post(self, request):
+        from operations.services.shift_days import shift_days_forward
+
+        semester_id = request.POST.get("semester")
+        next_url = request.POST.get("next") or reverse("scheduling:calendar")
+        if not semester_id:
+            messages.error(request, "No semester selected.")
+            return redirect(next_url)
+
+        semester = resolve_semester(request.user, semester_id)
+        if semester is None:
+            messages.error(request, "Semester not found or access denied.")
+            return redirect(next_url)
+
+        raw_start = (request.POST.get("start_date") or "").strip()
+        raw_end = (request.POST.get("end_date") or "").strip() or raw_start
+        label = (request.POST.get("label") or "").strip()
+        mark_as_holiday = request.POST.get("mark_as_holiday") == "on"
+        holiday_type = (request.POST.get("holiday_type") or "EXAM").strip()
+
+        try:
+            start_date = date.fromisoformat(raw_start)
+            end_date = date.fromisoformat(raw_end)
+        except ValueError:
+            messages.error(request, "Please select valid start and end dates.")
+            return redirect(next_url)
+
+        try:
+            res = shift_days_forward(
+                semester=semester,
+                start_date=start_date,
+                end_date=end_date,
+                label=label,
+                mark_as_holiday=mark_as_holiday,
+                holiday_type=holiday_type,
+                actor=request.user,
+            )
+        except ScheduleOperationError as exc:
+            messages.error(request, str(exc))
+            return redirect(next_url)
+
+        range_txt = (
+            start_date.strftime("%d %b %Y")
+            if start_date == end_date
+            else f"{start_date.strftime('%d %b')} – {end_date.strftime('%d %b %Y')}"
+        )
+        msg = (
+            f"Shifted {res['moved_slots']} class(es) forward by "
+            f"{res['working_days_blocked']} working day(s) to free {range_txt}."
+        )
+        if res["holidays_created"]:
+            msg += f" Marked {res['holidays_created']} day(s) as holiday/exam."
+        if res["extended_to"]:
+            msg += f" Semester end date extended to {res['extended_to'].strftime('%d %b %Y')}."
+        messages.success(request, msg)
+        return redirect(next_url)
+
+
 def _event_error(request, semester, section, week, message):
     is_ojt = _is_ojt_request(request)
     grid_ctx, grid_tpl = (
