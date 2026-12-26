@@ -213,8 +213,8 @@ class TestBaselineGenerator:
 
         assert result.unmet_quotas == []
         assert result.syllabus_overflow == []
-        # 3 weeks * 3 sections * (2 DSA + 2 OS + 1 GENAI) = 45 slots
-        assert result.created_slots == 45
+        # Capped to total syllabus weight per subject per section: 33 slots (zero extra empty slots)
+        assert result.created_slots == 33
         assert result.snapshot is not None
         assert result.snapshot.snapshot_type == ScheduleSnapshot.SnapshotType.BASELINE
         assert AuditLog.objects.filter(action="BASELINE_GENERATED", actor=ops).exists()
@@ -232,7 +232,7 @@ class TestBaselineGenerator:
             if s.subject_id == baseline_world["dsa"].pk:
                 assert s.sync_batch_id is not None
                 dsa_by_batch[(s.sync_batch_id, s.date, s.slot_index)].add(s.section.code)
-        assert len(dsa_by_batch) == 6  # 3 weeks * 2 DSA/wk
+        assert len(dsa_by_batch) == 5  # Capped to DSA syllabus weight (5.00)
         assert all(codes == {"A", "B", "C"} for codes in dsa_by_batch.values())
 
         # FR-13: all CO_PRIMARY GenAI slots start as PENDING_SPLIT with assigned_mentor=None
@@ -405,7 +405,7 @@ class TestBaselineGenerator:
 
         res = generate_baseline_schedule(sem)
         assert res.unmet_quotas == []
-        # 16 weeks * 10 sections * 8 subjects * 3 slots/wk = 3,840 ScheduleSlots
-        assert res.created_slots == 3840
+        # Capped to total syllabus weight: 10 sections * 8 subjects * 20 topics (weight 1.00) = 1,600 slots
+        assert res.created_slots == 1600
         assert res.created_allocations == 1600  # 10 * 8 * 20 topics
         assert res.duration_ms < 5000, f"NFR-01 failed: baseline took {res.duration_ms:.1f}ms (>= 5000ms)"

@@ -8,12 +8,14 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from django.db import transaction
+from django.db.models import Sum
 
 from academics.models import AcademicCalendar, BellSlot, Holiday, Mentor, Section, Semester
 from accounts.models import User
 from accounts.permissions import require_service_role
 from core.db import lock_rows
 from core.time_utils import ist_current_minute, ist_today, week_start_monday
+from curriculum.models import SyllabusNode
 from operations.audit import record_audit_log
 from scheduling.models import (
     FacultyMapping,
@@ -270,6 +272,35 @@ class BaselineGeneratorService:
         all_drafts: list[_DraftSlot] = []
         unmet_quotas: list[dict] = []
 
+        # Cap total scheduled weight per subject at its syllabus SUB_MODULE weight sum (when uploaded).
+        syllabus_cap_by_subject: dict[int, Decimal] = {}
+        for row in (
+            SyllabusNode.objects.filter(
+                subject_id__in=subject_ids,
+                node_type=SyllabusNode.NodeType.SUB_MODULE,
+            )
+            .values("subject_id")
+            .annotate(total_weight=Sum("slot_weight"))
+        ):
+            if row["total_weight"] and row["total_weight"] > Decimal("0.00"):
+                syllabus_cap_by_subject[row["subject_id"]] = Decimal(row["total_weight"])
+
+        scheduled_weight: dict[tuple[int, int], Decimal] = defaultdict(lambda: Decimal("0.00"))
+        if immutable_slot_ids:
+            for slot in existing_slots:
+                if slot.pk in immutable_slot_ids and slot.subject_id and slot.status in {
+                    ScheduleSlot.Status.PLANNED,
+                    ScheduleSlot.Status.DELIVERED,
+                    ScheduleSlot.Status.PENDING_SPLIT,
+                }:
+                    scheduled_weight[(slot.section_id, slot.subject_id)] += Decimal(slot.duration_weight or "0.00")
+
+        def subject_cap_reached(sec_id: int, subj_id: int) -> bool:
+            cap = syllabus_cap_by_subject.get(subj_id)
+            if cap is None:
+                return False
+            return scheduled_weight[(sec_id, subj_id)] >= cap
+
         # Weekly mentor demand for MRV ordering of non-synchronized subjects
         mentor_weekly_demand: dict[int, int] = defaultdict(int)
         for ss in sem_subjects:
@@ -354,6 +385,7 @@ class BaselineGeneratorService:
             key = (draft.section.pk, draft.date, draft.bell_slot.pk)
             draft_by_key[key] = draft
             subj_day_count[(draft.section.pk, draft.sem_subject.subject_id, draft.date)] += 1
+            scheduled_weight[(draft.section.pk, draft.sem_subject.subject_id)] += Decimal(draft.bell_slot.slot_weight or "0.00")
             for mid in draft.mentor_ids:
                 mentor_index.book(mid, draft.date, draft.bell_slot.start_minute, draft.bell_slot.end_minute, tag=draft.tag)
             room_index.book(
@@ -365,6 +397,7 @@ class BaselineGeneratorService:
             key = (draft.section.pk, draft.date, draft.bell_slot.pk)
             draft_by_key.pop(key, None)
             subj_day_count[(draft.section.pk, draft.sem_subject.subject_id, draft.date)] -= 1
+            scheduled_weight[(draft.section.pk, draft.sem_subject.subject_id)] -= Decimal(draft.bell_slot.slot_weight or "0.00")
             for mid in draft.mentor_ids:
                 mentor_index.unbook(mid, draft.date, draft.bell_slot.start_minute, draft.bell_slot.end_minute, tag=draft.tag)
             room_index.unbook(
@@ -380,6 +413,8 @@ class BaselineGeneratorService:
             # Stage 1: Synchronized subjects across ALL active sections (FR-03).
             for ss in sync_subjects:
                 for _q in range(ss.weekly_slot_quota):
+                    if all(subject_cap_reached(sec.pk, ss.subject_id) for sec in sections):
+                        break
                     best: tuple | None = None
                     best_score: tuple | None = None
                     for d, bell in week_candidates:
@@ -427,6 +462,8 @@ class BaselineGeneratorService:
 
             # Stage 2: Non-synchronized subjects with greedy scoring + 1-step augmenting swap repair.
             for sec, ss, fm, mids in non_sync_units:
+                if subject_cap_reached(sec.pk, ss.subject_id):
+                    continue
                 best = None
                 best_score = None
                 for d, bell in week_candidates:
