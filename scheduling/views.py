@@ -103,13 +103,13 @@ def _grid(request, semester, section, week):
     view_mode = "all" if (raw_view == "all" or raw_week == "all") else (raw_view or "matrix")
     if view_mode == "all":
         return all_weeks_context(user=request.user, semester=semester, section=section)
-    if view_mode in {"3weeks", "4weeks"}:
+    if view_mode == "3weeks":
         return all_weeks_context(
             user=request.user,
             semester=semester,
             section=section,
             start_week=week,
-            num_weeks=4,
+            num_weeks=3,
         )
     return week_grid_context(
         user=request.user,

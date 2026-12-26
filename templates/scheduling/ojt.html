@@ -39,7 +39,7 @@
           <option value="?semester={{ grid.semester.pk }}&week={{ selection.week }}&view=all"
                   {% if grid.view_mode == 'all' %}selected{% endif %}>All Weeks</option>
           <option value="?semester={{ grid.semester.pk }}&week={{ selection.week }}&view=3weeks"
-                  {% if grid.view_mode == '3weeks' or grid.view_mode == '4weeks' %}selected{% endif %}>4 Weeks (Month)</option>
+                  {% if grid.view_mode == '3weeks' %}selected{% endif %}>3 Weeks</option>
           <option value="?semester={{ grid.semester.pk }}&week={{ selection.week }}&view=matrix"
                   {% if grid.view_mode == 'matrix' %}selected{% endif %}>Single Week</option>
         </select>
