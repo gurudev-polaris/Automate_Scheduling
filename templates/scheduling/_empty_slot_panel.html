@@ -12,31 +12,9 @@
   {% if can_operate %}
     <div class="space-y-2.5 border-t-2 border-[#0a0a0a] pt-3">
       <div class="text-[10px] font-bold uppercase tracking-wider text-[#0a0a0a]">Free Slot Actions</div>
-      <form class="space-y-1.5"
-            hx-post="{% url 'scheduling:pull-forward-window' %}"
-            hx-target="#drawer"
-            hx-swap="innerHTML">
-        {% csrf_token %}
-        <input type="hidden" name="section_id" value="{{ section.pk }}" />
-        <input type="hidden" name="date" value="{{ target_date|date:'Y-m-d' }}" />
-        <input type="hidden" name="bell_id" value="{{ bell.pk }}" />
-        <input type="hidden" name="semester" value="{{ selection.semester_id }}" />
-        <input type="hidden" name="section" value="{{ selection.section_id }}" />
-        <input type="hidden" name="week" value="{{ selection.week }}" />
-        <input type="hidden" name="view" value="{{ selection.view }}" />
-        <select class="w-full border-2 border-zinc-300 bg-white px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none" name="subject_id">
-          <option value="">Any upcoming subject (earliest)</option>
-          {% for ss in semester_subjects %}
-            <option value="{{ ss.subject_id }}">{{ ss.subject.code }} — {{ ss.subject.name|truncatechars:24 }}</option>
-          {% endfor %}
-        </select>
-        <button class="w-full bg-[#0a0a0a] px-2.5 py-2 text-[11px] font-bold text-[#facc15] transition hover:bg-zinc-800" type="submit">
-          Pull Next Lecture Forward
-        </button>
-      </form>
 
       <form x-data="{ eventType: 'GUEST_LECTURE' }"
-            class="space-y-1.5 border-t-2 border-[#0a0a0a] pt-3"
+            class="space-y-1.5"
             hx-post="{% url 'scheduling:insert-event' %}"
             hx-target="#drawer"
             hx-swap="innerHTML">
