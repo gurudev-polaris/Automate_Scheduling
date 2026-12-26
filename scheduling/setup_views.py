@@ -398,6 +398,48 @@ class SetupDeleteView(RoleRequiredMixin, View):
         return redirect(f"{reverse('scheduling:setup')}?tab={tab.key}")
 
 
+class SetupBulkDeleteView(RoleRequiredMixin, View):
+    allowed_roles = OPS_ROLES
+
+    def post(self, request, tab_key: str):
+        tab = TAB_BY_KEY.get(tab_key)
+        if tab is None:
+            return redirect(f"{reverse('scheduling:setup')}?tab=batches")
+
+        raw_ids = request.POST.getlist("selected_ids")
+        pks = []
+        for raw in raw_ids:
+            try:
+                pks.append(int(raw))
+            except (TypeError, ValueError):
+                continue
+
+        if not pks:
+            messages.warning(request, f"No {tab.label.lower()} selected to delete.")
+            return redirect(f"{reverse('scheduling:setup')}?tab={tab.key}")
+
+        deleted = 0
+        blocked = []
+        for obj in tab.model.objects.filter(pk__in=pks):
+            label = str(obj)
+            try:
+                obj.delete()
+                deleted += 1
+            except ProtectedError:
+                blocked.append(label)
+
+        if deleted:
+            messages.success(request, f"Deleted {deleted} record(s) from {tab.label}.")
+        if blocked:
+            preview = ", ".join(blocked[:5])
+            suffix = f" (+{len(blocked) - 5} more)" if len(blocked) > 5 else ""
+            messages.error(
+                request,
+                f"Could not delete {len(blocked)} record(s) because other records depend on them: {preview}{suffix}.",
+            )
+        return redirect(f"{reverse('scheduling:setup')}?tab={tab.key}")
+
+
 class SetupGenerateBaselineView(RoleRequiredMixin, View):
     allowed_roles = OPS_ROLES
 

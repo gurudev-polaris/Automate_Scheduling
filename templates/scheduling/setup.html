@@ -152,13 +152,40 @@
       </section>
 
       <!-- Existing records table -->
-      <section class="border-2 border-[#0a0a0a] bg-white">
-        <div class="flex items-center justify-between border-b-2 border-[#0a0a0a] bg-zinc-50 px-4 py-2">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-[#0a0a0a]">
-            Existing {{ active_tab.label }} ({{ total_rows }})
-          </h3>
-          {% if truncated %}
-            <span class="text-[11px] text-zinc-500">Showing first {{ rows|length }} of {{ total_rows }}</span>
+      <section class="border-2 border-[#0a0a0a] bg-white"
+               x-data="{
+                 selected: [],
+                 allIds: [{% for row in rows %}'{{ row.pk }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+                 toggleAll(checked) {
+                   this.selected = checked ? [...this.allIds] : [];
+                 }
+               }">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#0a0a0a] bg-zinc-50 px-4 py-2">
+          <div class="flex flex-wrap items-center gap-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#0a0a0a]">
+              Existing {{ active_tab.label }} ({{ total_rows }})
+            </h3>
+            {% if truncated %}
+              <span class="text-[11px] text-zinc-500">Showing first {{ rows|length }} of {{ total_rows }}</span>
+            {% endif %}
+          </div>
+
+          {% if rows %}
+            <form id="bulk-delete-form"
+                  method="post"
+                  action="{% url 'scheduling:setup-bulk-delete' active_tab.key %}"
+                  class="flex items-center gap-2"
+                  @submit="if (!selected.length) { $event.preventDefault(); return; } if (!confirm('Delete ' + selected.length + ' selected record(s) from {{ active_tab.label }}?')) { $event.preventDefault(); }">
+              {% csrf_token %}
+              <span x-show="selected.length > 0" x-cloak class="text-[11px] font-semibold text-zinc-700">
+                <span x-text="selected.length"></span> selected
+              </span>
+              <button type="submit"
+                      :disabled="selected.length === 0"
+                      class="border-2 border-rose-600 bg-rose-600 px-3 py-1 text-[11px] font-bold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:border-zinc-300 disabled:bg-zinc-200 disabled:text-zinc-500">
+                Delete Selected<span x-show="selected.length > 0" x-cloak> (<span x-text="selected.length"></span>)</span>
+              </button>
+            </form>
           {% endif %}
         </div>
 
@@ -166,6 +193,15 @@
           <table class="w-full border-collapse text-left text-xs">
             <thead>
               <tr class="border-b-2 border-[#0a0a0a] bg-[#1c1c1e] text-[10px] font-bold uppercase tracking-wider text-[#facc15]">
+                <th class="w-8 px-3 py-2">
+                  {% if rows %}
+                    <input type="checkbox"
+                           class="h-3.5 w-3.5 cursor-pointer accent-[#facc15]"
+                           :checked="allIds.length > 0 && selected.length === allIds.length"
+                           @change="toggleAll($event.target.checked)"
+                           aria-label="Select all records" />
+                  {% endif %}
+                </th>
                 {% for col in active_tab.columns %}
                   <th class="px-3 py-2 whitespace-nowrap">{{ col }}</th>
                 {% endfor %}
@@ -174,7 +210,16 @@
             </thead>
             <tbody class="divide-y divide-zinc-200">
               {% for row in rows %}
-                <tr class="hover:bg-[#fefce8]">
+                <tr class="hover:bg-[#fefce8]" :class="selected.includes('{{ row.pk }}') ? 'bg-rose-50/70' : ''">
+                  <td class="w-8 px-3 py-2 align-middle">
+                    <input type="checkbox"
+                           form="bulk-delete-form"
+                           name="selected_ids"
+                           value="{{ row.pk }}"
+                           x-model="selected"
+                           class="h-3.5 w-3.5 cursor-pointer accent-rose-600"
+                           aria-label="Select record {{ row.pk }}" />
+                  </td>
                   {% for cell in row.cells %}
                     <td class="px-3 py-2 align-middle text-zinc-900">{{ cell }}</td>
                   {% endfor %}
@@ -193,7 +238,7 @@
                 </tr>
               {% empty %}
                 <tr>
-                  <td colspan="10" class="px-4 py-6 text-center text-zinc-500">
+                  <td colspan="11" class="px-4 py-6 text-center text-zinc-500">
                     No {{ active_tab.label|lower }} added yet. Use the form above to add your first entry.
                   </td>
                 </tr>

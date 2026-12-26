@@ -1,6 +1,7 @@
 from django.urls import path
 
 from .setup_views import (
+    SetupBulkDeleteView,
     SetupDeleteView,
     SetupGenerateBaselineView,
     SetupSaveView,
@@ -65,6 +66,7 @@ urlpatterns = [
     path("setup/", SetupView.as_view(), name="setup"),
     path("setup/generate/", SetupGenerateBaselineView.as_view(), name="setup-generate"),
     path("setup/<slug:tab_key>/save/", SetupSaveView.as_view(), name="setup-save"),
+    path("setup/<slug:tab_key>/bulk-delete/", SetupBulkDeleteView.as_view(), name="setup-bulk-delete"),
     path("setup/<slug:tab_key>/<int:pk>/delete/", SetupDeleteView.as_view(), name="setup-delete"),
     path("rollback/", RollbackView.as_view(), name="rollback"),
     path("redo/", RedoView.as_view(), name="redo"),
