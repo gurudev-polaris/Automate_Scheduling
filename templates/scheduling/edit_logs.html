@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Edit Logs · TimeGrid{% endblock %}
+{% block content %}
+  <div class="mb-5 flex flex-wrap items-end justify-between gap-4 border-b-2 border-[#0a0a0a] pb-4">
+    <div>
+      <div class="inline-block bg-[#facc15] px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#0a0a0a]">
+        Audit Trail · Day-by-Day
+      </div>
+      <h1 class="mt-1.5 font-display text-3xl font-bold tracking-tight text-[#0a0a0a]">Edit Logs</h1>
+      <p class="mt-0.5 text-xs text-zinc-500">
+        Every change made to the timetable — who made it, when (IST), what changed, and where displaced sessions went.
+      </p>
+    </div>
+
+    <form method="get" class="flex flex-wrap items-center gap-2 text-xs">
+      <input type="date" name="date" value="{{ filter_date }}"
+             class="tabular border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 font-medium" />
+      <select name="action" class="border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 font-medium">
+        <option value="">All Actions</option>
+        {% for act in action_choices %}
+          <option value="{{ act }}" {% if act == filter_action %}selected{% endif %}>{{ act }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="bg-[#0a0a0a] px-3.5 py-1.5 font-bold text-[#facc15] hover:bg-zinc-800">
+        Filter
+      </button>
+      {% if filter_date or filter_action %}
+        <a href="{% url 'scheduling:edit-logs' %}" class="border-2 border-[#0a0a0a] bg-white px-3 py-1.5 font-bold text-[#0a0a0a] hover:bg-zinc-100">
+          Clear
+        </a>
+      {% endif %}
+    </form>
+  </div>
+
+  {% if not grouped_days %}
+    <div class="border-2 border-[#0a0a0a] bg-white p-8 text-center text-xs text-zinc-500">
+      No edit logs found{% if filter_date or filter_action %} for this filter{% endif %}.
+    </div>
+  {% else %}
+    <div class="space-y-6">
+      {% for day in grouped_days %}
+        <section class="border-2 border-[#0a0a0a] bg-white">
+          <div class="flex items-center justify-between border-b-2 border-[#0a0a0a] bg-[#0a0a0a] px-4 py-2.5 text-white">
+            <div class="flex items-center gap-2.5">
+              <span class="bg-[#facc15] px-2 py-0.5 text-[10px] font-bold uppercase text-[#0a0a0a]">
+                {{ day.date|date:"D" }}
+              </span>
+              <h2 class="font-display text-sm font-bold text-white">{{ day.date|date:"d M Y" }}</h2>
+            </div>
+            <span class="text-[11px] font-semibold text-[#facc15]">{{ day.entries|length }} change(s)</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr class="border-b-2 border-[#0a0a0a] bg-[#f8f7f3] text-[10px] font-bold uppercase tracking-wider text-zinc-600">
+                  <th class="w-24 px-4 py-2">Time (IST)</th>
+                  <th class="w-40 px-4 py-2">Who</th>
+                  <th class="w-44 px-4 py-2">Action</th>
+                  <th class="px-4 py-2">What Changed &amp; Where Sessions Went</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-zinc-200">
+                {% for item in day.entries %}
+                  <tr class="align-top hover:bg-[#fefce8]">
+                    <td class="tabular whitespace-nowrap px-4 py-3 font-mono text-[11px] font-semibold text-zinc-700">
+                      {{ item.time_ist }}
+                    </td>
+                    <td class="px-4 py-3">
+                      <div class="font-bold text-[#0a0a0a]">{{ item.who }}</div>
+                      {% if item.role %}
+                        <div class="text-[10px] font-medium uppercase tracking-wide text-zinc-500">{{ item.role }}</div>
+                      {% endif %}
+                    </td>
+                    <td class="px-4 py-3">
+                      <span class="inline-block border border-[#0a0a0a] px-2 py-0.5 text-[10px] font-bold uppercase {{ item.badge_class }}">
+                        {{ item.action_label }}
+                      </span>
+                    </td>
+                    <td class="space-y-1.5 px-4 py-3">
+                      <div class="font-medium text-[#0a0a0a]">{{ item.summary }}</div>
+                      {% if item.movements %}
+                        <ul class="space-y-1 border-l-4 border-[#facc15] bg-[#fef9c3]/50 px-3 py-1.5 text-[11px]">
+                          {% for mv in item.movements %}
+                            <li class="text-[#0a0a0a]">{{ mv }}</li>
+                          {% endfor %}
+                        </ul>
+                      {% endif %}
+                      {% if item.extended_to %}
+                        <div class="inline-block border border-[#0a0a0a] bg-[#facc15] px-2 py-0.5 text-[10.5px] font-bold text-[#0a0a0a]">
+                          &#9888; Semester end date extended to {{ item.extended_to }}
+                        </div>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}

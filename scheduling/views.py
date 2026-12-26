@@ -962,7 +962,8 @@ class InsertEventView(RoleRequiredMixin, View):
         )
         if result.alert_message:
             msg = f"{msg} {result.alert_message}"
-        messages.success(request, msg)
+        if not request.htmx:
+            messages.success(request, msg)
         if request.htmx:
             is_ojt = _is_ojt_request(request)
             grid_ctx, grid_tpl = _grid_for_context(request, semester, section, week, is_ojt=is_ojt)
@@ -1270,6 +1271,124 @@ class SnapshotHistoryView(RoleRequiredMixin, View):
                 "semesters": semesters,
                 "semester": semester,
                 "snapshots": snapshots,
+            },
+        )
+
+
+class EditLogsView(RoleRequiredMixin, View):
+    allowed_roles = OPS_ROLES
+    template_name = "scheduling/edit_logs.html"
+
+    def get(self, request):
+        from collections import OrderedDict
+        from zoneinfo import ZoneInfo
+
+        from operations.models import AuditLog
+
+        ist = ZoneInfo("Asia/Kolkata")
+        filter_date = (request.GET.get("date") or "").strip()
+        filter_action = (request.GET.get("action") or "").strip()
+
+        qs = AuditLog.objects.select_related("actor").order_by("-timestamp", "-id")
+        if filter_action:
+            qs = qs.filter(action=filter_action)
+        action_choices = list(
+            AuditLog.objects.values_list("action", flat=True).distinct().order_by("action")
+        )
+
+        # Preload EventOverride impact summaries for fast lookup
+        event_ids: set[int] = set()
+        raw_logs = list(qs[:300])
+        for log in raw_logs:
+            if log.entity_type == "EventOverride" and str(log.entity_id).isdigit():
+                event_ids.add(int(log.entity_id))
+        event_map = {
+            ev.pk: ev
+            for ev in EventOverride.objects.filter(pk__in=event_ids)
+        } if event_ids else {}
+
+        badge_map = {
+            "EVENT_OVERRIDE": "bg-[#facc15] text-[#0a0a0a]",
+            "EVENT_OVERRIDE_AUTO_FIRST_OPEN": "bg-[#facc15] text-[#0a0a0a]",
+            "EVENT_OVERRIDE_MOVE_TO_DATE": "bg-[#facc15] text-[#0a0a0a]",
+            "EVENT_UPDATE": "bg-[#fef9c3] text-[#0a0a0a]",
+            "MARK_SLOT_FREE": "bg-amber-100 text-amber-900",
+            "MOVE_SLOT_TO_FREE_WINDOW": "bg-sky-100 text-sky-900",
+            "MOVE_OR_SWAP_SLOT": "bg-sky-100 text-sky-900",
+            "PULL_NEXT_INTO_FREE_SLOT": "bg-indigo-100 text-indigo-900",
+            "LEAVE_SWAP": "bg-purple-100 text-purple-900",
+            "LEAVE_MERGE": "bg-purple-100 text-purple-900",
+            "ROLLBACK_SNAPSHOT": "bg-[#0a0a0a] text-[#facc15]",
+            "BASELINE_GENERATED": "bg-emerald-100 text-emerald-900",
+        }
+
+        grouped: OrderedDict = OrderedDict()
+        for log in raw_logs:
+            local_dt = log.timestamp.astimezone(ist)
+            d_key = local_dt.date()
+            if filter_date and d_key.isoformat() != filter_date:
+                continue
+
+            nv = log.new_value if isinstance(log.new_value, dict) else {}
+            ov = log.old_value if isinstance(log.old_value, dict) else {}
+            movements: list[str] = []
+            extended_to = nv.get("extended_calendar_to") or ""
+
+            # Extract human-readable "where existing sessions went"
+            for mv in nv.get("movements") or []:
+                if isinstance(mv, dict):
+                    movements.append(
+                        f"{mv.get('subject', '?')} (Sec {mv.get('section', '?')}) · "
+                        f"{mv.get('from_date', '')} {mv.get('from_time', '')} → {mv.get('to_label', '')}"
+                    )
+            if not movements and log.entity_type == "EventOverride" and str(log.entity_id).isdigit():
+                ev = event_map.get(int(log.entity_id))
+                if ev and isinstance(ev.impact_summary, dict):
+                    for st in ev.impact_summary.get("shifted_topics") or []:
+                        if isinstance(st, dict):
+                            movements.append(
+                                f"{st.get('subject', '?')} (Sec {st.get('section', '?')}) → "
+                                f"{st.get('date', '')} (P{st.get('slot_index', '')})"
+                            )
+            if not movements and log.action == "MOVE_SLOT_TO_FREE_WINDOW":
+                subj = ov.get("source_subject") or "Session"
+                movements.append(
+                    f"{subj}: {ov.get('source_date', '?')} → {nv.get('target_date', '?')} (P{nv.get('bell_slot', '?')})"
+                )
+            elif not movements and log.action == "MOVE_OR_SWAP_SLOT":
+                if nv.get("source_status") or nv.get("target_status"):
+                    movements.append(
+                        f"Source slot #{nv.get('source_slot', '?')} ({nv.get('source_status', '')}) ↔ "
+                        f"Target slot #{nv.get('target_slot', '?')} ({nv.get('target_status', '')})"
+                    )
+            elif not movements and log.action == "MARK_SLOT_FREE":
+                old_subj = ov.get("subject") or ov.get("event") or "Session"
+                movements.append(f"{old_subj} marked FREE (released mentor & room)")
+
+            summary = log.reason or f"{log.entity_type} #{log.entity_id}"
+            who = log.actor.username if log.actor_id else (log.actor_label or "system")
+            grouped.setdefault(d_key, []).append(
+                {
+                    "time_ist": local_dt.strftime("%H:%M:%S"),
+                    "who": who,
+                    "role": log.role or "",
+                    "action_label": log.action.replace("_", " "),
+                    "badge_class": badge_map.get(log.action, "bg-zinc-100 text-zinc-900"),
+                    "summary": summary,
+                    "movements": movements,
+                    "extended_to": extended_to,
+                }
+            )
+
+        grouped_days = [{"date": d, "entries": items} for d, items in grouped.items()]
+        return render(
+            request,
+            self.template_name,
+            {
+                "grouped_days": grouped_days,
+                "action_choices": action_choices,
+                "filter_date": filter_date,
+                "filter_action": filter_action,
             },
         )
 

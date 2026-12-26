@@ -13,6 +13,7 @@ from .views import (
     CoPrimaryWeekView,
     DashboardView,
     DeliverSlotView,
+    EditLogsView,
     EditSlotView,
     ExportView,
     InsertEventView,
@@ -62,5 +63,6 @@ urlpatterns = [
     path("setup/<slug:tab_key>/<int:pk>/delete/", SetupDeleteView.as_view(), name="setup-delete"),
     path("rollback/", RollbackView.as_view(), name="rollback"),
     path("history/", SnapshotHistoryView.as_view(), name="history"),
+    path("edit-logs/", EditLogsView.as_view(), name="edit-logs"),
     path("export/<slug:kind>.<slug:fmt>", ExportView.as_view(), name="export"),
 ]
