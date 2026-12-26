@@ -341,18 +341,7 @@
         <input x-show="eventType !== 'REGULAR_CLASS'"
                class="w-full border-2 border-zinc-300 px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none"
                name="speaker_name" placeholder="Speaker / Mentor (optional)" />
-        <select x-show="eventType !== 'REGULAR_CLASS'"
-                class="w-full border-2 border-zinc-300 bg-white px-2 py-1.5 text-[11px] focus:border-[#0a0a0a] focus:outline-none"
-                name="target_scope">
-          <option value="SELECTED">This section only (Sec {{ slot.section.code }})</option>
-          {% if is_ojt_slot %}
-            <option value="ALL_OJT">All OJT sections in {{ slot.semester.label }}</option>
-            <option value="ALL_OJT_CAMPUS">All OJT sections (all semesters)</option>
-          {% else %}
-            <option value="ALL_SEMESTER">All sections in {{ slot.semester.label }}</option>
-            <option value="ALL_CAMPUS">All semesters &amp; all sections</option>
-          {% endif %}
-        </select>
+        <input type="hidden" name="target_scope" value="SELECTED" />
         <input type="hidden" name="section_ids" value="{{ slot.section_id }}" />
         <button class="w-full bg-[#facc15] px-2.5 py-2 text-[11px] font-bold text-[#0a0a0a] transition hover:bg-[#eab308]" type="submit">
           <span x-text="eventType === 'REGULAR_CLASS' ? 'Schedule Regular Class →' : 'Schedule Session Here →'"></span>
