@@ -1454,7 +1454,7 @@ class RollbackView(RoleRequiredMixin, View):
             )
             messages.success(
                 request,
-                f"↩ Undid: {info['label']} ({semester.label}) — {info['restored_slots']} slots restored.",
+                f"↩ Undid: {info['label']} ({semester.label}).",
             )
         except ScheduleOperationError as exc:
             messages.warning(request, str(exc))
@@ -1483,7 +1483,7 @@ class RedoView(RoleRequiredMixin, View):
             )
             messages.success(
                 request,
-                f"↪ Redid: {info['label']} ({semester.label}) — {info['restored_slots']} slots restored.",
+                f"↪ Redid: {info['label']} ({semester.label}).",
             )
         except ScheduleOperationError as exc:
             messages.warning(request, str(exc))
