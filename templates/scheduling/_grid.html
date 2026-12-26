@@ -140,7 +140,7 @@
                                         hx-get="{% url 'scheduling:empty-slot-panel' %}?section_id={{ cell.section.pk }}&date={{ cell.day|date:'Y-m-d' }}&bell_id={{ row.bell.pk }}&semester={{ grid.semester.pk }}&section={{ selection.section_id }}&week={{ selection.week }}&view={{ grid.view_mode }}"
                                         hx-target="#drawer"
                                         hx-swap="innerHTML"
-                                        class="flex min-h-[52px] w-full items-center justify-center border border-dashed border-amber-300 bg-[#fefce8]/50 px-1 text-[9px] font-semibold uppercase tracking-wide text-amber-700 transition hover:bg-[#fef08a] hover:text-[#0a0a0a]"
+                                        class="flex min-h-[52px] w-full items-center justify-center border border-dashed border-emerald-400 bg-emerald-50/70 px-1 text-[9px] font-semibold uppercase tracking-wide text-emerald-800 transition hover:bg-emerald-100 hover:text-emerald-950"
                                         title="Free slot — drop a class here or click to schedule a guest session">
                                   Free
                                 </button>
@@ -309,7 +309,7 @@
                               hx-get="{% url 'scheduling:empty-slot-panel' %}?section_id={{ cell.section.pk }}&date={{ cell.day|date:'Y-m-d' }}&bell_id={{ row.bell.pk }}&semester={{ grid.semester.pk }}&section={{ selection.section_id }}&week={{ grid.week_start|date:'Y-m-d' }}&view={{ grid.view_mode }}"
                               hx-target="#drawer"
                               hx-swap="innerHTML"
-                              class="flex min-h-[58px] w-full items-center justify-center border border-dashed border-amber-300 bg-[#fefce8]/50 px-1 text-[9.5px] font-semibold uppercase tracking-wide text-amber-700 transition hover:bg-[#fef08a] hover:text-[#0a0a0a]"
+                              class="flex min-h-[58px] w-full items-center justify-center border border-dashed border-emerald-400 bg-emerald-50/70 px-1 text-[9.5px] font-semibold uppercase tracking-wide text-emerald-800 transition hover:bg-emerald-100 hover:text-emerald-950"
                               title="Free slot — drop a class here or click to schedule a guest session">
                         Free
                       </button>
@@ -455,7 +455,7 @@
                               hx-get="{% url 'scheduling:empty-slot-panel' %}?section_id={{ grid.section.pk }}&date={{ cell.day|date:'Y-m-d' }}&bell_id={{ row.bell.pk }}&semester={{ grid.semester.pk }}&section={{ selection.section_id }}&week={{ grid.week_start|date:'Y-m-d' }}&view={{ grid.view_mode }}"
                               hx-target="#drawer"
                               hx-swap="innerHTML"
-                              class="flex min-h-[82px] w-full flex-col items-center justify-center border border-dashed border-amber-300 bg-[#fefce8]/50 px-2 text-[10.5px] font-semibold uppercase tracking-wide text-amber-700 transition hover:bg-[#fef08a] hover:text-[#0a0a0a]"
+                              class="flex min-h-[82px] w-full flex-col items-center justify-center border border-dashed border-emerald-400 bg-emerald-50/70 px-2 text-[10.5px] font-semibold uppercase tracking-wide text-emerald-800 transition hover:bg-emerald-100 hover:text-emerald-950"
                               title="Free slot — drop a class here or click to schedule a guest session">
                         <span>Free</span>
                         <span class="mt-0.5 text-[9px] font-normal normal-case opacity-75">Drop class or click to add event</span>
@@ -496,7 +496,7 @@
                               {% elif slot.status == "PENDING_SPLIT" %}
                                 <span class="shrink-0 bg-amber-900 px-1 py-0.5 text-[8px] font-bold uppercase text-[#facc15]">Split</span>
                               {% elif slot.status == "FREE" %}
-                                <span class="shrink-0 bg-[#facc15] px-1 py-0.5 text-[8px] font-bold uppercase text-[#0a0a0a]">Open</span>
+                                <span class="shrink-0 bg-emerald-600 px-1 py-0.5 text-[8px] font-bold uppercase text-white">Open</span>
                               {% elif slot.status == "EVENT" %}
                                 <span class="shrink-0 bg-[#0a0a0a] px-1 py-0.5 text-[8px] font-bold uppercase text-[#facc15]">Event</span>
                               {% endif %}
