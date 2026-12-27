@@ -219,18 +219,21 @@
                       <input type="hidden" name="view" value="{{ grid.view_mode }}" />
                       <input type="hidden" name="recurrence_mode" value="NONE" />
                       <input type="hidden" name="recurrence_count" value="1" />
-                      <input x-show="eventType !== 'REGULAR_CLASS'"
-                             class="border-2 border-zinc-300 px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none"
-                             name="title" placeholder="Session / Guest lecture title" :required="eventType !== 'REGULAR_CLASS'" />
                       <select x-model="eventType"
-                              class="border-2 border-zinc-300 bg-white px-2.5 py-1.5 font-semibold focus:border-[#0a0a0a] focus:outline-none"
+                              class="w-full border-2 border-zinc-300 bg-white px-2.5 py-1.5 font-semibold focus:border-[#0a0a0a] focus:outline-none"
                               name="event_type">
                         <option value="GUEST_LECTURE">Guest lecture</option>
                         <option value="COLLEGE_EVENT">College event</option>
                         <option value="REGULAR_CLASS">Regular class</option>
                       </select>
+                      <input x-show="eventType !== 'REGULAR_CLASS'"
+                             class="w-full border-2 border-zinc-300 px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none"
+                             name="title" placeholder="Session / Guest lecture title" :required="eventType !== 'REGULAR_CLASS'" />
+                      <input x-show="eventType !== 'REGULAR_CLASS'"
+                             class="w-full border-2 border-zinc-300 px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none"
+                             name="speaker_name" placeholder="Speaker" />
 
-                      <div x-show="eventType === 'REGULAR_CLASS'" x-cloak class="grid gap-2 border-2 border-[#0a0a0a] bg-[#fef9c3]/40 p-2.5 sm:col-span-2 sm:grid-cols-2">
+                      <div x-show="eventType === 'REGULAR_CLASS'" x-cloak class="space-y-2 border-2 border-[#0a0a0a] bg-[#fef9c3]/40 p-2.5">
                         <label class="text-[11px] font-bold text-[#0a0a0a]">Subject ({{ grid.semester.label }})
                           <select name="subject_id" :required="eventType === 'REGULAR_CLASS'"
                                   class="mt-1 block w-full border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-medium text-[#0a0a0a]">
@@ -280,14 +283,17 @@
                         </div>
                       </div>
 
-                      <input @change="checkWindow()" class="tabular border-2 border-zinc-300 px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none" type="date" name="date" value="{% now 'Y-m-d' %}" min="{% now 'Y-m-d' %}" required />
-                      <input x-show="eventType !== 'REGULAR_CLASS'" class="border-2 border-zinc-300 px-2.5 py-1.5 focus:border-[#0a0a0a] focus:outline-none" name="speaker_name" placeholder="Speaker" />
-                      <label class="text-[11px] font-semibold text-zinc-600">Start (IST)
-                        <input @change="checkWindow()" class="tabular mt-0.5 block w-full border-2 border-zinc-300 px-2.5 py-1.5 font-normal text-zinc-900 focus:border-[#0a0a0a] focus:outline-none" type="time" name="start_time" value="09:30" required />
+                      <label class="block text-[11px] font-semibold text-zinc-600">Date
+                        <input @change="checkWindow()" class="tabular mt-0.5 block w-full border-2 border-zinc-300 px-2.5 py-1.5 font-normal text-zinc-900 focus:border-[#0a0a0a] focus:outline-none" type="date" name="date" value="{% now 'Y-m-d' %}" min="{% now 'Y-m-d' %}" required />
                       </label>
-                      <label class="text-[11px] font-semibold text-zinc-600">End (IST)
-                        <input @change="checkWindow()" class="tabular mt-0.5 block w-full border-2 border-zinc-300 px-2.5 py-1.5 font-normal text-zinc-900 focus:border-[#0a0a0a] focus:outline-none" type="time" name="end_time" value="11:30" required />
-                      </label>
+                      <div class="grid grid-cols-2 gap-2">
+                        <label class="block text-[11px] font-semibold text-zinc-600">Start (IST)
+                          <input @change="checkWindow()" class="tabular mt-0.5 block w-full border-2 border-zinc-300 px-2 py-1.5 font-normal text-zinc-900 focus:border-[#0a0a0a] focus:outline-none" type="time" name="start_time" value="09:30" required />
+                        </label>
+                        <label class="block text-[11px] font-semibold text-zinc-600">End (IST)
+                          <input @change="checkWindow()" class="tabular mt-0.5 block w-full border-2 border-zinc-300 px-2 py-1.5 font-normal text-zinc-900 focus:border-[#0a0a0a] focus:outline-none" type="time" name="end_time" value="11:30" required />
+                        </label>
+                      </div>
 
                       <div x-show="!hasConflict" x-cloak class="border-2 border-emerald-700 bg-emerald-50 px-3 py-2 text-[11px] font-semibold text-emerald-900 sm:col-span-2">
                         This time slot is FREE — no existing class will be displaced. Ready to insert!
@@ -307,7 +313,7 @@
                         </select>
                       </label>
 
-                      <div x-show="hasConflict && strategy === 'SHIFT_TO_DATE'" class="grid gap-2 border-2 border-[#0a0a0a] bg-[#fef9c3]/50 p-3 sm:col-span-2 sm:grid-cols-2">
+                      <div x-show="hasConflict && strategy === 'SHIFT_TO_DATE'" class="space-y-2 border-2 border-[#0a0a0a] bg-[#fef9c3]/50 p-2.5">
                         <label class="text-[11px] font-bold text-[#0a0a0a]">Move Existing Session To Date
                           <input class="tabular mt-1 block w-full border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-normal text-[#0a0a0a]"
                                  type="date" name="move_to_date" min="{% now 'Y-m-d' %}" :required="hasConflict && strategy === 'SHIFT_TO_DATE'" />
