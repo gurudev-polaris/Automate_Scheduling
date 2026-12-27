@@ -73,7 +73,6 @@
     .subj-slate { background: #f4f4f5; color: #111111; }
     .subj-slate:hover { background: #e4e4e7; }
     @page { size: landscape; margin: 8mm; }
-    #tg-print-days { display: none; }
     @media print {
       * {
         -webkit-print-color-adjust: exact !important;
@@ -84,26 +83,6 @@
       main { max-width: none !important; padding: 0 !important; margin: 0 !important; }
       body > main > *:not(.grid) { display: none !important; }
       .grid:has(#week-grid) { display: block !important; }
-      body.tg-printing-days #week-grid { display: none !important; }
-      body.tg-printing-days #tg-print-days {
-        display: block !important;
-        width: 100% !important;
-      }
-      .tg-print-day-page {
-        break-after: page;
-        page-break-after: always;
-        border: 2px solid #0a0a0a !important;
-        margin-bottom: 0 !important;
-        background: #ffffff !important;
-      }
-      .tg-print-day-page:last-child {
-        break-after: auto;
-        page-break-after: auto;
-      }
-      .tg-print-day-page table {
-        width: 100% !important;
-        table-layout: auto !important;
-      }
       #week-grid {
         display: block !important;
         width: 100% !important;
@@ -113,9 +92,10 @@
       }
       #week-grid .overflow-x-auto { overflow: visible !important; }
       #week-grid table { width: 100% !important; }
-      #week-grid section { break-inside: avoid; page-break-inside: avoid; }
-      #week-grid .sticky, #tg-print-days .sticky { position: static !important; box-shadow: none !important; }
-      #week-grid a, #tg-print-days a { text-decoration: none !important; }
+      #week-grid section { break-inside: avoid; page-break-inside: avoid; break-after: page; page-break-after: always; }
+      #week-grid section:last-child { break-after: auto; page-break-after: auto; }
+      #week-grid .sticky { position: static !important; box-shadow: none !important; }
+      #week-grid a { text-decoration: none !important; }
     }
   </style>
 </head>
@@ -331,110 +311,6 @@
       form.scrollIntoView({ behavior: "smooth", block: "center" });
       const title = form.querySelector('input[name="title"]');
       if (title) title.focus();
-    }
-    function tgPrintTimetable() {
-      const grid = document.getElementById("week-grid");
-      if (!grid) { window.print(); return; }
-      const weekSections = Array.from(grid.querySelectorAll("section[id^='week-']"));
-      if (weekSections.length <= 1) {
-        window.print();
-        return;
-      }
-      let container = document.getElementById("tg-print-days");
-      if (!container) {
-        container = document.createElement("div");
-        container.id = "tg-print-days";
-        grid.parentElement.appendChild(container);
-      }
-      container.innerHTML = "";
-      weekSections.forEach((sec) => {
-        const table = sec.querySelector("table");
-        if (!table) return;
-        const thead = table.querySelector("thead");
-        const tbody = table.querySelector("tbody");
-        if (!thead || !tbody) return;
-        const headRows = Array.from(thead.querySelectorAll("tr"));
-        if (!headRows.length) return;
-        const dayHeaders = Array.from(headRows[0].querySelectorAll("th")).slice(1);
-        const colSpans = dayHeaders.map((th) => parseInt(th.getAttribute("colspan") || "1", 10));
-        const weekBar = sec.firstElementChild;
-
-        let secOffset = 0;
-        dayHeaders.forEach((dayTh, dayIdx) => {
-          const span = colSpans[dayIdx];
-          const startCol = secOffset;
-          const endCol = secOffset + span;
-          secOffset += span;
-
-          const page = document.createElement("div");
-          page.className = "tg-print-day-page";
-          if (weekBar) {
-            const barClone = weekBar.cloneNode(true);
-            const dayTag = document.createElement("span");
-            dayTag.className = "ml-2 font-bold text-white";
-            dayTag.textContent = "· " + dayTh.textContent.trim();
-            barClone.firstElementChild?.appendChild(dayTag);
-            page.appendChild(barClone);
-          }
-
-          const newTable = document.createElement("table");
-          newTable.className = table.className;
-
-          const newThead = document.createElement("thead");
-          headRows.forEach((tr, rIdx) => {
-            const newTr = document.createElement("tr");
-            newTr.className = tr.className;
-            const cells = Array.from(tr.querySelectorAll("th, td"));
-            if (rIdx === 0) {
-              newTr.appendChild(cells[0].cloneNode(true));
-              newTr.appendChild(dayTh.cloneNode(true));
-            } else {
-              for (let c = startCol; c < endCol; c++) {
-                if (cells[c]) newTr.appendChild(cells[c].cloneNode(true));
-              }
-            }
-            newThead.appendChild(newTr);
-          });
-          newTable.appendChild(newThead);
-
-          const newTbody = document.createElement("tbody");
-          Array.from(tbody.querySelectorAll("tr")).forEach((tr) => {
-            const newTr = document.createElement("tr");
-            newTr.className = tr.className;
-            const cells = Array.from(tr.children);
-            if (!cells.length) return;
-            // Time label cell (col 0)
-            newTr.appendChild(cells[0].cloneNode(true));
-            // Full-width LUNCH / BREAK row
-            if (cells.length === 2 && cells[1].hasAttribute("colspan")) {
-              const tdClone = cells[1].cloneNode(true);
-              tdClone.setAttribute("colspan", String(span));
-              newTr.appendChild(tdClone);
-            } else if (cells.length === dayHeaders.length + 1) {
-              // One cell per day (e.g. 4:00 PM - 6:00 PM OJT row)
-              newTr.appendChild(cells[dayIdx + 1].cloneNode(true));
-            } else {
-              for (let c = startCol; c < endCol; c++) {
-                if (cells[c + 1]) newTr.appendChild(cells[c + 1].cloneNode(true));
-              }
-            }
-            newTbody.appendChild(newTr);
-          });
-          newTable.appendChild(newTbody);
-          page.appendChild(newTable);
-          container.appendChild(page);
-        });
-      });
-
-      document.body.classList.add("tg-printing-days");
-      const cleanup = () => {
-        document.body.classList.remove("tg-printing-days");
-        if (container) container.innerHTML = "";
-        window.removeEventListener("afterprint", cleanup);
-      };
-      window.addEventListener("afterprint", cleanup);
-      window.print();
-      setTimeout(cleanup, 1500);
     }
   </script>
 </body>
