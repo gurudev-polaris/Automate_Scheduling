@@ -18,7 +18,7 @@
         {% endif %}
       </div>
 
-      <div class="flex items-center gap-1.5">
+      <div class="no-print flex items-center gap-1.5">
         {% if grid.view_mode != "all" %}
           <a class="cursor-pointer border border-zinc-700 px-2.5 py-1 font-medium text-zinc-200 transition hover:border-[#facc15] hover:text-[#facc15]"
              hx-get="{% url 'scheduling:grid' %}?semester={{ grid.semester.pk }}&section={{ selection.section_id }}&week={{ grid.prev_week|date:'Y-m-d' }}&view={{ grid.view_mode }}"
@@ -30,14 +30,15 @@
         {% endif %}
         <a class="bg-[#facc15] px-2.5 py-1 font-bold text-[#0a0a0a] transition hover:bg-[#eab308]"
            href="{% url 'scheduling:export' 'timetable' 'csv' %}?semester={{ grid.semester.pk }}{% if grid.view_mode == 'all' %}&scope=semester{% elif grid.view_mode == 'week' %}&section={{ selection.section_id }}&week={{ grid.week_start|date:'Y-m-d' }}{% else %}&week={{ grid.week_start|date:'Y-m-d' }}{% endif %}">CSV</a>
-        <a class="bg-[#facc15] px-2.5 py-1 font-bold text-[#0a0a0a] transition hover:bg-[#eab308]"
-           href="{% url 'scheduling:export' 'timetable' 'pdf' %}?semester={{ grid.semester.pk }}{% if grid.view_mode == 'all' %}&scope=semester{% elif grid.view_mode == 'week' %}&section={{ selection.section_id }}&week={{ grid.week_start|date:'Y-m-d' }}{% else %}&week={{ grid.week_start|date:'Y-m-d' }}{% endif %}">PDF</a>
+        <button type="button" onclick="window.print()"
+                class="bg-[#facc15] px-2.5 py-1 font-bold text-[#0a0a0a] transition hover:bg-[#eab308]"
+                title="Save timetable box as PDF with exact colors">PDF</button>
       </div>
     </div>
 
     {% if grid.view_mode == "all" or grid.view_mode == "3weeks" %}
       <!-- Jump-to-Week Strip -->
-      <div class="flex flex-wrap items-center gap-1 border-b-2 border-[#0a0a0a] bg-zinc-100 px-3 py-2 text-[10px] font-bold">
+      <div class="no-print flex flex-wrap items-center gap-1 border-b-2 border-[#0a0a0a] bg-zinc-100 px-3 py-2 text-[10px] font-bold">
         <span class="mr-1 uppercase tracking-wider text-zinc-500">Jump:</span>
         {% for w in grid.weeks %}
           <a href="#week-{{ w.week_number }}"

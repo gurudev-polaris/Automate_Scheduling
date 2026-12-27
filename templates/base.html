@@ -72,6 +72,30 @@
     .subj-rose:hover { background: #fecdd3; }
     .subj-slate { background: #f4f4f5; color: #111111; }
     .subj-slate:hover { background: #e4e4e7; }
+    @page { size: landscape; margin: 8mm; }
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body { background: #ffffff !important; }
+      header, footer, #drawer, .no-print { display: none !important; }
+      main { max-width: none !important; padding: 0 !important; margin: 0 !important; }
+      body > main > *:not(.grid) { display: none !important; }
+      .grid:has(#week-grid) { display: block !important; }
+      #week-grid {
+        display: block !important;
+        width: 100% !important;
+        overflow: visible !important;
+        border: 2px solid #0a0a0a !important;
+        box-shadow: none !important;
+      }
+      #week-grid .overflow-x-auto { overflow: visible !important; }
+      #week-grid table { width: 100% !important; }
+      #week-grid section { break-inside: avoid; page-break-inside: avoid; }
+      #week-grid .sticky { position: static !important; box-shadow: none !important; }
+      #week-grid a { text-decoration: none !important; }
+    }
   </style>
 </head>
 <body class="flex min-h-screen flex-col text-zinc-950 antialiased">
