@@ -17,9 +17,6 @@
            hx-get="{% url 'scheduling:ojt-grid' %}?semester={{ grid.semester.pk }}&week={{ grid.next_week|date:'Y-m-d' }}&view={{ grid.view_mode }}"
            hx-target="#week-grid" hx-swap="outerHTML" hx-push-url="true">Next &rarr;</a>
       {% endif %}
-      <button type="button" data-tg-fs-btn onclick="tgToggleFullscreen()"
-              class="border border-zinc-600 bg-zinc-900 px-2.5 py-1 font-bold text-white transition hover:border-[#facc15] hover:text-[#facc15]"
-              title="View OJT timetable full screen">&#x26F6; Full Screen</button>
     </div>
   </div>
 

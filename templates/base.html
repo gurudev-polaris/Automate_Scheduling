@@ -287,52 +287,6 @@
       const title = form.querySelector('input[name="title"]');
       if (title) title.focus();
     }
-    function tgSyncFullscreenButtons() {
-      const active = Boolean(document.fullscreenElement) || Boolean(document.getElementById("week-grid")?.dataset.tgFs === "1");
-      document.querySelectorAll("[data-tg-fs-btn]").forEach(btn => {
-        btn.textContent = active ? "✕ Exit Full Screen" : "⛶ Full Screen";
-        btn.title = active ? "Exit Full Screen (Esc)" : "View timetable full screen";
-      });
-    }
-    function tgToggleFullscreen() {
-      const el = document.getElementById("week-grid");
-      if (!el) return;
-      const isNative = Boolean(document.fullscreenElement);
-      const isCss = el.dataset.tgFs === "1";
-      if (isNative) {
-        document.exitFullscreen?.();
-        el.dataset.tgFs = "0";
-        el.classList.remove("fixed", "inset-0", "z-[9990]", "h-screen", "w-screen", "overflow-auto");
-      } else if (isCss) {
-        el.dataset.tgFs = "0";
-        el.classList.remove("fixed", "inset-0", "z-[9990]", "h-screen", "w-screen", "overflow-auto");
-      } else {
-        el.dataset.tgFs = "1";
-        el.classList.add("fixed", "inset-0", "z-[9990]", "h-screen", "w-screen", "overflow-auto");
-        if (el.requestFullscreen) {
-          el.requestFullscreen().catch(() => {});
-        }
-      }
-      tgSyncFullscreenButtons();
-    }
-    document.addEventListener("fullscreenchange", () => {
-      const el = document.getElementById("week-grid");
-      if (!document.fullscreenElement && el && el.dataset.tgFs === "1") {
-        el.dataset.tgFs = "0";
-        el.classList.remove("fixed", "inset-0", "z-[9990]", "h-screen", "w-screen", "overflow-auto");
-      }
-      tgSyncFullscreenButtons();
-    });
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        const el = document.getElementById("week-grid");
-        if (el && el.dataset.tgFs === "1" && !document.fullscreenElement) {
-          el.dataset.tgFs = "0";
-          el.classList.remove("fixed", "inset-0", "z-[9990]", "h-screen", "w-screen", "overflow-auto");
-          tgSyncFullscreenButtons();
-        }
-      }
-    });
   </script>
 </body>
 </html>

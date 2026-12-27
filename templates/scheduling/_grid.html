@@ -32,9 +32,6 @@
            href="{% url 'scheduling:export' 'timetable' 'csv' %}?semester={{ grid.semester.pk }}{% if grid.view_mode == 'all' %}&scope=semester{% elif grid.view_mode == 'week' %}&section={{ selection.section_id }}&week={{ grid.week_start|date:'Y-m-d' }}{% else %}&week={{ grid.week_start|date:'Y-m-d' }}{% endif %}">CSV</a>
         <a class="bg-[#facc15] px-2.5 py-1 font-bold text-[#0a0a0a] transition hover:bg-[#eab308]"
            href="{% url 'scheduling:export' 'timetable' 'pdf' %}?semester={{ grid.semester.pk }}{% if grid.view_mode == 'all' %}&scope=semester{% elif grid.view_mode == 'week' %}&section={{ selection.section_id }}&week={{ grid.week_start|date:'Y-m-d' }}{% else %}&week={{ grid.week_start|date:'Y-m-d' }}{% endif %}">PDF</a>
-        <button type="button" data-tg-fs-btn onclick="tgToggleFullscreen()"
-                class="border border-zinc-600 bg-zinc-900 px-2.5 py-1 font-bold text-white transition hover:border-[#facc15] hover:text-[#facc15]"
-                title="View timetable full screen">&#x26F6; Full Screen</button>
       </div>
     </div>
 
