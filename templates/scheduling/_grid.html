@@ -30,9 +30,9 @@
         {% endif %}
         <a class="bg-[#facc15] px-2.5 py-1 font-bold text-[#0a0a0a] transition hover:bg-[#eab308]"
            href="{% url 'scheduling:export' 'timetable' 'csv' %}?semester={{ grid.semester.pk }}{% if grid.view_mode == 'all' %}&scope=semester{% elif grid.view_mode == 'week' %}&section={{ selection.section_id }}&week={{ grid.week_start|date:'Y-m-d' }}{% else %}&week={{ grid.week_start|date:'Y-m-d' }}{% endif %}">CSV</a>
-        <button type="button" onclick="window.print()"
+        <button type="button" onclick="tgPrintTimetable()"
                 class="bg-[#facc15] px-2.5 py-1 font-bold text-[#0a0a0a] transition hover:bg-[#eab308]"
-                title="Save timetable box as PDF with exact colors">PDF</button>
+                title="Save timetable box as PDF with exact colors (1 day per page for multiple weeks)">PDF</button>
       </div>
     </div>
 
