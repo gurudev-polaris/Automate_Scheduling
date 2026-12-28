@@ -306,7 +306,7 @@ def _render_setup(request, tab: SetupTab, form=None, editing_obj=None, status=20
     ]
     rows_qs = tab.get_queryset()
     total_rows = rows_qs.count()
-    display_limit = 200 if tab.key == "syllabi" else 500
+    display_limit = 2000
     rows = [{"pk": obj.pk, "cells": tab.row_cells(obj)} for obj in rows_qs[:display_limit]]
 
     if form is None:
