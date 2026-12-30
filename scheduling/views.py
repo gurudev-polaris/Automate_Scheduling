@@ -409,10 +409,7 @@ def _slot_context(request, slot, *, error="", notice=""):
             event_selected_section_ids = set(
                 slot.event_override.affected_sections.values_list("pk", flat=True)
             )
-    is_ojt_slot = (
-        slot.section.section_type == Section.SectionType.OJT
-        or (slot.faculty_mapping_id is not None and not slot.faculty_mapping.allow_secondary)
-    )
+    is_ojt_slot = slot.section.section_type == Section.SectionType.OJT
     return {
         "slot": slot,
         "error": error,
