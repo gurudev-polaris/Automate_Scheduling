@@ -261,7 +261,7 @@
                                     <option value="">Select replacement mentor…</option>
                                     {% for m in all_mentors %}
                                       {% if m.pk != row.pk %}
-                                        <option value="{{ m.pk }}">{{ m.full_name }} ({{ m.code }})</option>
+                                        <option value="{{ m.pk }}">{{ m.full_name }} ({{ m.employee_code }})</option>
                                       {% endif %}
                                     {% endfor %}
                                   </select>
