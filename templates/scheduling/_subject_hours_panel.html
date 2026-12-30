@@ -30,22 +30,6 @@
       </select>
     </div>
 
-    <!-- Compact KPI Row -->
-    <div class="grid grid-cols-3 gap-1.5 text-center">
-      <div class="border border-[#0a0a0a] bg-[#0a0a0a] px-1.5 py-2 text-white">
-        <div class="text-[8.5px] font-bold uppercase tracking-wider text-zinc-400">Needed</div>
-        <div class="tabular mt-0.5 text-xs font-bold">{{ summary.totals.total_needed }}</div>
-      </div>
-      <div class="border border-[#0a0a0a] bg-[#f8f7f3] px-1.5 py-2 text-[#0a0a0a]">
-        <div class="text-[8.5px] font-bold uppercase tracking-wider text-zinc-500">Alloc</div>
-        <div class="tabular mt-0.5 text-xs font-bold">{{ summary.totals.allocated }}</div>
-      </div>
-      <div class="border border-[#0a0a0a] px-1.5 py-2 {% if summary.totals.diff_sign == 'positive' %}bg-amber-100 text-amber-900{% elif summary.totals.diff_sign == 'negative' %}bg-rose-100 text-rose-800{% else %}bg-emerald-100 text-emerald-800{% endif %}">
-        <div class="text-[8.5px] font-bold uppercase tracking-wider opacity-80">Diff</div>
-        <div class="tabular mt-0.5 text-xs font-bold">{% if summary.totals.difference > 0 %}+{% endif %}{{ summary.totals.difference }}</div>
-      </div>
-    </div>
-
     <!-- Per-subject cards -->
     <div class="space-y-2">
       {% for row in summary.rows %}
