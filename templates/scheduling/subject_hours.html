@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Subject Hours · TimeGrid{% endblock %}
+{% block content %}
+  <div class="mb-5 flex flex-wrap items-end justify-between gap-4 border-b-2 border-[#0a0a0a] pb-4">
+    <div>
+      <div class="inline-block bg-[#facc15] px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#0a0a0a]">
+        Live Hours Tracker
+      </div>
+      <h1 class="mt-1.5 font-display text-3xl font-bold tracking-tight text-[#0a0a0a]">
+        Subject Hours &amp; Completion
+      </h1>
+      {% if summary %}
+        <p class="tabular mt-0.5 text-xs text-zinc-500">
+          {{ semester.label }}
+          {% if section %} · Section {{ section.code }}{% else %} · All Sections{% endif %}
+          · As of {{ summary.as_of_date|date:"d M Y" }} (IST)
+        </p>
+      {% endif %}
+    </div>
+
+    {% if semester %}
+      <form method="get" class="flex flex-wrap items-center gap-2 text-xs">
+        <select class="border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 font-medium" name="semester" onchange="this.form.submit()">
+          {% for sem in semesters %}
+            <option value="{{ sem.pk }}" {% if sem.pk == semester.pk %}selected{% endif %}>{{ sem.label }}</option>
+          {% endfor %}
+        </select>
+
+        <select class="border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 font-medium" name="section" onchange="this.form.submit()">
+          <option value="all" {% if not section %}selected{% endif %}>All Sections</option>
+          {% for sec in sections %}
+            <option value="{{ sec.pk }}" {% if section and sec.pk == section.pk %}selected{% endif %}>Section {{ sec.code }}</option>
+          {% endfor %}
+        </select>
+
+        <button type="submit" class="bg-[#0a0a0a] px-3.5 py-1.5 font-bold text-[#facc15] transition hover:bg-zinc-800">Go</button>
+      </form>
+    {% endif %}
+  </div>
+
+  {% if not summary %}
+    <p class="border-2 border-[#0a0a0a] bg-white p-6 text-sm text-zinc-600">No semester available.</p>
+  {% else %}
+    <!-- KPI Strip -->
+    <div class="mb-5 grid grid-cols-2 border-2 border-[#0a0a0a] sm:grid-cols-4">
+      <div class="border-b border-r border-zinc-800 bg-[#0a0a0a] p-4 text-white sm:border-b-0">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Total Hours Needed</div>
+        <div class="tabular mt-1 font-display text-3xl font-bold">{{ summary.totals.total_needed }}</div>
+      </div>
+      <div class="border-b border-zinc-800 bg-[#0a0a0a] p-4 text-white sm:border-b-0 sm:border-r">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Allocated Hours</div>
+        <div class="tabular mt-1 font-display text-3xl font-bold text-[#facc15]">{{ summary.totals.allocated }}</div>
+      </div>
+      <div class="border-r border-zinc-200 bg-white p-4">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Difference</div>
+        <div class="tabular mt-1 font-display text-3xl font-bold {% if summary.totals.diff_sign == 'positive' %}text-amber-700{% elif summary.totals.diff_sign == 'negative' %}text-rose-700{% else %}text-emerald-700{% endif %}">
+          {% if summary.totals.difference > 0 %}+{% endif %}{{ summary.totals.difference }}
+        </div>
+      </div>
+      <div class="bg-[#facc15] p-4 text-[#0a0a0a]">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-800">Completion Till Today</div>
+        <div class="tabular mt-1 font-display text-3xl font-bold">{{ summary.totals.completion_pct }}%</div>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto border-2 border-[#0a0a0a] bg-white">
+      <table class="w-full border-collapse text-left text-xs">
+        <thead>
+          <tr class="border-b-2 border-[#0a0a0a] bg-[#0a0a0a] text-[10px] font-bold uppercase tracking-wider text-[#facc15]">
+            {% if not section %}
+              <th class="px-3 py-2.5">Section</th>
+            {% endif %}
+            <th class="px-3 py-2.5">Subject</th>
+            <th class="px-3 py-2.5 text-right">Total Hours Needed</th>
+            <th class="px-3 py-2.5 text-right">Allocated Hours</th>
+            <th class="px-3 py-2.5 text-right">Difference</th>
+            <th class="px-3 py-2.5 text-right">Allocated Till Today</th>
+            <th class="min-w-[11rem] px-3 py-2.5">Completion %</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-zinc-200">
+          {% for row in summary.rows %}
+            <tr class="hover:bg-[#fefce8]">
+              {% if not section %}
+                <td class="px-3 py-2.5 font-mono font-bold text-[#0a0a0a]">Sec {{ row.section.code }}</td>
+              {% endif %}
+              <td class="px-3 py-2.5">
+                <span class="font-bold text-[#0a0a0a]">{{ row.subject.code }}</span>
+                <span class="ml-1 text-zinc-500">— {{ row.subject.name }}</span>
+              </td>
+              <td class="tabular px-3 py-2.5 text-right font-semibold text-zinc-900">
+                {% if row.has_syllabus %}
+                  {{ row.total_needed }}
+                {% else %}
+                  <span class="font-normal text-zinc-400">No syllabus</span>
+                {% endif %}
+              </td>
+              <td class="tabular px-3 py-2.5 text-right font-bold text-[#0a0a0a]">
+                {{ row.allocated }}
+              </td>
+              <td class="tabular px-3 py-2.5 text-right font-bold">
+                {% if not row.has_syllabus %}
+                  <span class="font-normal text-zinc-400">—</span>
+                {% elif row.diff_sign == "positive" %}
+                  <span class="rounded bg-amber-100 px-2 py-0.5 text-amber-900">+{{ row.difference }}</span>
+                {% elif row.diff_sign == "negative" %}
+                  <span class="rounded bg-rose-100 px-2 py-0.5 text-rose-800">{{ row.difference }}</span>
+                {% else %}
+                  <span class="rounded bg-emerald-100 px-2 py-0.5 text-emerald-800">0.00</span>
+                {% endif %}
+              </td>
+              <td class="tabular px-3 py-2.5 text-right font-medium text-zinc-700">
+                {{ row.allocated_till_today }}
+              </td>
+              <td class="px-3 py-2.5">
+                {% if row.has_syllabus %}
+                  <div class="flex items-center gap-2">
+                    <div class="h-2.5 flex-1 overflow-hidden border border-[#0a0a0a] bg-zinc-100">
+                      <div class="h-full bg-[#facc15]" style="width: {{ row.bar_pct }}%;"></div>
+                    </div>
+                    <span class="tabular w-12 text-right font-bold text-[#0a0a0a]">{{ row.completion_pct }}%</span>
+                  </div>
+                {% else %}
+                  <span class="text-zinc-400">—</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="7" class="px-4 py-6 text-center text-zinc-500">
+                No subjects assigned to this semester yet.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="mt-2.5 text-[11px] text-zinc-500">
+      <strong>Total Hours Needed</strong> comes from the uploaded syllabus and stays fixed.
+      <strong>Allocated Hours</strong> updates live whenever you drag/drop, swap durations, add a manual regular class, or mark a slot Free.
+      <strong>Difference</strong> = Allocated − Needed.
+    </p>
+  {% endif %}
+{% endblock %}

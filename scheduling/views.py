@@ -1469,6 +1469,48 @@ class ConfirmReprojectionView(RoleRequiredMixin, View):
         )
 
 
+class SubjectHoursView(RoleRequiredMixin, View):
+    allowed_roles = ALL_ROLES
+    template_name = "scheduling/subject_hours.html"
+
+    def get(self, request):
+        from scheduling.services.hours import subject_hours_summary
+
+        semester = resolve_semester(request.user, _query_value(request, "semester"))
+        raw_section = _query_value(request, "section")
+        sections = []
+        section = None
+        if semester is not None:
+            sections = list(
+                Section.objects.filter(
+                    semester=semester,
+                    section_type=Section.SectionType.MAIN,
+                    is_active=True,
+                ).order_by("code")
+            )
+            if request.user.role == User.Role.STUDENT and request.user.student_section_id:
+                section = request.user.student_section
+            elif raw_section == "all":
+                section = None
+            elif raw_section:
+                section = resolve_section(request.user, semester, raw_section, default_first=False)
+            elif sections:
+                section = sections[0]
+
+        summary = subject_hours_summary(semester, section=section) if semester else None
+        return render(
+            request,
+            self.template_name,
+            {
+                "semesters": accessible_semesters(request.user),
+                "semester": semester,
+                "sections": sections,
+                "section": section,
+                "summary": summary,
+            },
+        )
+
+
 class DashboardView(RoleRequiredMixin, View):
     allowed_roles = ALL_ROLES
     template_name = "scheduling/dashboard.html"
