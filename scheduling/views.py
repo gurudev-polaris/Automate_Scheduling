@@ -701,7 +701,40 @@ class PullForwardView(RoleRequiredMixin, View):
         )
 
 
-def _mismatch_confirm_response(request, src, *, post_url: str, hidden_fields: dict, src_w, tgt_w):
+def _mismatch_confirm_response(
+    request,
+    src,
+    *,
+    post_url: str,
+    hidden_fields: dict,
+    src_w,
+    tgt_w,
+    src_min: int | None = None,
+    tgt_min: int | None = None,
+):
+    if src_w == tgt_w and src_min is not None and tgt_min is not None and src_min != tgt_min:
+        diff_min = abs(int(tgt_min) - int(src_min))
+        is_shorter = int(tgt_min) < int(src_min)
+        delta_label = f"−{diff_min} min Shorter" if is_shorter else f"+{diff_min} min Longer"
+        src_h, src_m = divmod(int(src_min), 60)
+        tgt_h, tgt_m = divmod(int(tgt_min), 60)
+        src_lbl = f"{src_h}h {src_m:02d}m" if src_m else f"{src_h}h"
+        tgt_lbl = f"{tgt_h}h {tgt_m:02d}m" if tgt_m else f"{tgt_h}h"
+        msg = (
+            f"This session will be {'reduced' if is_shorter else 'increased'} by {diff_min} min "
+            f"({src_lbl} → {tgt_lbl}) if you move it here."
+        )
+        ctx = _slot_context(request, src)
+        ctx["confirm_move"] = {
+            "message": msg,
+            "src_w": src_lbl,
+            "tgt_w": tgt_lbl,
+            "delta_label": delta_label,
+            "is_shorter": is_shorter,
+            "post_url": post_url,
+            "hidden_fields": hidden_fields,
+        }
+        return render(request, "scheduling/_slot_panel.html", ctx)
     if tgt_w < src_w:
         diff = src_w - tgt_w
         is_shorter = True
@@ -740,8 +773,10 @@ class MoveSlotView(RoleRequiredMixin, View):
         if not target_id.isdigit():
             return _panel(request, src, error="Invalid drop target slot.")
         tgt = _load_slot(request, int(target_id))
+        src_min = src.end_minute - src.start_minute
+        tgt_min = tgt.end_minute - tgt.start_minute
         if (
-            src.duration_weight != tgt.duration_weight
+            (src.duration_weight != tgt.duration_weight or src_min != tgt_min)
             and request.POST.get("confirm_mismatch") != "1"
         ):
             return _mismatch_confirm_response(
@@ -758,6 +793,8 @@ class MoveSlotView(RoleRequiredMixin, View):
                 },
                 src_w=src.duration_weight,
                 tgt_w=tgt.duration_weight,
+                src_min=src_min,
+                tgt_min=tgt_min,
             )
         src_label = src.subject.code if src.subject_id else (src.notes or "Session")
         _safe_snapshot(
@@ -794,8 +831,10 @@ class MoveSlotToWindowView(RoleRequiredMixin, View):
         if not raw_sec.isdigit() or not raw_date or not raw_bell.isdigit():
             return _panel(request, src, error="Invalid drop target slot.")
         bell = get_object_or_404(BellSlot, pk=int(raw_bell))
+        src_min = src.end_minute - src.start_minute
+        tgt_min = bell.end_minute - bell.start_minute
         if (
-            src.duration_weight != bell.slot_weight
+            (src.duration_weight != bell.slot_weight or src_min != tgt_min)
             and request.POST.get("confirm_mismatch") != "1"
         ):
             return _mismatch_confirm_response(
@@ -814,6 +853,8 @@ class MoveSlotToWindowView(RoleRequiredMixin, View):
                 },
                 src_w=src.duration_weight,
                 tgt_w=bell.slot_weight,
+                src_min=src_min,
+                tgt_min=tgt_min,
             )
         src_label = src.subject.code if src.subject_id else (src.notes or "Session")
         _safe_snapshot(
