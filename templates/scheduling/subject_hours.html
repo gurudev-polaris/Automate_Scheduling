@@ -53,7 +53,7 @@
       </div>
       <div class="border-r border-zinc-200 bg-white p-4">
         <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Difference</div>
-        <div class="tabular mt-1 font-display text-3xl font-bold {% if summary.totals.diff_sign == 'positive' %}text-amber-700{% elif summary.totals.diff_sign == 'negative' %}text-rose-700{% else %}text-emerald-700{% endif %}">
+        <div class="tabular mt-1 font-display text-3xl font-bold {% if summary.totals.diff_sign == 'positive' %}text-emerald-700{% elif summary.totals.diff_sign == 'negative' %}text-rose-700{% else %}text-zinc-700{% endif %}">
           {% if summary.totals.difference > 0 %}+{% endif %}{{ summary.totals.difference }}
         </div>
       </div>
@@ -102,11 +102,11 @@
                 {% if not row.has_syllabus %}
                   <span class="font-normal text-zinc-400">—</span>
                 {% elif row.diff_sign == "positive" %}
-                  <span class="rounded bg-amber-100 px-2 py-0.5 text-amber-900">+{{ row.difference }}</span>
+                  <span class="rounded bg-emerald-100 px-2 py-0.5 text-emerald-800">+{{ row.difference }}</span>
                 {% elif row.diff_sign == "negative" %}
                   <span class="rounded bg-rose-100 px-2 py-0.5 text-rose-800">{{ row.difference }}</span>
                 {% else %}
-                  <span class="rounded bg-emerald-100 px-2 py-0.5 text-emerald-800">0.00</span>
+                  <span class="rounded bg-zinc-100 px-2 py-0.5 text-zinc-700">0.00</span>
                 {% endif %}
               </td>
               <td class="tabular px-3 py-2.5 text-right font-medium text-zinc-700">
@@ -138,7 +138,7 @@
     <p class="mt-2.5 text-[11px] text-zinc-500">
       <strong>Total Hours Needed</strong> comes from the uploaded syllabus and stays fixed.
       <strong>Allocated Hours</strong> updates live whenever you drag/drop, swap durations, add a manual regular class, or mark a slot Free.
-      <strong>Difference</strong> = Allocated − Needed.
+      <strong>Difference</strong> = Needed − Allocated.
     </p>
   {% endif %}
 {% endblock %}

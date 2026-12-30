@@ -42,7 +42,7 @@
               <div class="truncate text-[10px] text-zinc-500">{{ row.subject.name }}</div>
             </div>
             {% if row.has_syllabus %}
-              <span class="tabular shrink-0 rounded px-1.5 py-0.5 text-[9.5px] font-bold {% if row.diff_sign == 'positive' %}bg-amber-100 text-amber-900{% elif row.diff_sign == 'negative' %}bg-rose-100 text-rose-800{% else %}bg-emerald-100 text-emerald-800{% endif %}">
+              <span class="tabular shrink-0 rounded px-1.5 py-0.5 text-[9.5px] font-bold {% if row.diff_sign == 'positive' %}bg-emerald-100 text-emerald-800{% elif row.diff_sign == 'negative' %}bg-rose-100 text-rose-800{% else %}bg-zinc-100 text-zinc-700{% endif %}">
                 {% if row.difference > 0 %}+{% endif %}{{ row.difference }}h
               </span>
             {% endif %}

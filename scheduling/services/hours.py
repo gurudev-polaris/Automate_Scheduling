@@ -34,7 +34,7 @@ def subject_hours_summary(
 
     - Total Hours Needed: sum of SUB_MODULE SyllabusNode.slot_weight (fixed from uploaded syllabus).
     - Allocated Hours: live sum of ScheduleSlot.duration_weight across active slots.
-    - Difference: Allocated Hours - Total Hours Needed.
+    - Difference: Total Hours Needed - Allocated Hours.
     - Allocated Till Today: live sum of active ScheduleSlot.duration_weight with date <= as_of (IST).
     - Completion %: (Allocated Till Today / Total Hours Needed) * 100.
     """
@@ -99,7 +99,7 @@ def subject_hours_summary(
             needed = needed_by_subject[sid].quantize(Decimal("0.01"))
             allocated = alloc_total[(sec.pk, sid)].quantize(Decimal("0.01"))
             till_today = alloc_till_today[(sec.pk, sid)].quantize(Decimal("0.01"))
-            diff = (allocated - needed).quantize(Decimal("0.01"))
+            diff = (needed - allocated).quantize(Decimal("0.01"))
             if needed > 0:
                 pct = float((till_today / needed) * Decimal("100"))
             else:
@@ -122,7 +122,7 @@ def subject_hours_summary(
             sum_allocated += allocated
             sum_till_today += till_today
 
-    net_diff = (sum_allocated - sum_needed).quantize(Decimal("0.01"))
+    net_diff = (sum_needed - sum_allocated).quantize(Decimal("0.01"))
     overall_pct = round(float((sum_till_today / sum_needed) * Decimal("100")), 1) if sum_needed > 0 else 0.0
 
     return {
