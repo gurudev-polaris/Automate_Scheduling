@@ -312,6 +312,57 @@
       const title = form.querySelector('input[name="title"]');
       if (title) title.focus();
     }
+    function tgCloseDrawer() {
+      const d = document.getElementById("drawer");
+      try {
+        sessionStorage.removeItem("tg_drawer_open");
+        sessionStorage.removeItem("tg_drawer_html");
+      } catch (e) {}
+      if (d && d.dataset.defaultHtml) d.innerHTML = d.dataset.defaultHtml;
+    }
+    function tgSaveDrawerState() {
+      const d = document.getElementById("drawer");
+      if (!d || !d.dataset.defaultHtml) return;
+      try {
+        if (d.innerHTML !== d.dataset.defaultHtml) {
+          sessionStorage.setItem("tg_drawer_open", "1");
+          sessionStorage.setItem("tg_drawer_html", d.innerHTML);
+        }
+      } catch (e) {}
+    }
+    // Persist right panel across full-page week/view switches on Timetable & OJT
+    window.addEventListener("beforeunload", () => {
+      const path = window.location.pathname;
+      if (path === "/" || path === "/ojt/") tgSaveDrawerState();
+    });
+    document.addEventListener("DOMContentLoaded", () => {
+      const path = window.location.pathname;
+      if (path !== "/" && path !== "/ojt/") return;
+      const d = document.getElementById("drawer");
+      if (!d) return;
+      if (!d.dataset.defaultHtml) d.dataset.defaultHtml = d.innerHTML;
+      try {
+        if (sessionStorage.getItem("tg_drawer_open") === "1") {
+          const saved = sessionStorage.getItem("tg_drawer_html");
+          if (saved) {
+            d.innerHTML = saved;
+            if (window.htmx) window.htmx.process(d);
+            if (window.Alpine) window.Alpine.initTree(d);
+          }
+        }
+      } catch (e) {}
+    });
+    // Mark drawer as open whenever HTMX loads content into #drawer
+    document.body.addEventListener("htmx:afterSwap", (ev) => {
+      if (ev.detail && ev.detail.target && ev.detail.target.id === "drawer") {
+        const d = ev.detail.target;
+        if (!d.dataset.defaultHtml) d.dataset.defaultHtml = "";
+        try {
+          sessionStorage.setItem("tg_drawer_open", "1");
+          sessionStorage.setItem("tg_drawer_html", d.innerHTML);
+        } catch (e) {}
+      }
+    });
   </script>
 </body>
 </html>
