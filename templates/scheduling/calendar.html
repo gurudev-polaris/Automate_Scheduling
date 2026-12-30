@@ -82,6 +82,15 @@
              class="border-2 border-[#0a0a0a] bg-[#0a0a0a] px-2.5 py-1.5 text-xs font-bold text-[#facc15] transition hover:bg-zinc-800" title="View rollback snapshots">
             History
           </a>
+          <button type="button"
+                  onclick="(function(){ const d = document.getElementById('drawer'); if (d && !d.dataset.defaultHtml) d.dataset.defaultHtml = d.innerHTML; if (d) d.scrollTop = 0; })()"
+                  hx-get="{% url 'scheduling:subject-hours-panel' %}?semester={{ grid.semester.pk }}{% if selection.section_id %}&section={{ selection.section_id }}{% endif %}"
+                  hx-target="#drawer"
+                  hx-swap="innerHTML"
+                  class="border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-bold text-[#0a0a0a] transition hover:bg-[#facc15]"
+                  title="Open live subject hours tracking in the right panel">
+            Tracking
+          </button>
           <div class="inline">
             <button type="button"
                     onclick="(function(){ const d = document.getElementById('drawer'); const t = document.getElementById('shift-days-drawer-tpl'); if (!d || !t) return; if (!d.dataset.defaultHtml) d.dataset.defaultHtml = d.innerHTML; d.innerHTML = t.innerHTML; if (window.htmx) htmx.process(d); if (window.Alpine) Alpine.initTree(d); d.scrollTop = 0; })()"

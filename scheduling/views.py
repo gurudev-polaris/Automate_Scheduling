@@ -1511,6 +1511,10 @@ class SubjectHoursView(RoleRequiredMixin, View):
         )
 
 
+class SubjectHoursPanelView(SubjectHoursView):
+    template_name = "scheduling/_subject_hours_panel.html"
+
+
 class DashboardView(RoleRequiredMixin, View):
     allowed_roles = ALL_ROLES
     template_name = "scheduling/dashboard.html"
