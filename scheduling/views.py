@@ -1222,9 +1222,11 @@ class InsertEventView(RoleRequiredMixin, View):
                 chosen_mentor = speaker or (fm.primary_mentor if fm and fm.primary_mentor_id else None)
                 _safe_snapshot(target_sec.semester, request.user, f"Schedule {subj_obj.code} (Sec {target_sec.code}) on {target}")
                 try:
-                    existing_slot = ScheduleSlot.objects.filter(
-                        section=target_sec, date=target, bell_slot=bell
-                    ).first()
+                    existing_slot = (
+                        ScheduleSlot.objects.filter(section=target_sec, date=target, bell_slot=bell)
+                        .exclude(status=ScheduleSlot.Status.CANCELLED_BY_EVENT)
+                        .first()
+                    )
                     if existing_slot is not None:
                         slot_obj = existing_slot
                         slot_obj.subject = subj_obj
@@ -1234,7 +1236,13 @@ class InsertEventView(RoleRequiredMixin, View):
                             ScheduleSlot.AssignmentRole.PRIMARY if chosen_mentor else ScheduleSlot.AssignmentRole.NONE
                         )
                         slot_obj.room = room or target_sec.default_room
+                        slot_obj.duration_weight = bell.slot_weight
+                        slot_obj.start_time = bell.start_time
+                        slot_obj.end_time = bell.end_time
+                        slot_obj.start_minute = bell.start_minute
+                        slot_obj.end_minute = bell.end_minute
                         slot_obj.event_override = None
+                        slot_obj.cancelled_by_event = None
                         slot_obj.status = ScheduleSlot.Status.PLANNED
                         slot_obj.notes = request.POST.get("title", "").strip() or f"Regular class: {subj_obj.code}"
                         slot_obj.version += 1
