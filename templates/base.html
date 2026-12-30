@@ -361,7 +361,7 @@
           const prevSem = sessionStorage.getItem("tg_drawer_sem") || "";
           const mode = sessionStorage.getItem("tg_drawer_mode") || "other";
           const saved = sessionStorage.getItem("tg_drawer_html") || "";
-          const isTrackingSubjects = mode === "tracking_subjects" || saved.includes('/hours/panel/');
+          const isTrackingSubjects = mode === "tracking_subjects";
           // If semester changed while Tracking (Subjects) was open, refresh it for the new semester!
           if (isTrackingSubjects && curSem && curSem !== prevSem) {
             sessionStorage.setItem("tg_drawer_sem", curSem);
