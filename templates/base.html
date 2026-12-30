@@ -317,10 +317,39 @@
       try {
         sessionStorage.removeItem("tg_drawer_open");
         sessionStorage.removeItem("tg_drawer_html");
+        sessionStorage.removeItem("tg_drawer_values");
         sessionStorage.removeItem("tg_drawer_mode");
         sessionStorage.removeItem("tg_drawer_sem");
       } catch (e) {}
       if (d && d.dataset.defaultHtml) d.innerHTML = d.dataset.defaultHtml;
+    }
+    function tgSerializeDrawerFields(d) {
+      const vals = [];
+      d.querySelectorAll("input, select, textarea").forEach((el, idx) => {
+        if (el.type === "hidden" || el.type === "submit" || el.type === "button") return;
+        if (el.type === "checkbox" || el.type === "radio") {
+          vals.push({ idx, name: el.name || "", type: el.type, checked: el.checked });
+        } else {
+          vals.push({ idx, name: el.name || "", type: el.type, value: el.value });
+        }
+      });
+      return vals;
+    }
+    function tgRestoreDrawerFields(d, vals) {
+      if (!Array.isArray(vals) || !vals.length) return;
+      const fields = d.querySelectorAll("input, select, textarea");
+      vals.forEach((item) => {
+        const el = fields[item.idx];
+        if (!el || (item.name && el.name !== item.name)) return;
+        if (item.type === "checkbox" || item.type === "radio") {
+          el.checked = Boolean(item.checked);
+          el.dispatchEvent(new Event("change", { bubbles: true }));
+        } else if (item.value !== undefined) {
+          el.value = item.value;
+          el.dispatchEvent(new Event("input", { bubbles: true }));
+          el.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      });
     }
     function tgSaveDrawerState(updateSem = false) {
       const d = document.getElementById("drawer");
@@ -329,6 +358,7 @@
         if (d.innerHTML !== d.dataset.defaultHtml) {
           sessionStorage.setItem("tg_drawer_open", "1");
           sessionStorage.setItem("tg_drawer_html", d.innerHTML);
+          sessionStorage.setItem("tg_drawer_values", JSON.stringify(tgSerializeDrawerFields(d)));
           if (updateSem) {
             const semSel = document.querySelector('select[name="semester"]');
             if (semSel && semSel.value) sessionStorage.setItem("tg_drawer_sem", semSel.value);
@@ -380,6 +410,11 @@
             d.innerHTML = saved;
             if (window.htmx) window.htmx.process(d);
             if (window.Alpine) window.Alpine.initTree(d);
+            const rawVals = sessionStorage.getItem("tg_drawer_values");
+            if (rawVals) {
+              const parsedVals = JSON.parse(rawVals);
+              setTimeout(() => tgRestoreDrawerFields(d, parsedVals), 0);
+            }
           }
         }
       } catch (e) {}
