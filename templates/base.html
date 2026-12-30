@@ -317,6 +317,8 @@
       try {
         sessionStorage.removeItem("tg_drawer_open");
         sessionStorage.removeItem("tg_drawer_html");
+        sessionStorage.removeItem("tg_drawer_mode");
+        sessionStorage.removeItem("tg_drawer_sem");
       } catch (e) {}
       if (d && d.dataset.defaultHtml) d.innerHTML = d.dataset.defaultHtml;
     }
@@ -327,6 +329,15 @@
         if (d.innerHTML !== d.dataset.defaultHtml) {
           sessionStorage.setItem("tg_drawer_open", "1");
           sessionStorage.setItem("tg_drawer_html", d.innerHTML);
+          const semSel = document.querySelector('select[name="semester"]');
+          if (semSel && semSel.value) sessionStorage.setItem("tg_drawer_sem", semSel.value);
+          if (d.querySelector('[hx-get*="/hours/panel/"]') && d.textContent.includes("Completion")) {
+            sessionStorage.setItem("tg_drawer_mode", "tracking_subjects");
+          } else if (d.textContent.includes("Mentor Load") && d.querySelector('input[name="date"]')) {
+            sessionStorage.setItem("tg_drawer_mode", "tracking_mentor");
+          } else {
+            sessionStorage.setItem("tg_drawer_mode", "other");
+          }
         }
       } catch (e) {}
     }
@@ -343,6 +354,16 @@
       if (!d.dataset.defaultHtml) d.dataset.defaultHtml = d.innerHTML;
       try {
         if (sessionStorage.getItem("tg_drawer_open") === "1") {
+          const semSel = document.querySelector('select[name="semester"]');
+          const curSem = semSel ? semSel.value : "";
+          const prevSem = sessionStorage.getItem("tg_drawer_sem") || "";
+          const mode = sessionStorage.getItem("tg_drawer_mode") || "other";
+          // If semester changed while Tracking (Subjects) was open, refresh it for the new semester!
+          if (mode === "tracking_subjects" && curSem && curSem !== prevSem && window.htmx) {
+            sessionStorage.setItem("tg_drawer_sem", curSem);
+            window.htmx.ajax("GET", `/hours/panel/?semester=${encodeURIComponent(curSem)}`, { target: "#drawer", swap: "innerHTML" });
+            return;
+          }
           const saved = sessionStorage.getItem("tg_drawer_html");
           if (saved) {
             d.innerHTML = saved;
@@ -357,10 +378,7 @@
       if (ev.detail && ev.detail.target && ev.detail.target.id === "drawer") {
         const d = ev.detail.target;
         if (!d.dataset.defaultHtml) d.dataset.defaultHtml = "";
-        try {
-          sessionStorage.setItem("tg_drawer_open", "1");
-          sessionStorage.setItem("tg_drawer_html", d.innerHTML);
-        } catch (e) {}
+        tgSaveDrawerState();
       }
     });
   </script>
