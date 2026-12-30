@@ -313,6 +313,7 @@ def _render_setup(request, tab: SetupTab, form=None, editing_obj=None, status=20
         form = tab.form_class(instance=editing_obj)
 
     semesters = Semester.objects.select_related("batch").order_by("label")
+    all_mentors = Mentor.objects.filter(is_active=True).order_by("full_name") if tab.key == "mentors" else []
     return render(
         request,
         "scheduling/setup.html",
@@ -325,6 +326,7 @@ def _render_setup(request, tab: SetupTab, form=None, editing_obj=None, status=20
             "total_rows": total_rows,
             "truncated": total_rows > display_limit,
             "semesters": semesters,
+            "all_mentors": all_mentors,
         },
         status=status,
     )
@@ -375,6 +377,126 @@ class SetupSaveView(RoleRequiredMixin, View):
 
         messages.error(request, "Please fix the validation errors below.")
         return _render_setup(request, tab, form=form, editing_obj=editing_obj, status=400)
+
+
+class SetupMentorReplaceView(RoleRequiredMixin, View):
+    allowed_roles = OPS_ROLES
+
+    def post(self, request, pk: int):
+        from zoneinfo import ZoneInfo
+        from django.db import transaction
+        from django.utils import timezone
+        from operations.models import EventOverride
+        from scheduling.models import (
+            FacultyMapping,
+            FacultyMappingPrimary,
+            FacultyMappingSecondary,
+            ScheduleSlot,
+        )
+
+        old_mentor = get_object_or_404(Mentor, pk=pk)
+        new_id = (request.POST.get("replacement_mentor_id") or "").strip()
+        delete_old = request.POST.get("delete_old") == "on"
+
+        if not new_id.isdigit():
+            messages.error(request, "Please select a replacement mentor.")
+            return redirect(f"{reverse('scheduling:setup')}?tab=mentors")
+        if int(new_id) == old_mentor.pk:
+            messages.error(request, "Replacement mentor must be different from the mentor being replaced.")
+            return redirect(f"{reverse('scheduling:setup')}?tab=mentors")
+
+        new_mentor = get_object_or_404(Mentor, pk=int(new_id))
+        today_ist = timezone.now().astimezone(ZoneInfo("Asia/Kolkata")).date()
+        future_statuses = (
+            ScheduleSlot.Status.PLANNED,
+            ScheduleSlot.Status.PENDING_SPLIT,
+            ScheduleSlot.Status.MERGED,
+        )
+
+        mappings_updated = 0
+        slots_updated = 0
+        events_updated = 0
+        old_outcome = ""
+
+        try:
+            with transaction.atomic():
+                # 1. FacultyMapping scalar FKs
+                mappings_updated += FacultyMapping.objects.filter(primary_mentor=old_mentor).update(
+                    primary_mentor=new_mentor
+                )
+                mappings_updated += FacultyMapping.objects.filter(co_primary_internal=old_mentor).update(
+                    co_primary_internal=new_mentor
+                )
+                mappings_updated += FacultyMapping.objects.filter(co_primary_external=old_mentor).update(
+                    co_primary_external=new_mentor
+                )
+
+                # 2. Additional primary mentors (avoid unique (faculty_mapping, mentor) collisions)
+                for row in FacultyMappingPrimary.objects.filter(mentor=old_mentor):
+                    if FacultyMappingPrimary.objects.filter(
+                        faculty_mapping_id=row.faculty_mapping_id,
+                        mentor=new_mentor,
+                    ).exists():
+                        row.delete()
+                    else:
+                        row.mentor = new_mentor
+                        row.save(update_fields=["mentor"])
+                    mappings_updated += 1
+
+                # 3. Secondary mentors (avoid unique (faculty_mapping, mentor) collisions)
+                for row in FacultyMappingSecondary.objects.filter(mentor=old_mentor):
+                    if FacultyMappingSecondary.objects.filter(
+                        faculty_mapping_id=row.faculty_mapping_id,
+                        mentor=new_mentor,
+                    ).exists():
+                        row.delete()
+                    else:
+                        row.mentor = new_mentor
+                        row.save(update_fields=["mentor"])
+                    mappings_updated += 1
+
+                # 4. Future scheduled slots
+                slots_updated = ScheduleSlot.objects.filter(
+                    assigned_mentor=old_mentor,
+                    date__gte=today_ist,
+                    status__in=future_statuses,
+                ).update(assigned_mentor=new_mentor)
+
+                # 5. Future event overrides
+                events_updated = EventOverride.objects.filter(
+                    speaker_mentor=old_mentor,
+                    date__gte=today_ist,
+                ).update(speaker_mentor=new_mentor)
+
+                if delete_old:
+                    try:
+                        with transaction.atomic():
+                            old_mentor.delete()
+                        old_outcome = f"Deleted {old_mentor.full_name}."
+                    except ProtectedError:
+                        old_mentor.is_active = False
+                        old_mentor.save(update_fields=["is_active"])
+                        old_outcome = (
+                            f"Deactivated {old_mentor.full_name} (past/delivered slots still reference them)."
+                        )
+        except IntegrityError as exc:
+            messages.error(
+                request,
+                f"Could not replace {old_mentor.full_name} with {new_mentor.full_name}: conflicting slot or room overlap ({exc}).",
+            )
+            return redirect(f"{reverse('scheduling:setup')}?tab=mentors")
+
+        msg = (
+            f"Replaced {old_mentor.full_name} with {new_mentor.full_name}: "
+            f"updated {mappings_updated} mapping(s), {slots_updated} future slot(s)"
+        )
+        if events_updated:
+            msg += f", {events_updated} future event(s)"
+        msg += "."
+        if old_outcome:
+            msg += f" {old_outcome}"
+        messages.success(request, msg)
+        return redirect(f"{reverse('scheduling:setup')}?tab=mentors")
 
 
 class SetupDeleteView(RoleRequiredMixin, View):

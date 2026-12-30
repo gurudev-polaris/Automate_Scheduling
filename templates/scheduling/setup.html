@@ -228,6 +228,62 @@
                        class="mr-1.5 inline-block border border-[#0a0a0a] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#0a0a0a] hover:bg-[#facc15]">
                       Edit
                     </a>
+                    {% if active_tab.key == "mentors" %}
+                      <span x-data="{ open: false }" class="mr-1.5 inline-block">
+                        <button type="button" @click="open = true"
+                                class="border border-[#0a0a0a] bg-[#facc15] px-2 py-0.5 text-[11px] font-bold text-[#0a0a0a] hover:bg-[#eab308]">
+                          Replace
+                        </button>
+                        <template x-teleport="body">
+                          <div x-show="open"
+                               x-transition.opacity.duration.150ms
+                               @keydown.escape.window="open = false"
+                               @click.self="open = false"
+                               class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4 backdrop-blur-[2px]">
+                            <div x-show="open"
+                                 class="w-full max-w-md overflow-hidden border-4 border-[#0a0a0a] bg-white text-left shadow-[8px_8px_0_#facc15]">
+                              <div class="flex items-center justify-between border-b-4 border-[#0a0a0a] bg-[#facc15] px-4 py-3 text-[#0a0a0a]">
+                                <div>
+                                  <div class="text-[10px] font-black uppercase tracking-widest text-[#0a0a0a]/75">Mentor Transfer</div>
+                                  <div class="font-display text-sm font-bold">Replace {{ row.cells.1 }}</div>
+                                </div>
+                                <button type="button" @click="open = false"
+                                        class="flex h-7 w-7 items-center justify-center border-2 border-[#0a0a0a] bg-white text-base font-bold leading-none hover:bg-[#0a0a0a] hover:text-[#facc15]">&times;</button>
+                              </div>
+                              <form method="post" action="{% url 'scheduling:setup-mentor-replace' row.pk %}" class="space-y-3 p-5 text-xs text-[#0a0a0a]">
+                                {% csrf_token %}
+                                <p class="border-l-4 border-[#facc15] bg-[#fef9c3]/70 px-3 py-2 text-[11px] leading-relaxed">
+                                  All future classes, events, and faculty mappings assigned to <strong>{{ row.cells.1 }}</strong> will move to the selected mentor.
+                                </p>
+                                <label class="block text-[10px] font-bold uppercase tracking-wide">Replace With Mentor
+                                  <select name="replacement_mentor_id" required
+                                          class="mt-1 block w-full border-2 border-[#0a0a0a] bg-white px-2.5 py-2 text-xs font-medium">
+                                    <option value="">Select replacement mentor…</option>
+                                    {% for m in all_mentors %}
+                                      {% if m.pk != row.pk %}
+                                        <option value="{{ m.pk }}">{{ m.full_name }} ({{ m.code }})</option>
+                                      {% endif %}
+                                    {% endfor %}
+                                  </select>
+                                </label>
+                                <label class="flex cursor-pointer items-center gap-2 text-[11px] font-semibold">
+                                  <input type="checkbox" name="delete_old" checked class="accent-[#0a0a0a]" />
+                                  Delete {{ row.cells.1 }} after replacing (or deactivate if past classes exist)
+                                </label>
+                                <div class="flex items-center justify-end gap-2 border-t border-zinc-200 pt-3">
+                                  <button type="button" @click="open = false"
+                                          class="border-2 border-[#0a0a0a] bg-white px-4 py-1.5 font-bold hover:bg-zinc-100">Cancel</button>
+                                  <button type="submit"
+                                          class="border-2 border-[#0a0a0a] bg-[#0a0a0a] px-4 py-1.5 font-bold text-[#facc15] hover:bg-[#facc15] hover:text-[#0a0a0a]">
+                                    Replace &amp; Proceed &rarr;
+                                  </button>
+                                </div>
+                              </form>
+                            </div>
+                          </div>
+                        </template>
+                      </span>
+                    {% endif %}
                     <form method="post" action="{% url 'scheduling:setup-delete' active_tab.key row.pk %}" class="inline" onsubmit="return confirm('Delete this record?');">
                       {% csrf_token %}
                       <button type="submit" class="border border-rose-600 bg-white px-2 py-0.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-600 hover:text-white">
