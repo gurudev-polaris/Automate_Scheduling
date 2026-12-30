@@ -322,15 +322,17 @@
       } catch (e) {}
       if (d && d.dataset.defaultHtml) d.innerHTML = d.dataset.defaultHtml;
     }
-    function tgSaveDrawerState() {
+    function tgSaveDrawerState(updateSem = false) {
       const d = document.getElementById("drawer");
       if (!d || !d.dataset.defaultHtml) return;
       try {
         if (d.innerHTML !== d.dataset.defaultHtml) {
           sessionStorage.setItem("tg_drawer_open", "1");
           sessionStorage.setItem("tg_drawer_html", d.innerHTML);
-          const semSel = document.querySelector('select[name="semester"]');
-          if (semSel && semSel.value) sessionStorage.setItem("tg_drawer_sem", semSel.value);
+          if (updateSem) {
+            const semSel = document.querySelector('select[name="semester"]');
+            if (semSel && semSel.value) sessionStorage.setItem("tg_drawer_sem", semSel.value);
+          }
           if (d.querySelector('select[name="section"][hx-get*="/hours/panel/"]')) {
             sessionStorage.setItem("tg_drawer_mode", "tracking_subjects");
           } else if (d.querySelector('form[hx-get*="/hours/mentor-panel/"]')) {
@@ -344,7 +346,7 @@
     // Persist right panel across full-page week/view switches on Timetable & OJT
     window.addEventListener("beforeunload", () => {
       const path = window.location.pathname;
-      if (path === "/" || path === "/ojt/") tgSaveDrawerState();
+      if (path === "/" || path === "/ojt/") tgSaveDrawerState(false);
     });
     document.addEventListener("DOMContentLoaded", () => {
       const path = window.location.pathname;
@@ -358,13 +360,22 @@
           const curSem = semSel ? semSel.value : "";
           const prevSem = sessionStorage.getItem("tg_drawer_sem") || "";
           const mode = sessionStorage.getItem("tg_drawer_mode") || "other";
+          const saved = sessionStorage.getItem("tg_drawer_html") || "";
+          const isTrackingSubjects = mode === "tracking_subjects" || saved.includes('/hours/panel/');
           // If semester changed while Tracking (Subjects) was open, refresh it for the new semester!
-          if (mode === "tracking_subjects" && curSem && curSem !== prevSem && window.htmx) {
+          if (isTrackingSubjects && curSem && curSem !== prevSem) {
             sessionStorage.setItem("tg_drawer_sem", curSem);
-            window.htmx.ajax("GET", `/hours/panel/?semester=${encodeURIComponent(curSem)}`, { target: "#drawer", swap: "innerHTML" });
+            fetch(`/hours/panel/?semester=${encodeURIComponent(curSem)}`)
+              .then(r => r.text())
+              .then(html => {
+                d.innerHTML = html;
+                if (window.htmx) window.htmx.process(d);
+                if (window.Alpine) window.Alpine.initTree(d);
+                tgSaveDrawerState(true);
+              })
+              .catch(() => {});
             return;
           }
-          const saved = sessionStorage.getItem("tg_drawer_html");
           if (saved) {
             d.innerHTML = saved;
             if (window.htmx) window.htmx.process(d);
@@ -378,7 +389,7 @@
       if (ev.detail && ev.detail.target && ev.detail.target.id === "drawer") {
         const d = ev.detail.target;
         if (!d.dataset.defaultHtml) d.dataset.defaultHtml = "";
-        tgSaveDrawerState();
+        tgSaveDrawerState(true);
       }
     });
   </script>
