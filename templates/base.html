@@ -331,9 +331,9 @@
           sessionStorage.setItem("tg_drawer_html", d.innerHTML);
           const semSel = document.querySelector('select[name="semester"]');
           if (semSel && semSel.value) sessionStorage.setItem("tg_drawer_sem", semSel.value);
-          if (d.querySelector('[hx-get*="/hours/panel/"]') && d.textContent.includes("Completion")) {
+          if (d.querySelector('select[name="section"][hx-get*="/hours/panel/"]')) {
             sessionStorage.setItem("tg_drawer_mode", "tracking_subjects");
-          } else if (d.textContent.includes("Mentor Load") && d.querySelector('input[name="date"]')) {
+          } else if (d.querySelector('form[hx-get*="/hours/mentor-panel/"]')) {
             sessionStorage.setItem("tg_drawer_mode", "tracking_mentor");
           } else {
             sessionStorage.setItem("tg_drawer_mode", "other");
