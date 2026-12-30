@@ -137,3 +137,80 @@ def subject_hours_summary(
             "completion_pct": overall_pct,
         },
     }
+
+
+def mentor_daily_load(
+    target_date: date | None = None,
+    *,
+    mentor_id: int | None = None,
+) -> dict:
+    """Compute total allocated hours per mentor on a single day across ALL semesters (Main + OJT + Events)."""
+    from academics.models import Mentor, Section
+
+    day = target_date or _today_ist()
+    statuses = (*ACTIVE_STATUSES, ScheduleSlot.Status.EVENT)
+    qs = (
+        ScheduleSlot.objects.filter(
+            date=day,
+            assigned_mentor__isnull=False,
+            status__in=statuses,
+            merged_into_slot__isnull=True,
+        )
+        .select_related("assigned_mentor", "section", "semester", "subject", "bell_slot")
+        .order_by("assigned_mentor__full_name", "start_minute")
+    )
+    if mentor_id:
+        qs = qs.filter(assigned_mentor_id=mentor_id)
+
+    grouped: dict[int, dict] = {}
+    for s in qs:
+        m = s.assigned_mentor
+        is_ojt = (
+            s.section.section_type == Section.SectionType.OJT
+            or (s.bell_slot_id and "OJT" in (s.bell_slot.label or "").upper())
+        )
+        w = (s.duration_weight or Decimal("0.00")).quantize(Decimal("0.01"))
+        entry = grouped.setdefault(
+            m.pk,
+            {
+                "mentor": m,
+                "total_hours": Decimal("0.00"),
+                "main_hours": Decimal("0.00"),
+                "ojt_hours": Decimal("0.00"),
+                "session_count": 0,
+                "sessions": [],
+            },
+        )
+        entry["total_hours"] += w
+        if is_ojt:
+            entry["ojt_hours"] += w
+        else:
+            entry["main_hours"] += w
+        entry["session_count"] += 1
+        entry["sessions"].append(
+            {
+                "slot": s,
+                "is_ojt": is_ojt,
+                "label": (
+                    s.subject.code if s.subject_id else (s.notes or s.status)
+                ),
+                "weight": w,
+            }
+        )
+
+    rows = sorted(
+        grouped.values(),
+        key=lambda r: (-r["total_hours"], r["mentor"].full_name),
+    )
+    for r in rows:
+        r["total_hours"] = r["total_hours"].quantize(Decimal("0.01"))
+        r["main_hours"] = r["main_hours"].quantize(Decimal("0.01"))
+        r["ojt_hours"] = r["ojt_hours"].quantize(Decimal("0.01"))
+
+    mentors = list(Mentor.objects.filter(is_active=True).order_by("full_name"))
+    return {
+        "date": day,
+        "rows": rows,
+        "mentors": mentors,
+        "selected_mentor_id": mentor_id or "",
+    }

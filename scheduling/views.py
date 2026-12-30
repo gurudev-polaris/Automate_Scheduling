@@ -1556,6 +1556,34 @@ class SubjectHoursPanelView(SubjectHoursView):
     template_name = "scheduling/_subject_hours_panel.html"
 
 
+class MentorHoursPanelView(RoleRequiredMixin, View):
+    allowed_roles = ALL_ROLES
+    template_name = "scheduling/_mentor_hours_panel.html"
+
+    def get(self, request):
+        from scheduling.services.hours import mentor_daily_load
+
+        raw_date = (_query_value(request, "date") or "").strip()
+        target_date = None
+        if raw_date:
+            try:
+                target_date = date.fromisoformat(raw_date)
+            except ValueError:
+                target_date = None
+        raw_mentor = (_query_value(request, "mentor") or "").strip()
+        mentor_id = int(raw_mentor) if raw_mentor.isdigit() else None
+        semester_id = _query_value(request, "semester") or ""
+        load = mentor_daily_load(target_date, mentor_id=mentor_id)
+        return render(
+            request,
+            self.template_name,
+            {
+                "load": load,
+                "semester_id": semester_id,
+            },
+        )
+
+
 class DashboardView(RoleRequiredMixin, View):
     allowed_roles = ALL_ROLES
     template_name = "scheduling/dashboard.html"

@@ -10,6 +10,21 @@
             title="Close Tracking">&times;</button>
   </div>
 
+  <!-- Mode Switcher: Subjects | Mentor Load -->
+  <div class="grid grid-cols-2 border-2 border-[#0a0a0a] bg-white text-[10.5px] font-bold">
+    <button type="button"
+            class="bg-[#0a0a0a] py-1.5 text-center text-[#facc15]">
+      Subjects
+    </button>
+    <button type="button"
+            hx-get="{% url 'scheduling:mentor-hours-panel' %}{% if semester %}?semester={{ semester.pk }}{% endif %}"
+            hx-target="#drawer"
+            hx-swap="innerHTML"
+            class="border-l-2 border-[#0a0a0a] py-1.5 text-center text-zinc-700 transition hover:bg-zinc-100">
+      Mentor Load
+    </button>
+  </div>
+
   {% if not summary %}
     <p class="text-zinc-500">No semester selected.</p>
   {% else %}
