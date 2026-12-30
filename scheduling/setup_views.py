@@ -431,28 +431,30 @@ class SetupMentorReplaceView(RoleRequiredMixin, View):
                     co_primary_external=new_mentor
                 )
 
-                # 2. Additional primary mentors (avoid unique (faculty_mapping, mentor) collisions)
+                # 2. Additional primary mentors (preload existing to avoid N+1 exists() queries)
+                existing_primary_fms = set(
+                    FacultyMappingPrimary.objects.filter(mentor=new_mentor).values_list("faculty_mapping_id", flat=True)
+                )
                 for row in FacultyMappingPrimary.objects.filter(mentor=old_mentor):
-                    if FacultyMappingPrimary.objects.filter(
-                        faculty_mapping_id=row.faculty_mapping_id,
-                        mentor=new_mentor,
-                    ).exists():
+                    if row.faculty_mapping_id in existing_primary_fms:
                         row.delete()
                     else:
                         row.mentor = new_mentor
                         row.save(update_fields=["mentor"])
+                        existing_primary_fms.add(row.faculty_mapping_id)
                     mappings_updated += 1
 
-                # 3. Secondary mentors (avoid unique (faculty_mapping, mentor) collisions)
+                # 3. Secondary mentors (preload existing to avoid N+1 exists() queries)
+                existing_secondary_fms = set(
+                    FacultyMappingSecondary.objects.filter(mentor=new_mentor).values_list("faculty_mapping_id", flat=True)
+                )
                 for row in FacultyMappingSecondary.objects.filter(mentor=old_mentor):
-                    if FacultyMappingSecondary.objects.filter(
-                        faculty_mapping_id=row.faculty_mapping_id,
-                        mentor=new_mentor,
-                    ).exists():
+                    if row.faculty_mapping_id in existing_secondary_fms:
                         row.delete()
                     else:
                         row.mentor = new_mentor
                         row.save(update_fields=["mentor"])
+                        existing_secondary_fms.add(row.faculty_mapping_id)
                     mappings_updated += 1
 
                 # 4. Future scheduled slots

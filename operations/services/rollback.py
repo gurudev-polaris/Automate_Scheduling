@@ -16,32 +16,6 @@ from scheduling.models import ScheduleSlot, ScheduleSnapshot, SlotTopicAllocatio
 MAX_SNAPSHOTS_PER_SEMESTER = 15
 
 
-def _slot_to_dict(s: ScheduleSlot) -> dict:
-    return {
-        "old_id": s.pk,
-        "date": s.date.isoformat(),
-        "bell_slot_id": s.bell_slot_id,
-        "slot_index": s.slot_index,
-        "start_time": s.start_time.strftime("%H:%M:%S"),
-        "end_time": s.end_time.strftime("%H:%M:%S"),
-        "start_minute": s.start_minute,
-        "end_minute": s.end_minute,
-        "duration_weight": str(s.duration_weight),
-        "section_id": s.section_id,
-        "subject_id": s.subject_id,
-        "faculty_mapping_id": s.faculty_mapping_id,
-        "assigned_mentor_id": s.assigned_mentor_id,
-        "mentor_assignment_role": s.mentor_assignment_role,
-        "room_id": s.room_id,
-        "status": s.status,
-        "event_override_id": s.event_override_id,
-        "cancelled_by_event_id": s.cancelled_by_event_id,
-        "merged_into_old_id": s.merged_into_slot_id,
-        "sync_batch_id": str(s.sync_batch_id) if s.sync_batch_id else None,
-        "notes": s.notes or "",
-    }
-
-
 def _parse_time(val: str) -> time:
     parts = [int(p) for p in val.split(":")]
     return time(parts[0], parts[1], parts[2] if len(parts) > 2 else 0)
@@ -183,13 +157,13 @@ def _apply_snapshot_payload(semester: Semester, data: dict) -> tuple[int, int]:
     ScheduleSlot.objects.filter(semester=semester, merged_into_slot__isnull=False).delete()
     ScheduleSlot.objects.filter(semester=semester).delete()
 
-    # Pass 1: recreate non-merged host/normal slots
+    # Pass 1: recreate non-merged host/normal slots in bulk (fast on PostgreSQL & SQLite 3.35+)
     old_to_new: dict[int, int] = {}
     host_rows = [s for s in saved_slots if not s.get("merged_into_old_id")]
     guest_rows = [s for s in saved_slots if s.get("merged_into_old_id")]
 
-    for s in host_rows:
-        obj = ScheduleSlot.objects.create(
+    host_objs = [
+        ScheduleSlot(
             semester=semester,
             date=date.fromisoformat(s["date"]),
             bell_slot_id=s["bell_slot_id"],
@@ -211,12 +185,16 @@ def _apply_snapshot_payload(semester: Semester, data: dict) -> tuple[int, int]:
             sync_batch_id=uuid.UUID(s["sync_batch_id"]) if s.get("sync_batch_id") else None,
             notes=s.get("notes") or "",
         )
-        old_to_new[s["old_id"]] = obj.pk
+        for s in host_rows
+    ]
+    if host_objs:
+        created_hosts = ScheduleSlot.objects.bulk_create(host_objs, batch_size=500)
+        for s, obj in zip(host_rows, created_hosts):
+            old_to_new[s["old_id"]] = obj.pk
 
-    # Pass 2: recreate merged guest slots pointing to restored host IDs
-    for s in guest_rows:
-        new_host_id = old_to_new.get(s["merged_into_old_id"])
-        obj = ScheduleSlot.objects.create(
+    # Pass 2: recreate merged guest slots pointing to restored host IDs in bulk
+    guest_objs = [
+        ScheduleSlot(
             semester=semester,
             date=date.fromisoformat(s["date"]),
             bell_slot_id=s["bell_slot_id"],
@@ -235,11 +213,16 @@ def _apply_snapshot_payload(semester: Semester, data: dict) -> tuple[int, int]:
             status=s["status"],
             event_override_id=s.get("event_override_id"),
             cancelled_by_event_id=s.get("cancelled_by_event_id"),
-            merged_into_slot_id=new_host_id,
+            merged_into_slot_id=old_to_new.get(s["merged_into_old_id"]),
             sync_batch_id=uuid.UUID(s["sync_batch_id"]) if s.get("sync_batch_id") else None,
             notes=s.get("notes") or "",
         )
-        old_to_new[s["old_id"]] = obj.pk
+        for s in guest_rows
+    ]
+    if guest_objs:
+        created_guests = ScheduleSlot.objects.bulk_create(guest_objs, batch_size=500)
+        for s, obj in zip(guest_rows, created_guests):
+            old_to_new[s["old_id"]] = obj.pk
 
     # Restore topic allocations
     alloc_objs = [

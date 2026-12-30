@@ -5,7 +5,7 @@ from datetime import date
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.utils import timezone
 
 from academics.models import Section, Semester
@@ -79,14 +79,13 @@ def subject_hours_summary(
 
     alloc_total: dict[tuple[int, int], Decimal] = defaultdict(lambda: Decimal("0.00"))
     alloc_till_today: dict[tuple[int, int], Decimal] = defaultdict(lambda: Decimal("0.00"))
-    for row in slot_qs.values("section_id", "subject_id").annotate(total=Sum("duration_weight")):
-        alloc_total[(row["section_id"], row["subject_id"])] = row["total"] or Decimal("0.00")
-    for row in (
-        slot_qs.filter(date__lte=today)
-        .values("section_id", "subject_id")
-        .annotate(total=Sum("duration_weight"))
+    for row in slot_qs.values("section_id", "subject_id").annotate(
+        total=Sum("duration_weight"),
+        till_today=Sum("duration_weight", filter=Q(date__lte=today)),
     ):
-        alloc_till_today[(row["section_id"], row["subject_id"])] = row["total"] or Decimal("0.00")
+        key = (row["section_id"], row["subject_id"])
+        alloc_total[key] = row["total"] or Decimal("0.00")
+        alloc_till_today[key] = row["till_today"] or Decimal("0.00")
 
     rows = []
     sum_needed = Decimal("0.00")

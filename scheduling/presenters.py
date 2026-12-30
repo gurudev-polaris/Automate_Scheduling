@@ -332,12 +332,13 @@ def progress_for_user(user, semester, *, section=None, subject_id=None) -> dict:
         report["coprimary_attribution"] = []
         return report
 
-    allowed_sections = set(
-        scope_slots(user, ScheduleSlot.objects.filter(semester=semester)).values_list("section_id", flat=True)
+    pairs = list(
+        scope_slots(user, ScheduleSlot.objects.filter(semester=semester))
+        .values_list("section_id", "subject_id")
+        .distinct()
     )
-    allowed_subjects = set(
-        scope_slots(user, ScheduleSlot.objects.filter(semester=semester)).values_list("subject_id", flat=True)
-    )
+    allowed_sections = {sec_id for sec_id, _ in pairs}
+    allowed_subjects = {subj_id for _, subj_id in pairs}
     report["by_section"] = [row for row in report["by_section"] if row["section_id"] in allowed_sections]
     report["by_subject"] = [
         row

@@ -144,6 +144,8 @@ def shift_days_forward(
             if new_d == old_d:
                 continue
             # Clear any empty FREE placeholder on target (section, start_minute) where a real class is landing.
+            from django.db.models import Q
+
             moving_keys = list(
                 ScheduleSlot.objects.filter(
                     semester=semester,
@@ -151,12 +153,14 @@ def shift_days_forward(
                     status__in=MOVABLE_STATUSES,
                 ).values_list("section_id", "start_minute")
             )
-            for sec_id, s_min in moving_keys:
+            if moving_keys:
+                key_q = Q()
+                for sec_id, s_min in moving_keys:
+                    key_q |= Q(section_id=sec_id, start_minute=s_min)
                 ScheduleSlot.objects.filter(
+                    key_q,
                     semester=semester,
-                    section_id=sec_id,
                     date=new_d,
-                    start_minute=s_min,
                     status=ScheduleSlot.Status.FREE,
                 ).delete()
             # Track any EventOverride records on old_d so their dates move in sync.
