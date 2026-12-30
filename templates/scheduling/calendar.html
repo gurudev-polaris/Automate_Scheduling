@@ -2,19 +2,21 @@
 {% block title %}Timetable · TimeGrid{% endblock %}
 {% block content %}
   <!-- Editorial Header Strip -->
-  <div class="mb-5 flex flex-wrap items-end justify-between gap-4 border-b-2 border-[#0a0a0a] pb-4">
-    <div>
-      <div class="inline-block bg-[#facc15] px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#0a0a0a]">
-        Live Schedule
+  <div class="mb-5 border-b-2 border-[#0a0a0a] pb-3.5">
+    <div class="flex flex-wrap items-end justify-between gap-2">
+      <div>
+        <div class="inline-block bg-[#facc15] px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#0a0a0a]">
+          Live Schedule
+        </div>
+        <h1 class="mt-1 font-display text-3xl font-bold tracking-tight text-[#0a0a0a]">
+          {% if grid.view_mode == "all" %}Semester Timetable{% else %}Weekly Timetable{% endif %}
+        </h1>
       </div>
-      <h1 class="mt-1.5 font-display text-3xl font-bold tracking-tight text-[#0a0a0a]">
-        {% if grid.view_mode == "all" %}Semester Timetable{% else %}Weekly Timetable{% endif %}
-      </h1>
     </div>
 
     {% if grid %}
-      <div class="flex flex-wrap items-center gap-2">
-        <form method="get" class="flex flex-wrap items-center gap-2 text-xs">
+      <div class="mt-3 flex flex-wrap items-center gap-1.5">
+        <form method="get" class="flex flex-wrap items-center gap-1.5 text-xs">
           <select class="border-2 border-[#0a0a0a] bg-white px-2.5 py-1.5 text-xs font-medium" name="semester" onchange="this.form.submit()">
             {% for sem in semesters %}
               <option value="{{ sem.pk }}" {% if sem.pk == grid.semester.pk %}selected{% endif %}>{{ sem.label }}</option>
