@@ -33,7 +33,10 @@
     <input type="hidden" name="semester" value="{{ semester_id }}" />
     <label class="block text-[10px] font-bold uppercase tracking-wide text-zinc-600">Date
       <input type="date" name="date" value="{{ load.date|date:'Y-m-d' }}"
-             class="tabular mt-0.5 block w-full border-2 border-[#0a0a0a] bg-white px-2 py-1 text-[11px] font-medium text-[#0a0a0a]" />
+             onkeydown="return false"
+             onpaste="return false"
+             onclick="this.showPicker && this.showPicker()"
+             class="tabular mt-0.5 block w-full cursor-pointer border-2 border-[#0a0a0a] bg-white px-2 py-1 text-[11px] font-medium text-[#0a0a0a]" />
     </label>
     <label class="block text-[10px] font-bold uppercase tracking-wide text-zinc-600">Mentor
       <select name="mentor"
